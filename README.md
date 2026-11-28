@@ -61,7 +61,7 @@ See [Platform support](PLATFORM_SUPPORT.md) for the distinction between browser 
 
 ## Roadmap
 
-The current release is deliberately focused on viewing and inspection. The next major version is being explored around the small set of model-adjustment tools people repeatedly need—not an attempt to recreate all of Blender.
+The current release combines focused viewing with an initial set of scene-adjustment tools. The next major version is being explored around deeper workflows people repeatedly need—not an attempt to recreate all of Blender.
 
 V1.0.15 ships the first usable scene-editing layer: object selection, transforms, lighting, viewport shading, material appearance controls, and GLB copy export. V2 remains in progress: deeper animation, physics, modeling, plugin/runtime, ecosystem, and workflow capabilities are still being researched and validated. The current tools are not evidence that the V2 roadmap is complete.
 
