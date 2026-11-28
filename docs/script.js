@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 (function () {
   // GitHub Releases remains the source of truth for the current Windows installer.
@@ -178,6 +179,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         demoAxes.visible = false;
         demoScene.add(demoAxes);
         demoControls = new OrbitControls(activeDemoCamera, demoRenderer.domElement);
+        demoControls.addEventListener('change', syncDemoZoomFromControls);
         demoControls.enableDamping = true;
         demoControls.dampingFactor = 0.06;
         demoControls.minDistance = 0.2;
@@ -257,6 +259,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           }
         });
         demoModelName = source.split('/').pop() || 'model.glb';
+        document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
           disposeDemoTree(previous);
@@ -290,6 +293,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           }
         });
         demoModelName = file.name;
+        document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
           disposeDemoTree(previous);
@@ -498,7 +502,18 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         demoModel.traverse(node => {
           if (node === demoModel || node.userData?.editorHelper) return;
           const row = demoNode('div','demo-object-row');
-          const label = demoNode('span','',node.name || node.type || 'Object');
+          const label = demoNode('button','demo-object-select',node.name || node.type || 'Object');
+          label.type = 'button';
+          label.classList.toggle('selected',node===demoSelectedMesh);
+          label.addEventListener('click',()=>{
+            if (node.isMesh) demoSelectedMesh = node;
+            else {
+              let firstMesh = null;
+              node.traverse?.(child=>{if(!firstMesh&&child.isMesh)firstMesh=child;});
+              if (firstMesh) demoSelectedMesh = firstMesh;
+            }
+            renderDemoTool('objects');
+          });
           const toggle = demoNode('button','demo-object-toggle',node.visible ? 'Hide' : 'Show');
           toggle.addEventListener('click',()=>{node.visible=!node.visible;toggle.textContent=node.visible?'Hide':'Show';});
           row.append(label,toggle); demoToolPanelContent.append(row);
@@ -556,7 +571,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           input.type='checkbox'; input.checked=helper.visible; input.addEventListener('change',()=>{helper.visible=input.checked;});
           wrap.append(input,document.createTextNode(label)); demoToolPanelContent.append(wrap);
         });
-        note('These lightweight helpers run in the browser preview. The desktop viewer has the full editor workspace.');
+        note('Grid and axis helpers are available here. The Windows desktop viewer additionally includes diagnostics, command search, undo/redo, GLB export, and the full editor workflow.');
       }
     }
     document.getElementById('demo-projection-toggle')?.addEventListener('click',()=>setDemoProjection(!demoUseOrthographic));
@@ -567,6 +582,17 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     document.getElementById('demo-view-right')?.addEventListener('click',()=>demoCameraPreset('right'));
     document.getElementById('demo-view-top')?.addEventListener('click',()=>demoCameraPreset('top'));
     document.getElementById('demo-shading-mode')?.addEventListener('change',event=>setDemoShading(event.target.value));
+    document.getElementById('demo-export-glb')?.addEventListener('click',()=>{
+      if (!demoModel) return;
+      const exporter = new GLTFExporter();
+      exporter.parse(demoModel, result=>{
+        const blob = new Blob([result],{type:'model/gltf-binary'});
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;anchor.download=(demoModelName.replace(/\.(glb|gltf)$/i,'')||'model')+'-edited.glb';
+        anchor.click();URL.revokeObjectURL(url);
+      },error=>{console.error('Could not export demo model:',error);setDemoStatus('Could not export this model as GLB.',false,false);},{binary:true});
+    });
     updateDemoZoomUi();
     demoToolButtons.forEach(button=>button.addEventListener('click',()=>{
       const name=button.dataset.demoTool;
