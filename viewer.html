@@ -751,6 +751,7 @@ let orthographicCamera = null;
 let useOrthographic = false;
 let orthographicViewHeight = 4;
 let zoomPercent = 100;
+let zoomReferenceDistance = null;
 let selectedIds = new Set();
 const lockedObjectIds = new Set();
 let commandPalette;
@@ -1008,9 +1009,16 @@ function updateZoomUi() {
   document.getElementById('zoom-in-btn').disabled=zoomPercent>=300;
   commandPalette?.refresh();
 }
+function syncZoomPercentFromControls() {
+  const raw=useOrthographic?activeCamera.zoom*100:zoomReferenceDistance?zoomReferenceDistance/Math.max(activeCamera.position.distanceTo(controls.target),0.001)*100:zoomPercent;
+  const next=Math.max(25,Math.min(300,Math.round(raw)));
+  if(next!==zoomPercent){zoomPercent=next;updateZoomUi();}
+}
+controls.addEventListener('change',syncZoomPercentFromControls);
 function setCameraProjection(orthographic) {
   orthographic=Boolean(orthographic);
   if(orthographic===useOrthographic)return;
+  if(!useOrthographic)syncZoomPercentFromControls();
   if(orthographic&&!orthographicCamera)orthographicCamera=new THREE.OrthographicCamera(-1,1,1,-1,0.01,10000);
   const old=activeCamera,next=orthographic?orthographicCamera:camera;
   next.position.copy(old.position);next.quaternion.copy(old.quaternion);next.up.copy(old.up);next.lookAt(controls.target);
@@ -1027,6 +1035,8 @@ function setCameraProjection(orthographic) {
     const direction=old.position.clone().sub(controls.target);
     if(direction.length()>0){direction.setLength(distance);next.position.copy(controls.target).add(direction);}
     zoomPercent=Math.max(25,Math.min(300,Math.round(old.zoom*100)));
+    zoomReferenceDistance=orthographicViewHeight/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2));
+    controls.minDistance=zoomReferenceDistance/3;controls.maxDistance=zoomReferenceDistance/0.25;
     next.updateProjectionMatrix();
   }
   controls.object=next;activeCamera=next;useOrthographic=orthographic;
@@ -1050,10 +1060,12 @@ function stepZoom(direction) {
 }
 function resetZoomLevel() {
   zoomPercent=100;
+  zoomReferenceDistance=Math.max(activeCamera.position.distanceTo(controls.target),0.001);
+  controls.minDistance=zoomReferenceDistance/3;
+  controls.maxDistance=zoomReferenceDistance/0.25;
   if(useOrthographic&&activeCamera){
-    const distance=Math.max(activeCamera.position.distanceTo(controls.target),0.001);
-    orthographicViewHeight=2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2);
-    activeCamera.zoom=1;syncOrthographicFrustum();
+    orthographicViewHeight=2*zoomReferenceDistance*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2);
+    activeCamera.minZoom=0.25;activeCamera.maxZoom=3;activeCamera.zoom=1;syncOrthographicFrustum();
   }
   updateZoomUi();
 }
@@ -1401,6 +1413,7 @@ function fitCamera(object) {
   const maxDim = Math.max(size.x, size.y, size.z);
   const fov = camera.fov * (Math.PI / 180);
   const cameraZ = Math.abs(maxDim / (2 * Math.tan(fov / 2)));
+  controls.minDistance=0;controls.maxDistance=Infinity;
   camera.position.set(center.x, center.y, center.z + cameraZ * 1.5);
   controls.target.copy(center);
   if(useOrthographic&&orthographicCamera){orthographicCamera.position.copy(camera.position);orthographicCamera.quaternion.copy(camera.quaternion);orthographicCamera.up.copy(camera.up);orthographicCamera.lookAt(center);}
