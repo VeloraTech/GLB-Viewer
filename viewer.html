@@ -1006,6 +1006,7 @@ function updateZoomUi() {
   document.getElementById('zoom-level').textContent=zoomPercent+'%';
   document.getElementById('zoom-out-btn').disabled=zoomPercent<=25;
   document.getElementById('zoom-in-btn').disabled=zoomPercent>=300;
+  commandPalette?.refresh();
 }
 function setCameraProjection(orthographic) {
   orthographic=Boolean(orthographic);
@@ -1016,9 +1017,18 @@ function setCameraProjection(orthographic) {
   if(orthographic){
     const distance=Math.max(next.position.distanceTo(controls.target),0.001);
     orthographicViewHeight=2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*(zoomPercent/100);
+    next.minZoom=0.25;next.maxZoom=3;
     next.zoom=zoomPercent/100;
     syncOrthographicFrustum();
-  } else next.updateProjectionMatrix();
+  } else {
+    // Preserve the actual visible scale if the user zoomed with the wheel in orthographic mode.
+    const visibleHeight=orthographicViewHeight/Math.max(old.zoom,0.001);
+    const distance=visibleHeight/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2));
+    const direction=old.position.clone().sub(controls.target);
+    if(direction.length()>0){direction.setLength(distance);next.position.copy(controls.target).add(direction);}
+    zoomPercent=Math.max(25,Math.min(300,Math.round(old.zoom*100)));
+    next.updateProjectionMatrix();
+  }
   controls.object=next;activeCamera=next;useOrthographic=orthographic;
   viewportWorkspace.camera=next;transformGizmo.camera=next;orbitPreview.camera=next;
   if(viewportInteraction)viewportInteraction.camera=next;
@@ -1027,6 +1037,7 @@ function setCameraProjection(orthographic) {
   renderer.render(scene,activeCamera);
 }
 function stepZoom(direction) {
+  if(useOrthographic)zoomPercent=Math.max(25,Math.min(300,Math.round(activeCamera.zoom*100)));
   const next=nextZoomPercent(zoomPercent,direction);
   if(next===zoomPercent)return;
   const ratio=next/zoomPercent;
