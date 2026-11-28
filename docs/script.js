@@ -535,6 +535,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       } else if (name === 'transform') {
         const target = demoSelectedMesh || demoModel;
         note('Editing: ' + (target.name || target.type || 'Model'));
+        ['x','y','z'].forEach(axis => demoRange(demoToolPanelContent,'Move '+axis.toUpperCase(),Number(target.position[axis].toFixed(2)),-5,5,0.01,value=>{target.position[axis]=value;}));
         ['x','y','z'].forEach(axis => demoRange(demoToolPanelContent,'Rotate '+axis.toUpperCase(),Math.round(THREE.MathUtils.radToDeg(target.rotation[axis])),-180,180,1,value=>{target.rotation[axis]=THREE.MathUtils.degToRad(value);}));
         demoRange(demoToolPanelContent,'Scale',Number(target.scale.x.toFixed(2)),0.1,3,0.05,value=>target.scale.setScalar(value));
         const reset=demoNode('button','demo-tool-action','Reset transform');
@@ -598,13 +599,24 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     document.getElementById('demo-export-glb')?.addEventListener('click',()=>{
       if (!demoModel) return;
       const exporter = new GLTFExporter();
+      const shading = document.getElementById('demo-shading-mode').value;
+      setDemoShading('material');
       exporter.parse(demoModel, result=>{
         const blob = new Blob([result],{type:'model/gltf-binary'});
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
-        anchor.href = url;anchor.download=(demoModelName.replace(/\.(glb|gltf)$/i,'')||'model')+'-edited.glb';
-        anchor.click();URL.revokeObjectURL(url);
-      },error=>{console.error('Could not export demo model:',error);setDemoStatus('Could not export this model as GLB.',false,false);},{binary:true});
+        anchor.href = url;
+        anchor.download = (demoModelName.replace(/\.(glb|gltf)$/i,'')||'model') + '-edited.glb';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        setDemoShading(shading);
+      },error=>{
+        setDemoShading(shading);
+        console.error('Could not export demo model:',error);
+        setDemoStatus('Could not export this model as GLB.',false,false);
+      },{binary:true});
     });
     updateDemoZoomUi();
     demoToolButtons.forEach(button=>button.addEventListener('click',()=>{
