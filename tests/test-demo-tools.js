@@ -32,7 +32,7 @@ for (const id of viewportControls) {
 for (const feature of [
   'setDemoProjection', 'setDemoShading', 'demoCameraPreset', 'stepDemoZoom',
   'demoZoomPercent + direction * 15', 'demoZoomPercent <= 25',
-  'demoZoomPercent >= 300', 'Opacity', 'Move X', 'GLTFExporter'
+  'demoZoomPercent >= 300', 'Opacity', 'Move '+axis.toUpperCase(), 'GLTFExporter'
 ]) {
   if (!script.includes(feature)) {
     throw new Error('Demo viewer is missing ' + feature + '.');
