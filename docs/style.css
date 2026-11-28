@@ -707,3 +707,27 @@ body > main, body > footer, body > .privacy-main, body > .privacy-footer {
 .demo-tool-check { display:flex; align-items:center; gap:9px; color:#d5d9df; }
 .demo-tool-check input { accent-color:#e59b52; }
 @media (max-width:520px) { .demo-tool-panel { right:56px; width:min(250px,calc(100% - 112px)); padding:11px; } }
+
+
+/* Live demo viewport controls — compact counterparts to the desktop viewer. */
+.demo-viewport-toolbar { position:absolute; z-index:8; top:12px; left:12px; right:70px; display:flex; align-items:center; flex-wrap:wrap; gap:6px; pointer-events:auto; }
+.demo-viewport-toolbar button,.demo-shading-control select { min-height:30px; padding:6px 9px; border:1px solid rgba(255,255,255,.2); border-radius:7px; background:rgba(24,27,32,.88); color:#f1f3f5; font:600 10px/1.2 system-ui,sans-serif; cursor:pointer; backdrop-filter:blur(12px); }
+.demo-viewport-toolbar button:hover:not(:disabled),.demo-shading-control select:hover { border-color:rgba(229,155,82,.7); background:rgba(44,39,34,.96); }
+.demo-shading-control { display:flex; align-items:center; gap:5px; color:#d5d9df; font-size:10px; }
+.demo-shading-control select { cursor:pointer; }
+.demo-zoom-controls { position:absolute; z-index:8; right:70px; bottom:12px; display:flex; align-items:center; gap:6px; padding:6px 8px; border:1px solid rgba(255,255,255,.16); border-radius:8px; background:rgba(24,27,32,.9); color:#d5d9df; font-size:10px; pointer-events:auto; backdrop-filter:blur(12px); }
+.demo-zoom-controls button { width:27px; height:27px; border:1px solid rgba(255,255,255,.18); border-radius:6px; background:rgba(255,255,255,.08); color:#fff; font-size:17px; line-height:1; cursor:pointer; }
+.demo-zoom-controls button:disabled { opacity:.35; cursor:default; }
+.demo-zoom-controls output { min-width:38px; text-align:center; color:#fff; font-variant-numeric:tabular-nums; }
+.demo-zoom-controls span { color:#aeb5c1; text-transform:uppercase; letter-spacing:.06em; }
+.demo-object-select { min-width:0; overflow-wrap:anywhere; border:0; background:transparent; color:#d5d9df; text-align:left; cursor:pointer; font-size:.72rem; }
+.demo-object-select.selected { color:#e9ad70; }
+.demo-tool-select { width:100%; min-height:32px; border:1px solid rgba(255,255,255,.18); border-radius:6px; padding:6px 8px; background:#202329; color:#f1f3f5; }
+.demo-material-inputs { display:grid; gap:10px; }
+@media (max-width:760px) {
+  .demo-viewport-toolbar { top:8px; left:8px; right:58px; gap:4px; }
+  .demo-viewport-toolbar button,.demo-shading-control select { min-height:27px; padding:5px 6px; font-size:9px; }
+  .demo-shading-control { gap:3px; font-size:9px; }
+  .demo-zoom-controls { right:58px; bottom:8px; gap:4px; padding:5px 6px; }
+  .demo-zoom-controls button { width:25px; height:25px; }
+}
