@@ -135,13 +135,15 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       if (demoViewport) demoViewport.setAttribute('aria-busy', String(busy));
     }
 
-    function disposeDemoTree(root) {
+    function disposeDemoTree(root, originalMaterials = null) {
       if (!root) return;
       const geometries = new Set(), materials = new Set(), textures = new Set();
       root.traverse((node) => {
         if (node.geometry) geometries.add(node.geometry);
-        const list = Array.isArray(node.material) ? node.material : [node.material];
-        for (const material of list) {
+        const current = Array.isArray(node.material) ? node.material : [node.material];
+        const original = originalMaterials?.get(node);
+        const source = original ? (Array.isArray(original) ? original : [original]) : [];
+        for (const material of [...current, ...source]) {
           if (!material) continue;
           materials.add(material);
           for (const value of Object.values(material)) {
@@ -257,6 +259,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
+        const previousMaterials = demoOriginalMaterials;
         demoModel = nextModel;
         demoSelectedMesh = null;
         demoOriginalMaterials = new Map();
@@ -270,7 +273,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
-          disposeDemoTree(previous);
+          disposeDemoTree(previous, previousMaterials);
         }
         setDemoStatus('', true);
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
@@ -291,6 +294,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
+        const previousMaterials = demoOriginalMaterials;
         demoModel = nextModel;
         demoSelectedMesh = null;
         demoOriginalMaterials = new Map();
@@ -304,7 +308,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
-          disposeDemoTree(previous);
+          disposeDemoTree(previous, previousMaterials);
         }
         setDemoStatus('', true);
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
@@ -649,7 +653,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         if (demoFrame) cancelAnimationFrame(demoFrame);
         demoResizeObserver?.disconnect();
         demoControls?.dispose();
-        if (demoModel) disposeDemoTree(demoModel);
+        if (demoModel) disposeDemoTree(demoModel, demoOriginalMaterials);
         demoTemporaryMaterials.forEach(material=>material.dispose());
         demoTemporaryMaterials.clear();
         demoRenderer?.dispose();
