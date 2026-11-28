@@ -7,7 +7,7 @@ GLB Viewer has two ways to use it: the Windows desktop workflow and the browser-
 | Platform | Browser viewer | Native file-opening integration |
 |---|---|---|
 | Windows | Supported in modern Chrome/Edge | Available |
-| Android | Website demo works in Chrome for quick model previews | Not available |
+| Android | Website demo supports model preview, viewport controls, basic scene/material adjustments, and GLB export in Chrome (device/browser limits apply) | Not available |
 | macOS | Supported in modern Chrome/Edge | Not available |
 | Linux | Supported in modern Chrome/Edge | Not available |
 | iOS | Not currently documented as supported | Not available |
@@ -27,13 +27,13 @@ The installer currently targets 64-bit Windows. The application is not digitally
 
 ## Android browser preview
 
-On Android, open the [GLB Viewer website](https://veloratech.github.io/GLB-Viewer/) in Chrome, scroll to the browser viewer, and choose a `.glb` or `.gltf` file from your device. The model is rendered in the browser tab. This is a quick browser preview, not a native Android app or an offline desktop installation.
+On Android, open the [GLB Viewer website](https://veloratech.github.io/GLB-Viewer/) in Chrome, scroll to the browser viewer, and choose a `.glb` or `.gltf` file from your device. The model is rendered in the browser tab. The browser demo includes camera projection and presets, viewport shading, zoom controls, object selection/visibility, transforms, lighting, material appearance controls, mesh statistics, and edited GLB export. This remains a browser experience, not a native Android app or an offline desktop installation.
 
 ## Browser viewer on macOS and Linux
 
 The standalone `viewer.html` page can be opened in a modern Chrome or Edge browser on macOS and Linux. This provides browser-based viewing; it does **not** install a native Open With command.
 
-The browser viewer uses the project's local Three.js files when opened from the repository. The project website's interactive demo has separate web-resource requirements. See the [Privacy Notice](docs/privacy.html).
+The browser viewer uses the project's local Three.js files when opened from the repository. The project website's interactive demo has separate web-resource requirements and exposes a broad subset of the desktop editor. Advanced desktop workflows such as command search, diagnostics, undo/redo history, and extension runtime are not fully mirrored in the browser demo. See the [Privacy Notice](docs/privacy.html).
 
 ## Downloads and releases
 
