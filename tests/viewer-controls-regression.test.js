@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { getEditableMaterialSlots } from '../src/editor/MaterialSlots.js';
 import { MAX_ZOOM_PERCENT, MIN_ZOOM_PERCENT, ZOOM_STEP_PERCENT, nextZoomPercent } from '../src/editor/ZoomLevel.js';
 
@@ -26,4 +27,23 @@ test('zoom changes in steady 15-point increments and clamps at 25%-300%', () => 
   assert.equal(nextZoomPercent(295, 1), MAX_ZOOM_PERCENT);
   assert.equal(nextZoomPercent(25, -1), MIN_ZOOM_PERCENT);
   assert.throws(() => nextZoomPercent(100, 0), /direction/);
+});
+
+const viewerSource = readFileSync(new URL('../viewer.html', import.meta.url), 'utf8');
+
+test('projection switch updates the active camera used by the render loop and resize handler', () => {
+  assert.match(viewerSource, /controls\.object=next;activeCamera=next;useOrthographic=orthographic/);
+  assert.equal((viewerSource.match(/renderer\.render\(scene, activeCamera\)/g) || []).length, 2);
+  assert.match(viewerSource, /if\(useOrthographic\)syncOrthographicFrustum\(\)/);
+  assert.match(viewerSource, /viewportWorkspace\.camera=next;transformGizmo\.camera=next;orbitPreview\.camera=next/);
+});
+
+test('zoom controls are visible, labelled, bounded and available through commands', () => {
+  assert.match(viewerSource, /id="zoom-controls"/);
+  assert.match(viewerSource, /aria-label="Zoom in"/);
+  assert.match(viewerSource, /aria-label="Zoom out"/);
+  assert.match(viewerSource, /Increase viewport zoom by 15%/);
+  assert.match(viewerSource, /Decrease viewport zoom by 15%/);
+  assert.match(viewerSource, /Maximum zoom is 300%/);
+  assert.match(viewerSource, /Minimum zoom is 25%/);
 });
