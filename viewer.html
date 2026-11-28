@@ -1069,20 +1069,24 @@ function resetZoomLevel() {
   }
   updateZoomUi();
 }
+function frameViewport(action) {
+  controls.minDistance=0;controls.maxDistance=Infinity;
+  if(action())resetZoomLevel();
+}
 document.getElementById('projection-toggle').addEventListener('click',()=>setCameraProjection(!useOrthographic));
 document.getElementById('zoom-in-btn').addEventListener('click',()=>stepZoom(1));
 document.getElementById('zoom-out-btn').addEventListener('click',()=>stepZoom(-1));
 updateZoomUi();
-document.getElementById('frame-all-btn').addEventListener('click',()=>{if(viewportWorkspace.frame(currentModel))resetZoomLevel();});
+document.getElementById('frame-all-btn').addEventListener('click',()=>frameViewport(()=>viewportWorkspace.frame(currentModel)));
 document.getElementById('grid-toggle').addEventListener('change',e=>{viewportWorkspace.setGrid(e.target.checked);saveEditorPreferences();});
 document.getElementById('axes-toggle').addEventListener('change',e=>{viewportWorkspace.setAxes(e.target.checked);saveEditorPreferences();});
 document.getElementById('shading-mode').addEventListener('change',e=>{viewportWorkspace.setShading(e.target.value);syncMaterialControls();saveEditorPreferences();});
-document.getElementById('frame-selected-btn').addEventListener('click',()=>{if(viewportWorkspace.frame(sceneStore.getSelection()))resetZoomLevel();});
-document.getElementById('reset-view-btn').addEventListener('click',()=>{if(viewportWorkspace.resetView())resetZoomLevel();});
+document.getElementById('frame-selected-btn').addEventListener('click',()=>frameViewport(()=>viewportWorkspace.frame(sceneStore.getSelection())));
+document.getElementById('reset-view-btn').addEventListener('click',()=>frameViewport(()=>viewportWorkspace.resetView()));
 
-document.getElementById('view-front-btn').addEventListener('click',()=>{if(viewportWorkspace.preset('front'))resetZoomLevel();});
-document.getElementById('view-right-btn').addEventListener('click',()=>{if(viewportWorkspace.preset('right'))resetZoomLevel();});
-document.getElementById('view-top-btn').addEventListener('click',()=>{if(viewportWorkspace.preset('top'))resetZoomLevel();});
+document.getElementById('view-front-btn').addEventListener('click',()=>frameViewport(()=>viewportWorkspace.preset('front')));
+document.getElementById('view-right-btn').addEventListener('click',()=>frameViewport(()=>viewportWorkspace.preset('right')));
+document.getElementById('view-top-btn').addEventListener('click',()=>frameViewport(()=>viewportWorkspace.preset('top')));
 document.getElementById('rename-object-btn').addEventListener('click',()=>{const object=sceneStore.getSelection();if(object)renameObject(object);});
 document.getElementById('delete-object-btn').addEventListener('click',()=>{const object=sceneStore.getSelection();if(!object)return;if(!window.confirm('Delete '+(object.name||object.type)+'?'))return;commandHistory.execute(new RemoveObjectCommand(sceneStore,object.uuid));selectedIds.clear();selectObject(null);markDirty();refreshObjectList();updateHistoryControls();updateSelectionPanel();});
 document.getElementById('outliner-search').addEventListener('input',e=>{
