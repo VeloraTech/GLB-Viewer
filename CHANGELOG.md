@@ -4,6 +4,21 @@ This file records the notable changes in **every published GitHub release tag**.
 
 Unreleased work is not listed as a published release. There is no published `v1.0.5` release in the repository's release history; the next published tag after `v1.0.4` is `v1.0.6`.
 
+## [v1.0.15] — 2026-11-28
+
+**Feature and fix: viewport controls, editable materials, and expanded live demo**
+
+- Fixed material editing so original GLB material slots remain editable while the viewport uses Wireframe or Normals shading.
+- Added selected-mesh material-slot editing for base color, metalness, roughness, opacity, and transparency.
+- Fixed Perspective / Orthographic camera switching so the active camera is used consistently by rendering and viewport controls.
+- Added front, right, and top camera presets plus bounded 15-point zoom controls (25%–300%).
+- Added Materials, Toggle Projection, Zoom In, and Zoom Out command-palette actions.
+- Expanded the browser demo with camera projection, shading modes, camera presets, zoom controls, object selection, per-object transforms, lighting controls, material-slot editing, mesh statistics, and edited GLB export.
+- Added regression coverage for material slot resolution, projection switching, zoom limits, and demo controls.
+- Updated the Windows installer version to `1.0.15`.
+
+PR: [#45](https://github.com/VeloraTech/GLB-Viewer/pull/45) · [Release](https://github.com/VeloraTech/GLB-Viewer/releases/tag/v1.0.15) · [Compare v1.0.14...v1.0.15](https://github.com/VeloraTech/GLB-Viewer/compare/v1.0.14...v1.0.15)
+
 ## [v1.0.14] — 2026-11-27
 
 **Fix: missing ground-shadow receiver**
