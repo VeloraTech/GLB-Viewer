@@ -37,7 +37,7 @@
   .chip { background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.25); color: #ddd; padding: 6px 10px; border-radius: 4px; font-size: 12px; backdrop-filter: blur(4px); white-space: nowrap; }
 
   /* Storage bar bottom-right */
-  #storage { position: absolute; bottom: 12px; right: 12px; pointer-events: auto; z-index: 20; display: flex; align-items: center; gap: 8px; }
+  #storage { position: absolute; bottom: 64px; right: 12px; pointer-events: auto; z-index: 20; display: flex; align-items: center; gap: 8px; }
   #storage .chip { cursor: default; }
   #clear-storage { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.3); color: #eee; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; }
   #clear-storage:hover { background: rgba(255,255,255,0.22); }
@@ -146,6 +146,19 @@
   body.light #orbit-controls button { color:#222; border-color:rgba(0,0,0,.14); background:rgba(0,0,0,.045); }
   @media (max-width:600px) { #orbit-controls { bottom:58px; width:calc(100vw - 90px); justify-content:center; flex-wrap:wrap; } }
 
+  /* Direct viewport zoom controls */
+  #zoom-controls { position:fixed; right:12px; bottom:12px; z-index:26; display:flex; align-items:center; gap:7px; padding:8px 10px; border:1px solid rgba(255,255,255,.18); border-radius:9px; background:rgba(28,30,34,.94); color:#eee; pointer-events:auto; box-shadow:0 10px 28px rgba(0,0,0,.28); }
+  #zoom-controls .zoom-label { color:#b8c0ca; font-size:10px; letter-spacing:.04em; text-transform:uppercase; }
+  #zoom-controls button { width:30px; height:30px; border:1px solid rgba(255,255,255,.2); border-radius:6px; background:rgba(255,255,255,.08); color:inherit; font:600 18px/1 system-ui,sans-serif; cursor:pointer; }
+  #zoom-controls button:hover:not(:disabled) { background:rgba(229,155,82,.2); border-color:rgba(229,155,82,.55); }
+  #zoom-controls button:disabled { opacity:.35; cursor:default; }
+  #zoom-level { min-width:42px; text-align:center; color:#f2f3f5; font-size:11px; font-variant-numeric:tabular-nums; }
+  body.light #zoom-controls { background:rgba(250,251,253,.98); color:#222; border-color:rgba(0,0,0,.16); }
+  body.light #zoom-controls .zoom-label { color:#626b78; }
+  body.light #zoom-controls button { color:#222; border-color:rgba(0,0,0,.14); background:rgba(0,0,0,.045); }
+  body.light #zoom-level { color:#222; }
+  @media (max-width:600px) { #zoom-controls { right:8px; bottom:8px; } #storage { right:8px; bottom:58px; } }
+
   /* Light theme override */
   body.light { background: #f5f5f5; color: #222; }
   body.light #loading { background: #f5f5f5; }
@@ -178,6 +191,12 @@
     <label>Speed <input id="orbit-speed" type="range" min="0.1" max="1.5" step="0.05" value="0.45"></label>
     <span id="orbit-status" aria-live="polite">Rotating</span>
     <button id="orbit-stop" type="button">Exit preview</button>
+  </div>
+  <div id="zoom-controls" role="group" aria-label="Viewport zoom controls">
+    <span class="zoom-label">Zoom</span>
+    <button id="zoom-out-btn" type="button" aria-label="Zoom out" title="Zoom out by 15%">−</button>
+    <output id="zoom-level" aria-live="polite">100%</output>
+    <button id="zoom-in-btn" type="button" aria-label="Zoom in" title="Zoom in by 15%">+</button>
   </div>
   <aside id="scene-panel" aria-label="Editor tools">
     <nav id="workspace-rail" aria-label="Workspace tools">
@@ -458,6 +477,7 @@ scene.environment = new RoomEnvironment();
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
 camera.position.set(0, 1, 3);
+let activeCamera = camera;
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -727,6 +747,8 @@ let panPointer = null;
 let modelHomePosition = null;
 let orthographicCamera = null;
 let useOrthographic = false;
+let orthographicViewHeight = 4;
+let zoomPercent = 100;
 let selectedIds = new Set();
 const lockedObjectIds = new Set();
 let commandPalette;
@@ -824,11 +846,11 @@ function syncModelLighting() {
 }
 function panModelByScreenDelta(dx,dy) {
   if(!currentModel)return;
-  const distance=camera.position.distanceTo(controls.target);
+  const distance=activeCamera.position.distanceTo(controls.target);
   const height=Math.max(renderer.domElement.clientHeight,1);
-  const worldPerPixel=useOrthographic?(camera.top-camera.bottom)/height:2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/height;
-  const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);
-  const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+  const worldPerPixel=useOrthographic?orthographicViewHeight/(height*Math.max(activeCamera.zoom,0.001)):2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/height;
+  const right=new THREE.Vector3().setFromMatrixColumn(activeCamera.matrixWorld,0);
+  const up=new THREE.Vector3().setFromMatrixColumn(activeCamera.matrixWorld,1);
   currentModel.position.add(right.multiplyScalar(dx*worldPerPixel).add(up.multiplyScalar(-dy*worldPerPixel)));
   syncModelLighting(); markDirty(); updateInspection();
 }
@@ -854,16 +876,25 @@ function applyLightingPreset(name){
   ['ambient-intensity','key-intensity','fill-intensity','rim-intensity','light-azimuth','light-elevation'].forEach((id,i)=>{document.getElementById(id).value=String(p[i]);document.getElementById(id).dispatchEvent(new Event('input'));});
   syncModelLighting();markDirty();
 }
+function editableMaterialSlots(object) {
+  if(!object?.isMesh||!object.material)return [];
+  // Wireframe/normal modes replace mesh.material temporarily. Keep editing the
+  // original GLB material slots so controls never become stranded/disabled.
+  const source=viewportWorkspace.originalMaterials.get(object)||object.material;
+  return Array.isArray(source)?source:[source];
+}
 function selectedMaterial() {
-  if(viewportWorkspace.mode!=='material')return null;
-  const object=sceneStore.getSelection();if(!object?.isMesh||!object.material)return null;
-  const slots=Array.isArray(object.material)?object.material:[object.material];return slots[materialSlotIndex]||null;
+  const object=sceneStore.getSelection();
+  return editableMaterialSlots(object)[materialSlotIndex]||null;
 }
 function syncMaterialControls() {
-  const object=sceneStore.getSelection(),slots=object?.isMesh&&object.material?(Array.isArray(object.material)?object.material:[object.material]):[];
+  const object=sceneStore.getSelection(),slots=editableMaterialSlots(object);
   const select=document.getElementById('material-slot');select.replaceChildren(...slots.map((m,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=m.name||'Material '+(i+1);return o;}));
   materialSlotIndex=Math.min(materialSlotIndex,Math.max(0,slots.length-1));select.value=String(materialSlotIndex);
-  const material=selectedMaterial();document.getElementById('material-target').textContent=material?(object.name||object.type||'Selected mesh'):viewportWorkspace.mode!=='material'?'Switch viewport shading to Material to edit source materials.':'Select a mesh to edit its material.';
+  const material=selectedMaterial();
+  document.getElementById('material-target').textContent=material
+    ? (object.name||object.type||'Selected mesh')+(viewportWorkspace.mode!=='material'?' — editing source material; switch shading to Material to preview changes':'')
+    : 'Select a mesh with a material to edit it.';
   const textureChannels=[['map','material-texture','clear-material-texture'],['metalnessMap','material-metalness-texture','clear-material-metalness-texture'],['roughnessMap','material-roughness-texture','clear-material-roughness-texture'],['normalMap','material-normal-texture','clear-material-normal-texture'],['aoMap','material-ao-texture','clear-material-ao-texture'],['emissiveMap','material-emissive-texture','clear-material-emissive-texture']];
   for(const id of ['material-slot','material-color','material-metalness','material-roughness','material-opacity',...textureChannels.flatMap(([,input,clear])=>[input,clear])])document.getElementById(id).disabled=!material;
   if(!material)return;
@@ -963,25 +994,70 @@ for(const [property,inputId,clearId,isColor] of materialTextureChannels){
     markDirty();updateHistoryControls();syncMaterialControls();
   });
 }
-document.getElementById('projection-toggle').addEventListener('click',()=>{
-  if(!orthographicCamera){const aspect=window.innerWidth/window.innerHeight;orthographicCamera=new THREE.OrthographicCamera(-2*aspect,2*aspect,2,-2,0.01,10000);orthographicCamera.position.copy(camera.position);orthographicCamera.quaternion.copy(camera.quaternion);}
-  const old=useOrthographic?orthographicCamera:camera,next=useOrthographic?camera:orthographicCamera;
+function syncOrthographicFrustum() {
+  if(!orthographicCamera)return;
+  const aspect=window.innerWidth/Math.max(window.innerHeight,1);
+  const halfHeight=orthographicViewHeight/2;
+  orthographicCamera.left=-halfHeight*aspect;
+  orthographicCamera.right=halfHeight*aspect;
+  orthographicCamera.top=halfHeight;
+  orthographicCamera.bottom=-halfHeight;
+  orthographicCamera.updateProjectionMatrix();
+}
+function updateZoomUi() {
+  document.getElementById('zoom-level').textContent=zoomPercent+'%';
+  document.getElementById('zoom-out-btn').disabled=zoomPercent<=25;
+  document.getElementById('zoom-in-btn').disabled=zoomPercent>=300;
+}
+function setCameraProjection(orthographic) {
+  orthographic=Boolean(orthographic);
+  if(orthographic===useOrthographic)return;
+  if(orthographic&&!orthographicCamera)orthographicCamera=new THREE.OrthographicCamera(-1,1,1,-1,0.01,10000);
+  const old=activeCamera,next=orthographic?orthographicCamera:camera;
   next.position.copy(old.position);next.quaternion.copy(old.quaternion);next.up.copy(old.up);next.lookAt(controls.target);
-  controls.object=next;useOrthographic=!useOrthographic;
-  if(useOrthographic){const distance=next.position.distanceTo(controls.target);const span=Math.max(distance*.7,.1);const aspect=innerWidth/innerHeight;next.left=-span*aspect;next.right=span*aspect;next.top=span;next.bottom=-span;next.updateProjectionMatrix();}
-  else next.updateProjectionMatrix();
+  if(orthographic){
+    const distance=Math.max(next.position.distanceTo(controls.target),0.001);
+    orthographicViewHeight=2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)*(zoomPercent/100);
+    next.zoom=zoomPercent/100;
+    syncOrthographicFrustum();
+  } else next.updateProjectionMatrix();
+  controls.object=next;activeCamera=next;useOrthographic=orthographic;
+  viewportWorkspace.camera=next;transformGizmo.camera=next;orbitPreview.camera=next;
+  if(viewportInteraction)viewportInteraction.camera=next;
+  controls.update();
   document.getElementById('projection-toggle').textContent=useOrthographic?'Orthographic':'Perspective';
-});
-document.getElementById('frame-all-btn').addEventListener('click',()=>viewportWorkspace.frame(currentModel));
+  renderer.render(scene,activeCamera);
+}
+function stepZoom(direction) {
+  const next=Math.max(25,Math.min(300,zoomPercent+(direction>0?15:-15)));
+  if(next===zoomPercent)return;
+  const ratio=next/zoomPercent;
+  if(useOrthographic){activeCamera.zoom=next/100;activeCamera.updateProjectionMatrix();}
+  else {
+    const offset=activeCamera.position.clone().sub(controls.target),distance=offset.length();
+    if(distance>0){offset.setLength(distance/ratio);activeCamera.position.copy(controls.target).add(offset);}
+  }
+  zoomPercent=next;controls.update();updateZoomUi();
+}
+function resetZoomLevel() {
+  zoomPercent=100;
+  if(useOrthographic&&activeCamera){activeCamera.zoom=1;activeCamera.updateProjectionMatrix();}
+  updateZoomUi();
+}
+document.getElementById('projection-toggle').addEventListener('click',()=>setCameraProjection(!useOrthographic));
+document.getElementById('zoom-in-btn').addEventListener('click',()=>stepZoom(1));
+document.getElementById('zoom-out-btn').addEventListener('click',()=>stepZoom(-1));
+updateZoomUi();
+document.getElementById('frame-all-btn').addEventListener('click',()=>{if(viewportWorkspace.frame(currentModel))resetZoomLevel();});
 document.getElementById('grid-toggle').addEventListener('change',e=>{viewportWorkspace.setGrid(e.target.checked);saveEditorPreferences();});
 document.getElementById('axes-toggle').addEventListener('change',e=>{viewportWorkspace.setAxes(e.target.checked);saveEditorPreferences();});
 document.getElementById('shading-mode').addEventListener('change',e=>{viewportWorkspace.setShading(e.target.value);syncMaterialControls();saveEditorPreferences();});
-document.getElementById('frame-selected-btn').addEventListener('click',()=>viewportWorkspace.frame(sceneStore.getSelection()));
-document.getElementById('reset-view-btn').addEventListener('click',()=>viewportWorkspace.resetView());
+document.getElementById('frame-selected-btn').addEventListener('click',()=>{if(viewportWorkspace.frame(sceneStore.getSelection()))resetZoomLevel();});
+document.getElementById('reset-view-btn').addEventListener('click',()=>{if(viewportWorkspace.resetView())resetZoomLevel();});
 
-document.getElementById('view-front-btn').addEventListener('click',()=>viewportWorkspace.preset('front'));
-document.getElementById('view-right-btn').addEventListener('click',()=>viewportWorkspace.preset('right'));
-document.getElementById('view-top-btn').addEventListener('click',()=>viewportWorkspace.preset('top'));
+document.getElementById('view-front-btn').addEventListener('click',()=>{if(viewportWorkspace.preset('front'))resetZoomLevel();});
+document.getElementById('view-right-btn').addEventListener('click',()=>{if(viewportWorkspace.preset('right'))resetZoomLevel();});
+document.getElementById('view-top-btn').addEventListener('click',()=>{if(viewportWorkspace.preset('top'))resetZoomLevel();});
 document.getElementById('rename-object-btn').addEventListener('click',()=>{const object=sceneStore.getSelection();if(object)renameObject(object);});
 document.getElementById('delete-object-btn').addEventListener('click',()=>{const object=sceneStore.getSelection();if(!object)return;if(!window.confirm('Delete '+(object.name||object.type)+'?'))return;commandHistory.execute(new RemoveObjectCommand(sceneStore,object.uuid));selectedIds.clear();selectObject(null);markDirty();refreshObjectList();updateHistoryControls();updateSelectionPanel();});
 document.getElementById('outliner-search').addEventListener('input',e=>{
@@ -1004,10 +1080,14 @@ registerWorkspaceCommand('lighting','LIGHT','Open lighting controls','lighting')
 registerWorkspaceCommand('outliner','OUTLINER','Open the scene object list','objects');
 registerWorkspaceCommand('transform','TRANSFORM','Open transform controls','transform');
 registerWorkspaceCommand('scene','SCENE','Open scene settings','scene');
+registerWorkspaceCommand('materials','MATERIALS','Open material editing controls','materials');
 commandPalette.register({id:'orbit-preview',label:'ORBIT PREVIEW',description:'Start automatic camera turntable',aliases:['orbit','turntable'],enabled:()=>Boolean(currentModel)&&!orbitPreview.active,disabledReason:()=>!currentModel?'Load a model first':'Orbit Preview is already active',execute:startOrbitPreview});
 commandPalette.register({id:'stop-orbit',label:'STOP ORBIT',description:'Exit automatic camera turntable',enabled:()=>orbitPreview.active,disabledReason:()=>'Orbit Preview is not active',execute:stopOrbitPreview});
 commandPalette.register({id:'open-glb',label:'OPEN GLB',description:'Choose a GLB or glTF file',aliases:['open','load model'],execute:()=>document.getElementById('file-picker-btn').click(),exclusiveGroup:'file'});
 commandPalette.register({id:'screenshot',label:'SCREENSHOT',description:'Save a viewport screenshot',execute:()=>document.getElementById('screenshot').click()});
+commandPalette.register({id:'projection-toggle',label:'TOGGLE PROJECTION',description:'Switch between perspective and orthographic camera',aliases:['orthographic','perspective'],execute:()=>setCameraProjection(!useOrthographic)});
+commandPalette.register({id:'zoom-in',label:'ZOOM IN',description:'Increase viewport zoom by 15%',aliases:['zoom +','plus'],enabled:()=>zoomPercent<300,disabledReason:()=>'Maximum zoom is 300%',execute:()=>stepZoom(1)});
+commandPalette.register({id:'zoom-out',label:'ZOOM OUT',description:'Decrease viewport zoom by 15%',aliases:['zoom -','minus'],enabled:()=>zoomPercent>25,disabledReason:()=>'Minimum zoom is 25%',execute:()=>stepZoom(-1)});
 document.getElementById('orbit-preview-btn').addEventListener('click',()=>orbitPreview.active?stopOrbitPreview():startOrbitPreview());
 document.getElementById('orbit-pause').addEventListener('click',toggleOrbitPause);
 document.getElementById('orbit-stop').addEventListener('click',stopOrbitPreview);
@@ -1310,12 +1390,15 @@ function fitCamera(object) {
   const cameraZ = Math.abs(maxDim / (2 * Math.tan(fov / 2)));
   camera.position.set(center.x, center.y, center.z + cameraZ * 1.5);
   controls.target.copy(center);
+  if(useOrthographic&&orthographicCamera){orthographicCamera.position.copy(camera.position);orthographicCamera.quaternion.copy(camera.quaternion);orthographicCamera.up.copy(camera.up);orthographicCamera.lookAt(center);}
   controls.update();
   const near = maxDim / 100;
   const far = maxDim * 100;
   camera.near = Math.max(near, 0.01);
   camera.far = far;
   camera.updateProjectionMatrix();
+  if(useOrthographic){activeCamera=orthographicCamera;viewportWorkspace.camera=orthographicCamera;orthographicViewHeight=2*camera.position.distanceTo(controls.target)*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2);orthographicCamera.zoom=1;syncOrthographicFrustum();controls.object=orthographicCamera;controls.update();}
+  resetZoomLevel();
 }
 
 // ---------- Scene selection and command-backed editing ----------
@@ -1387,6 +1470,11 @@ if (new URLSearchParams(window.location.search).has('test')) {
     get viewportInteraction() { return viewportInteraction; },
     get commandPalette() { return commandPalette; },
     get orbitPreview() { return orbitPreview; },
+    get activeCamera() { return activeCamera; },
+    get zoomPercent() { return zoomPercent; },
+    setCameraProjection,
+    stepZoom,
+    syncMaterialControls,
     setWorkspaceCollapsed(collapsed) {
       if (!activeWorkspacePanel) return;
       const name = activeWorkspacePanel.id.replace('workspace-panel-', '');
@@ -1536,7 +1624,7 @@ document.getElementById('bg-toggle').addEventListener('click', () => {
 
 // ---------- Screenshot ----------
 document.getElementById('screenshot').addEventListener('click', () => {
-  renderer.render(scene, camera);
+  renderer.render(scene, activeCamera);
   const link = document.createElement('a');
   link.download = `glb-viewer-screenshot-${Date.now()}.png`;
   link.href = renderer.domElement.toDataURL('image/png');
@@ -1571,7 +1659,7 @@ function animate() {
   if (mixer) mixer.update(dt);
   controls.update();
   orbitPreview.update(dt);
-  renderer.render(scene, camera);
+  renderer.render(scene, activeCamera);
 }
 animate();
 
@@ -1579,6 +1667,7 @@ animate();
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  if(useOrthographic)syncOrthographicFrustum();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
