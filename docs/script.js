@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
 (function () {
   // GitHub Releases remains the source of truth for the current Windows installer.
@@ -103,8 +104,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     let demoRenderer = null;
     let demoScene = null;
     let demoCamera = null;
+    let demoOrthoCamera = null;
+    let activeDemoCamera = null;
+    let demoUseOrthographic = false;
+    let demoZoomPercent = 100;
+    let demoZoomReferenceDistance = 4;
     let demoControls = null;
     let demoModel = null;
+    let demoSelectedMesh = null;
+    let demoOriginalMaterials = new Map();
+    let demoTemporaryMaterials = new Set();
     let demoModelName = 'ring.glb';
     let demoAmbient = null;
     let demoKeyLight = null;
@@ -126,13 +135,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       if (demoViewport) demoViewport.setAttribute('aria-busy', String(busy));
     }
 
-    function disposeDemoTree(root) {
+    function disposeDemoTree(root, originalMaterials = null) {
       if (!root) return;
       const geometries = new Set(), materials = new Set(), textures = new Set();
       root.traverse((node) => {
         if (node.geometry) geometries.add(node.geometry);
-        const list = Array.isArray(node.material) ? node.material : [node.material];
-        for (const material of list) {
+        const current = Array.isArray(node.material) ? node.material : [node.material];
+        const original = originalMaterials?.get(node);
+        const source = original ? (Array.isArray(original) ? original : [original]) : [];
+        for (const material of [...current, ...source]) {
           if (!material) continue;
           materials.add(material);
           for (const value of Object.values(material)) {
@@ -153,6 +164,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         demoScene.background = new THREE.Color(0x111318);
         demoCamera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
         demoCamera.position.set(0, 0, 4);
+        activeDemoCamera = demoCamera;
         demoRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
         demoRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         demoRenderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -168,7 +180,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         demoAxes = new THREE.AxesHelper(1.5);
         demoAxes.visible = false;
         demoScene.add(demoAxes);
-        demoControls = new OrbitControls(demoCamera, demoRenderer.domElement);
+        demoControls = new OrbitControls(activeDemoCamera, demoRenderer.domElement);
+        demoControls.addEventListener('change', syncDemoZoomFromControls);
         demoControls.enableDamping = true;
         demoControls.dampingFactor = 0.06;
         demoControls.minDistance = 0.2;
@@ -179,6 +192,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           const height = Math.max(demoViewport.clientHeight, 1);
           demoCamera.aspect = width / height;
           demoCamera.updateProjectionMatrix();
+          if (demoOrthoCamera) syncDemoOrthoFrustum();
           demoRenderer.setSize(width, height, false);
         };
         if ('ResizeObserver' in window) {
@@ -191,7 +205,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         const render = () => {
           demoFrame = requestAnimationFrame(render);
           demoControls.update();
-          demoRenderer.render(demoScene, demoCamera);
+          demoRenderer.render(demoScene, activeDemoCamera);
         };
         render();
         loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
@@ -215,6 +229,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       demoControls.target.set(0, 0, 0);
       demoControls.minDistance = Math.max(maxDim * 0.15, 0.05);
       demoControls.maxDistance = maxDim * 30;
+      demoZoomReferenceDistance = distance;
+      if (demoUseOrthographic && demoOrthoCamera) {
+        demoOrthoCamera.position.copy(demoCamera.position);
+        demoOrthoCamera.quaternion.copy(demoCamera.quaternion);
+        demoOrthoCamera.up.copy(demoCamera.up);
+        demoOrthoCamera.lookAt(demoControls.target);
+        demoOrthoCamera.zoom = 1;
+        syncDemoOrthoFrustum();
+      }
+      resetDemoZoom();
       demoControls.update();
     }
 
@@ -227,11 +251,21 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
+        const previousMaterials = demoOriginalMaterials;
         demoModel = nextModel;
+        demoSelectedMesh = null;
+        demoOriginalMaterials = new Map();
+        demoModel.traverse(node => {
+          if (node.isMesh && node.material) {
+            demoOriginalMaterials.set(node, node.material);
+            if (!demoSelectedMesh) demoSelectedMesh = node;
+          }
+        });
         demoModelName = source.split('/').pop() || 'model.glb';
+        document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
-          disposeDemoTree(previous);
+          disposeDemoTree(previous, previousMaterials);
         }
         setDemoStatus('', true);
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
@@ -252,11 +286,21 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
+        const previousMaterials = demoOriginalMaterials;
         demoModel = nextModel;
+        demoSelectedMesh = null;
+        demoOriginalMaterials = new Map();
+        demoModel.traverse(node => {
+          if (node.isMesh && node.material) {
+            demoOriginalMaterials.set(node, node.material);
+            if (!demoSelectedMesh) demoSelectedMesh = node;
+          }
+        });
         demoModelName = file.name;
+        document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
-          disposeDemoTree(previous);
+          disposeDemoTree(previous, previousMaterials);
         }
         setDemoStatus('', true);
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
@@ -284,12 +328,152 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
       top.append(output); wrap.append(top, input); parent.append(wrap);
     }
     function demoMaterials() {
+      const source = demoSelectedMesh && demoOriginalMaterials.get(demoSelectedMesh);
+      if (source) return Array.isArray(source) ? source : [source];
       const materials = new Set();
       demoModel?.traverse(node => {
         if (!node.isMesh || !node.material) return;
-        (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => materials.add(material));
+        const original = demoOriginalMaterials.get(node) || node.material;
+        (Array.isArray(original) ? original : [original]).forEach(material => materials.add(material));
       });
       return [...materials];
+    }
+    function syncDemoOrthoFrustum() {
+      if (!demoOrthoCamera) return;
+      const aspect = Math.max(demoViewport.clientWidth,1) / Math.max(demoViewport.clientHeight,1);
+      const halfHeight = demoZoomReferenceDistance * Math.tan(THREE.MathUtils.degToRad(demoCamera.fov) / 2);
+      demoOrthoCamera.left = -halfHeight * aspect;
+      demoOrthoCamera.right = halfHeight * aspect;
+      demoOrthoCamera.top = halfHeight;
+      demoOrthoCamera.bottom = -halfHeight;
+      demoOrthoCamera.updateProjectionMatrix();
+    }
+    function updateDemoZoomUi() {
+      const output = document.getElementById('demo-zoom-level');
+      const minus = document.getElementById('demo-zoom-out');
+      const plus = document.getElementById('demo-zoom-in');
+      if (output) output.value = output.textContent = demoZoomPercent + '%';
+      if (minus) minus.disabled = demoZoomPercent <= 25;
+      if (plus) plus.disabled = demoZoomPercent >= 300;
+    }
+    function resetDemoZoom() {
+      demoZoomPercent = 100;
+      demoZoomReferenceDistance = Math.max(activeDemoCamera.position.distanceTo(demoControls.target), 0.001);
+      if (demoUseOrthographic) {
+        demoOrthoCamera.zoom = 1;
+        syncDemoOrthoFrustum();
+      } else {
+        demoControls.minDistance = demoZoomReferenceDistance / 3;
+        demoControls.maxDistance = demoZoomReferenceDistance / 0.25;
+      }
+      updateDemoZoomUi();
+    }
+    function syncDemoZoomFromControls() {
+      const raw = demoUseOrthographic
+        ? demoOrthoCamera.zoom * 100
+        : demoZoomReferenceDistance / Math.max(activeDemoCamera.position.distanceTo(demoControls.target),0.001) * 100;
+      const next = Math.max(25,Math.min(300,Math.round(raw)));
+      if (next !== demoZoomPercent) { demoZoomPercent = next; updateDemoZoomUi(); }
+    }
+    function stepDemoZoom(direction) {
+      const next = Math.max(25,Math.min(300,demoZoomPercent + direction * 15));
+      if (next === demoZoomPercent) return;
+      const ratio = next / demoZoomPercent;
+      if (demoUseOrthographic) {
+        demoOrthoCamera.zoom = next / 100;
+        demoOrthoCamera.updateProjectionMatrix();
+      } else {
+        const offset = activeDemoCamera.position.clone().sub(demoControls.target);
+        if (offset.length()) {
+          const distance = offset.length() / ratio;
+          offset.setLength(distance);
+          activeDemoCamera.position.copy(demoControls.target).add(offset);
+        }
+      }
+      demoZoomPercent = next;
+      demoControls.update();
+      updateDemoZoomUi();
+    }
+    function setDemoProjection(orthographic) {
+      orthographic = Boolean(orthographic);
+      if (orthographic === demoUseOrthographic) return;
+      if (!demoUseOrthographic) syncDemoZoomFromControls();
+      const old = activeDemoCamera;
+      if (!demoOrthoCamera) demoOrthoCamera = new THREE.OrthographicCamera(-1,1,1,-1,0.01,10000);
+      const next = orthographic ? demoOrthoCamera : demoCamera;
+      next.position.copy(old.position);
+      next.quaternion.copy(old.quaternion);
+      next.up.copy(old.up);
+      next.lookAt(demoControls.target);
+      if (orthographic) {
+        const currentDistance = Math.max(next.position.distanceTo(demoControls.target),0.001);
+        demoZoomReferenceDistance = currentDistance * (demoZoomPercent / 100);
+        next.zoom = demoZoomPercent / 100;
+        syncDemoOrthoFrustum();
+      } else {
+        const distance = demoZoomReferenceDistance / Math.max(old.zoom,0.001);
+        const direction = old.position.clone().sub(demoControls.target);
+        if (direction.length()) { direction.setLength(distance); next.position.copy(demoControls.target).add(direction); }
+        next.updateProjectionMatrix();
+        demoZoomPercent = Math.max(25,Math.min(300,Math.round(old.zoom * 100)));
+        demoControls.minDistance = demoZoomReferenceDistance / 3;
+        demoControls.maxDistance = demoZoomReferenceDistance / 0.25;
+      }
+      demoControls.object = next;
+      activeDemoCamera = next;
+      demoUseOrthographic = orthographic;
+      document.getElementById('demo-projection-toggle').textContent = orthographic ? 'Orthographic' : 'Perspective';
+      demoControls.update();
+      updateDemoZoomUi();
+    }
+    function setDemoShading(mode) {
+      demoModel?.traverse(node => {
+        if (!node.isMesh) return;
+        const original = demoOriginalMaterials.get(node);
+        if (!original) return;
+        const originals = Array.isArray(original) ? original : [original];
+        const current = Array.isArray(node.material) ? node.material : [node.material];
+        current.forEach(material => {
+          if (demoTemporaryMaterials.has(material)) { material.dispose(); demoTemporaryMaterials.delete(material); }
+        });
+        if (mode === 'material') {
+          node.material = original;
+        } else if (mode === 'wireframe') {
+          const temporary = originals.map(material => {
+            const clone = material.clone();
+            clone.wireframe = true;
+            demoTemporaryMaterials.add(clone);
+            return clone;
+          });
+          node.material = Array.isArray(original) ? temporary : temporary[0];
+        } else {
+          const temporary = originals.map(() => {
+            const material = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+            demoTemporaryMaterials.add(material);
+            return material;
+          });
+          node.material = Array.isArray(original) ? temporary : temporary[0];
+        }
+      });
+    }
+    function demoCameraPreset(axis) {
+      if (!demoModel) return;
+      const bounds = new THREE.Box3().setFromObject(demoModel);
+      const size = bounds.getSize(new THREE.Vector3());
+      const center = bounds.getCenter(new THREE.Vector3());
+      const distance = Math.max(size.x,size.y,size.z,0.1) * 2.2;
+      const positions = {
+        front: new THREE.Vector3(0,0,distance),
+        right: new THREE.Vector3(distance,0,0),
+        top: new THREE.Vector3(0,distance,0)
+      };
+      const up = axis === 'top' ? new THREE.Vector3(0,0,-1) : new THREE.Vector3(0,1,0);
+      activeDemoCamera.position.copy(center).add(positions[axis]);
+      activeDemoCamera.up.copy(up);
+      activeDemoCamera.lookAt(center);
+      demoControls.target.copy(center);
+      resetDemoZoom();
+      demoControls.update();
     }
     function demoStats() {
       const stats = { objects: 0, meshes: 0, vertices: 0, triangles: 0 };
@@ -323,31 +507,64 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         demoModel.traverse(node => {
           if (node === demoModel || node.userData?.editorHelper) return;
           const row = demoNode('div','demo-object-row');
-          const label = demoNode('span','',node.name || node.type || 'Object');
+          const label = demoNode('button','demo-object-select',node.name || node.type || 'Object');
+          label.type = 'button';
+          label.classList.toggle('selected',node===demoSelectedMesh);
+          label.addEventListener('click',()=>{
+            if (node.isMesh) demoSelectedMesh = node;
+            else {
+              let firstMesh = null;
+              node.traverse?.(child=>{if(!firstMesh&&child.isMesh)firstMesh=child;});
+              if (firstMesh) demoSelectedMesh = firstMesh;
+            }
+            renderDemoTool('objects');
+          });
           const toggle = demoNode('button','demo-object-toggle',node.visible ? 'Hide' : 'Show');
           toggle.addEventListener('click',()=>{node.visible=!node.visible;toggle.textContent=node.visible?'Hide':'Show';});
           row.append(label,toggle); demoToolPanelContent.append(row);
         });
         if (!demoToolPanelContent.childElementCount) note('This model has no child objects to list.');
       } else if (name === 'transform') {
-        ['x','y','z'].forEach(axis => demoRange(demoToolPanelContent,'Rotate '+axis.toUpperCase(),Math.round(THREE.MathUtils.radToDeg(demoModel.rotation[axis])),-180,180,1,value=>{demoModel.rotation[axis]=THREE.MathUtils.degToRad(value);}));
-        demoRange(demoToolPanelContent,'Scale',Number(demoModel.scale.x.toFixed(2)),0.1,3,0.05,value=>demoModel.scale.setScalar(value));
+        const target = demoSelectedMesh || demoModel;
+        note('Editing: ' + (target.name || target.type || 'Model'));
+        ['x','y','z'].forEach(axis => demoRange(demoToolPanelContent,'Move '+axis.toUpperCase(),Number(target.position[axis].toFixed(2)),-5,5,0.01,value=>{target.position[axis]=value;}));
+        ['x','y','z'].forEach(axis => demoRange(demoToolPanelContent,'Rotate '+axis.toUpperCase(),Math.round(THREE.MathUtils.radToDeg(target.rotation[axis])),-180,180,1,value=>{target.rotation[axis]=THREE.MathUtils.degToRad(value);}));
+        demoRange(demoToolPanelContent,'Scale',Number(target.scale.x.toFixed(2)),0.1,3,0.05,value=>target.scale.setScalar(value));
         const reset=demoNode('button','demo-tool-action','Reset transform');
-        reset.addEventListener('click',()=>{demoModel.rotation.set(0,0,0);demoModel.scale.setScalar(1);renderDemoTool('transform');});
+        reset.addEventListener('click',()=>{target.rotation.set(0,0,0);target.scale.set(1,1,1);renderDemoTool('transform');});
         demoToolPanelContent.append(reset);
       } else if (name === 'lighting') {
         demoRange(demoToolPanelContent,'Environment light',demoAmbient.intensity,0,3,0.05,value=>{demoAmbient.intensity=value;});
         demoRange(demoToolPanelContent,'Key light',demoKeyLight.intensity,0,5,0.05,value=>{demoKeyLight.intensity=value;});
       } else if (name === 'materials') {
         const materials=demoMaterials();
-        const colorLabel=demoNode('label','demo-tool-field');
-        colorLabel.append(demoNode('span','demo-tool-field-label','Base color'));
-        const color=demoNode('input'); color.type='color'; color.value='#'+(materials[0]?.color?.getHexString?.()||'cccccc');
-        color.addEventListener('input',()=>materials.forEach(material=>{if(material.color)material.color.set(color.value);}));
-        colorLabel.append(color); demoToolPanelContent.append(colorLabel);
-        demoRange(demoToolPanelContent,'Metalness',materials[0]?.metalness??0.4,0,1,0.01,value=>materials.forEach(material=>{if('metalness' in material)material.metalness=value;}));
-        demoRange(demoToolPanelContent,'Roughness',materials[0]?.roughness??0.4,0,1,0.01,value=>materials.forEach(material=>{if('roughness' in material)material.roughness=value;}));
-        note('Material changes affect this preview only.');
+        if (!materials.length) { note('Select a mesh with a material to edit it.'); return; }
+        const slotLabel=demoNode('label','demo-tool-field');
+        slotLabel.append(demoNode('span','demo-tool-field-label','Material slot'));
+        const slotSelect=demoNode('select','demo-tool-select');
+        materials.forEach((material,index)=>{const option=demoNode('option','',material.name||'Material '+(index+1));option.value=String(index);slotSelect.append(option);});
+        slotLabel.append(slotSelect);demoToolPanelContent.append(slotLabel);
+        let material=materials[0];
+        const inputs=demoNode('div','demo-material-inputs');
+        demoToolPanelContent.append(inputs);
+        function renderDemoMaterialInputs(activeMaterial) {
+          inputs.replaceChildren();
+          const colorLabel=demoNode('label','demo-tool-field');
+          colorLabel.append(demoNode('span','demo-tool-field-label','Base color'));
+          const color=demoNode('input');color.type='color';color.value='#'+(activeMaterial.color?.getHexString?.()||'cccccc');
+          color.addEventListener('input',()=>{if(activeMaterial.color){activeMaterial.color.set(color.value);activeMaterial.needsUpdate=true;}});
+          colorLabel.append(color);inputs.append(colorLabel);
+          demoRange(inputs,'Metalness',activeMaterial.metalness??0,0,1,0.01,value=>{if('metalness' in activeMaterial){activeMaterial.metalness=value;activeMaterial.needsUpdate=true;}});
+          demoRange(inputs,'Roughness',activeMaterial.roughness??1,0,1,0.01,value=>{if('roughness' in activeMaterial){activeMaterial.roughness=value;activeMaterial.needsUpdate=true;}});
+          demoRange(inputs,'Opacity',activeMaterial.opacity??1,0,1,0.01,value=>{activeMaterial.opacity=value;activeMaterial.transparent=value<1;activeMaterial.needsUpdate=true;});
+          const transparent=demoNode('label','demo-tool-check'),checkbox=demoNode('input');
+          checkbox.type='checkbox';checkbox.checked=Boolean(activeMaterial.transparent);
+          checkbox.addEventListener('change',()=>{activeMaterial.transparent=checkbox.checked;activeMaterial.needsUpdate=true;});
+          transparent.append(checkbox,document.createTextNode('Enable transparency'));inputs.append(transparent);
+        }
+        slotSelect.addEventListener('change',()=>{material=materials[Number(slotSelect.value)]||materials[0];renderDemoMaterialInputs(material);});
+        renderDemoMaterialInputs(material);
+        note('Edit the selected mesh material even while Wireframe or Normals shading is active. Changes affect this browser preview only; they do not overwrite your original file.');
       } else if (name === 'inspect') {
         const stats=demoStats();
         [['Objects',stats.objects],['Meshes',stats.meshes],['Vertices',stats.vertices.toLocaleString()],['Triangles',Math.round(stats.triangles).toLocaleString()]].forEach(([label,value])=>{
@@ -360,9 +577,40 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
           input.type='checkbox'; input.checked=helper.visible; input.addEventListener('change',()=>{helper.visible=input.checked;});
           wrap.append(input,document.createTextNode(label)); demoToolPanelContent.append(wrap);
         });
-        note('These lightweight helpers run in the browser preview. The desktop viewer has the full editor workspace.');
+        note('Grid and axis helpers are available here. The Windows desktop viewer additionally includes diagnostics, command search, undo/redo, GLB export, and the full editor workflow.');
       }
     }
+    document.getElementById('demo-projection-toggle')?.addEventListener('click',()=>setDemoProjection(!demoUseOrthographic));
+    document.getElementById('demo-zoom-in')?.addEventListener('click',()=>stepDemoZoom(1));
+    document.getElementById('demo-zoom-out')?.addEventListener('click',()=>stepDemoZoom(-1));
+    document.getElementById('demo-frame-all')?.addEventListener('click',()=>{if(demoModel)fitDemoModel(demoModel);});
+    document.getElementById('demo-view-front')?.addEventListener('click',()=>demoCameraPreset('front'));
+    document.getElementById('demo-view-right')?.addEventListener('click',()=>demoCameraPreset('right'));
+    document.getElementById('demo-view-top')?.addEventListener('click',()=>demoCameraPreset('top'));
+    document.getElementById('demo-shading-mode')?.addEventListener('change',event=>setDemoShading(event.target.value));
+    document.getElementById('demo-export-glb')?.addEventListener('click',()=>{
+      if (!demoModel) return;
+      const exporter = new GLTFExporter();
+      const shading = document.getElementById('demo-shading-mode').value;
+      setDemoShading('material');
+      exporter.parse(demoModel, result=>{
+        const blob = new Blob([result],{type:'model/gltf-binary'});
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = (demoModelName.replace(/\.(glb|gltf)$/i,'')||'model') + '-edited.glb';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        setDemoShading(shading);
+      },error=>{
+        setDemoShading(shading);
+        console.error('Could not export demo model:',error);
+        setDemoStatus('Could not export this model as GLB.',false,false);
+      },{binary:true});
+    });
+    updateDemoZoomUi();
     demoToolButtons.forEach(button=>button.addEventListener('click',()=>{
       const name=button.dataset.demoTool;
       const close=!demoToolPanel.hidden && demoToolPanel.dataset.tool===name;
@@ -409,7 +657,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
         if (demoFrame) cancelAnimationFrame(demoFrame);
         demoResizeObserver?.disconnect();
         demoControls?.dispose();
-        if (demoModel) disposeDemoTree(demoModel);
+        if (demoModel) disposeDemoTree(demoModel, demoOriginalMaterials);
+        demoTemporaryMaterials.forEach(material=>material.dispose());
+        demoTemporaryMaterials.clear();
         demoRenderer?.dispose();
       }, { once: true });
     }

@@ -19,6 +19,25 @@ if (desktopViewer.includes('<ion-icon') ||
 }
 
 
+const viewportControls = [
+  'demo-projection-toggle', 'demo-frame-all', 'demo-view-front', 'demo-view-right',
+  'demo-view-top', 'demo-shading-mode', 'demo-zoom-in', 'demo-zoom-out',
+  'demo-zoom-level', 'demo-export-glb'
+];
+for (const id of viewportControls) {
+  if (!html.includes('id="' + id + '"')) {
+    throw new Error('Demo viewport is missing its ' + id + ' control.');
+  }
+}
+for (const feature of [
+  'setDemoProjection', 'setDemoShading', 'demoCameraPreset', 'stepDemoZoom',
+  'demoZoomPercent + direction * 15', 'demoZoomPercent <= 25',
+  'demoZoomPercent >= 300', 'Opacity', "demoRange(demoToolPanelContent,'Move '+axis.toUpperCase()", 'GLTFExporter'
+]) {
+  if (!script.includes(feature)) {
+    throw new Error('Demo viewer is missing ' + feature + '.');
+  }
+}
 const tools = ['scene', 'objects', 'transform', 'lighting', 'materials', 'inspect', 'plugins'];
 for (const tool of tools) {
   if (!html.includes('data-demo-tool="' + tool + '"')) {

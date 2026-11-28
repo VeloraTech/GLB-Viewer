@@ -19,7 +19,9 @@ GLB Viewer is a focused, open-source 3D model viewer for quick inspection of **G
 ## Why use it?
 
 - **Open a model, not a whole 3D suite.** Quickly preview a GLB when you only need to inspect it.
-- **Look around naturally.** Rotate, zoom, and pan around the model.
+- **Look around naturally.** Rotate, zoom, and pan; switch perspective / orthographic projection; and jump to front, right, or top views.
+- **Make quick adjustments.** Select objects, change transforms and lighting, preview base color / metalness / roughness / opacity, and inspect mesh statistics.
+- **Export a copy.** Export edited models as a new GLB without overwriting the original file.
 - **Keep your files local.** The desktop workflow reads the file on your computer; it does not upload the model to a GLB Viewer server.
 - **A focused experience.** No account, no project setup, and no Blender workflow required for basic viewing.
 - **Open source.** Inspect the code, report problems, and help shape the next release.
@@ -51,15 +53,17 @@ The project website also includes a browser-based preview. Open the [GLB Viewer 
 | Android Chrome browser preview through the website | Available |
 | macOS/Linux browser viewing through `viewer.html` | Available in a modern Chrome/Edge browser |
 | Native Android, iOS, macOS, or Linux app / **Open With** integration | Not available |
-| Editing tools and GLB export | Not part of the current release |
+| Scene tools (object selection, visibility, transforms, lighting, shading, material appearance) | Available; early editor capabilities |
+| Export edited GLB copy | Available |
+| Undo/redo history, diagnostics, command search, and advanced extension workflows | Desktop viewer capabilities; browser demo does not mirror every advanced workflow |
 
 See [Platform support](PLATFORM_SUPPORT.md) for the distinction between browser viewing and native desktop file-opening integration.
 
 ## Roadmap
 
-The current release is deliberately focused on viewing and inspection. The next major version is being explored around the small set of model-adjustment tools people repeatedly need—not an attempt to recreate all of Blender.
+The current release combines focused viewing with an initial set of scene-adjustment tools. The next major version is being explored around deeper workflows people repeatedly need—not an attempt to recreate all of Blender.
 
-Potential V2 areas include lighting and environment adjustments, background and material appearance controls, transform tools, and safe image export. These are **research candidates, not a confirmed feature list**. We want to validate real workflows and keep the application lightweight before committing to scope.
+V1.0.15 ships the first usable scene-editing layer: object selection, transforms, lighting, viewport shading, material appearance controls, and GLB copy export. V2 remains in progress: deeper animation, physics, modeling, plugin/runtime, ecosystem, and workflow capabilities are still being researched and validated. The current tools are not evidence that the V2 roadmap is complete.
 
 See [ROADMAP.md](ROADMAP.md) for the current direction. V2 is **not complete**; its remaining scope is still being validated. We are also investigating a genuinely lightweight native runtime in [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42) and welcome architecture feedback and collaborators.
 

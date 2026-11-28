@@ -4,11 +4,13 @@ This roadmap distinguishes what exists today from work that is still being resea
 
 ## V1 — View and inspect
 
-**Current stable product line: v1.0.14.**
+**Current stable product line: v1.0.15.**
 
 The V1 experience provides:
 - GLB model loading and viewport inspection.
-- Orbit controls for rotate, zoom, and pan.
+- Orbit controls for rotate, zoom, and pan, with Perspective / Orthographic projection and front/right/top camera presets.
+- Material inspection and preview editing for base color, metalness, roughness, opacity, and transparency, including while Wireframe or Normals shading is active.
+- A browser demo with viewport controls, object selection, transforms, lighting, material editing, mesh statistics, and edited GLB export.
 - Model information and supported screenshot/inspection tools.
 - Windows desktop launcher and GLB **Open With** integration.
 - Browser-based viewing for other supported platforms.
