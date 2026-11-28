@@ -319,6 +319,8 @@ import { CommandPalette } from './src/editor/CommandPalette.js';
 import { OrbitPreview } from './src/editor/OrbitPreview.js';
 import { ViewportWorkspace } from './src/editor/ViewportWorkspace.js';
 import { MultiObjectTransform } from './src/editor/MultiObjectTransform.js';
+import { getEditableMaterialSlots } from './src/editor/MaterialSlots.js';
+import { nextZoomPercent } from './src/editor/ZoomLevel.js';
 
 // ---------- Tiny vanilla in-memory UI state store ----------
 // Model state must exist before lighting preferences invoke syncModelLighting during startup.
@@ -877,11 +879,7 @@ function applyLightingPreset(name){
   syncModelLighting();markDirty();
 }
 function editableMaterialSlots(object) {
-  if(!object?.isMesh||!object.material)return [];
-  // Wireframe/normal modes replace mesh.material temporarily. Keep editing the
-  // original GLB material slots so controls never become stranded/disabled.
-  const source=viewportWorkspace.originalMaterials.get(object)||object.material;
-  return Array.isArray(source)?source:[source];
+  return getEditableMaterialSlots(object,viewportWorkspace.originalMaterials);
 }
 function selectedMaterial() {
   const object=sceneStore.getSelection();
@@ -1029,7 +1027,7 @@ function setCameraProjection(orthographic) {
   renderer.render(scene,activeCamera);
 }
 function stepZoom(direction) {
-  const next=Math.max(25,Math.min(300,zoomPercent+(direction>0?15:-15)));
+  const next=nextZoomPercent(zoomPercent,direction);
   if(next===zoomPercent)return;
   const ratio=next/zoomPercent;
   if(useOrthographic){activeCamera.zoom=next/100;activeCamera.updateProjectionMatrix();}
@@ -1041,7 +1039,11 @@ function stepZoom(direction) {
 }
 function resetZoomLevel() {
   zoomPercent=100;
-  if(useOrthographic&&activeCamera){activeCamera.zoom=1;activeCamera.updateProjectionMatrix();}
+  if(useOrthographic&&activeCamera){
+    const distance=Math.max(activeCamera.position.distanceTo(controls.target),0.001);
+    orthographicViewHeight=2*distance*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2);
+    activeCamera.zoom=1;syncOrthographicFrustum();
+  }
   updateZoomUi();
 }
 document.getElementById('projection-toggle').addEventListener('click',()=>setCameraProjection(!useOrthographic));
