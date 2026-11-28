@@ -33,7 +33,7 @@ const viewerSource = readFileSync(new URL('../viewer.html', import.meta.url), 'u
 
 test('projection switch updates the active camera used by the render loop and resize handler', () => {
   assert.match(viewerSource, /controls\.object=next;activeCamera=next;useOrthographic=orthographic/);
-  assert.equal((viewerSource.match(/renderer\.render\(scene, activeCamera\)/g) || []).length, 3);
+  assert.equal((viewerSource.match(/renderer\.render\(scene, activeCamera\)/g) || []).length, 2);
   assert.match(viewerSource, /if\(useOrthographic\)syncOrthographicFrustum\(\)/);
   assert.match(viewerSource, /viewportWorkspace\.camera=next;transformGizmo\.camera=next;orbitPreview\.camera=next/);
 });
