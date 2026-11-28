@@ -228,6 +228,14 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       demoControls.minDistance = Math.max(maxDim * 0.15, 0.05);
       demoControls.maxDistance = maxDim * 30;
       demoZoomReferenceDistance = distance;
+      if (demoUseOrthographic && demoOrthoCamera) {
+        demoOrthoCamera.position.copy(demoCamera.position);
+        demoOrthoCamera.quaternion.copy(demoCamera.quaternion);
+        demoOrthoCamera.up.copy(demoCamera.up);
+        demoOrthoCamera.lookAt(demoControls.target);
+        demoOrthoCamera.zoom = 1;
+        syncDemoOrthoFrustum();
+      }
       resetDemoZoom();
       demoControls.update();
       if (demoUseOrthographic) {
@@ -402,11 +410,12 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       next.up.copy(old.up);
       next.lookAt(demoControls.target);
       if (orthographic) {
-        demoZoomReferenceDistance = Math.max(next.position.distanceTo(demoControls.target),0.001);
+        const currentDistance = Math.max(next.position.distanceTo(demoControls.target),0.001);
+        demoZoomReferenceDistance = currentDistance * (demoZoomPercent / 100);
         next.zoom = demoZoomPercent / 100;
         syncDemoOrthoFrustum();
       } else {
-        const distance = demoZoomReferenceDistance;
+        const distance = demoZoomReferenceDistance / Math.max(old.zoom,0.001);
         const direction = old.position.clone().sub(demoControls.target);
         if (direction.length()) { direction.setLength(distance); next.position.copy(demoControls.target).add(direction); }
         next.updateProjectionMatrix();
