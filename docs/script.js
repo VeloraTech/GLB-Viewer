@@ -240,14 +240,6 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       }
       resetDemoZoom();
       demoControls.update();
-      if (demoUseOrthographic) {
-        demoOrthoCamera.position.copy(demoCamera.position);
-        demoOrthoCamera.quaternion.copy(demoCamera.quaternion);
-        demoOrthoCamera.up.copy(demoCamera.up);
-        demoOrthoCamera.lookAt(demoControls.target);
-        demoOrthoCamera.zoom = 1;
-        syncDemoOrthoFrustum();
-      }
     }
 
     function loadDemoSource(source, loadingText = 'Loading your model…') {
