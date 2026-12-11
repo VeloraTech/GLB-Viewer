@@ -166,10 +166,21 @@ let OrbitControls = null;
     const demoToolPanelContent = document.getElementById('demo-tool-panel-content');
     const demoToolButtons = [...document.querySelectorAll('[data-demo-tool]')];
     let demoFrame = 0;
+    let demoVisible = false;
     let demoResizeObserver = null;
     let demoInitialized = false;
     let demoInitPromise = null;
     let demoLoader = null;
+
+    function renderDemoFrame() {
+      if (!demoVisible || document.hidden || !demoRenderer || !demoControls) { demoFrame = 0; return; }
+      demoControls.update();
+      demoRenderer.render(demoScene, activeDemoCamera);
+      demoFrame = requestAnimationFrame(renderDemoFrame);
+    }
+    function startDemoRender() {
+      if (demoVisible && !document.hidden && !demoFrame) demoFrame = requestAnimationFrame(renderDemoFrame);
+    }
 
     function setDemoStatus(message, hidden = false, busy = true) {
       if (!demoStatus) return;
@@ -257,12 +268,7 @@ let OrbitControls = null;
           window.addEventListener('resize', resize, { passive: true });
         }
         resize();
-        const render = () => {
-          demoFrame = requestAnimationFrame(render);
-          demoControls.update();
-          demoRenderer.render(demoScene, activeDemoCamera);
-        };
-        render();
+        startDemoRender();
         loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
       } catch (error) {
         demoInitPromise = null;
@@ -708,15 +714,19 @@ let OrbitControls = null;
       });
       if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver((entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) {
-            observer.disconnect();
-            initDemo();
-          }
+          demoVisible = entries.some(entry => entry.isIntersecting);
+          if (demoVisible) initDemo().then(startDemoRender);
+          else if (demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
         }, { rootMargin: '250px 0px' });
         observer.observe(demoViewport);
       } else {
-        initDemo();
+        demoVisible = true;
+        initDemo().then(startDemoRender);
       }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
+        else startDemoRender();
+      });
       window.addEventListener('pagehide', () => {
         if (demoFrame) cancelAnimationFrame(demoFrame);
         demoResizeObserver?.disconnect();
