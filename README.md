@@ -4,6 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/VeloraTech/GLB-Viewer?display_name=tag)](https://github.com/VeloraTech/GLB-Viewer/releases/latest)
 [![Windows](https://img.shields.io/badge/Windows-desktop%20Open%20With-0078D6)](PLATFORM_SUPPORT.md)
 [![Open source](https://img.shields.io/badge/Open%20source-yes-brightgreen)](https://github.com/VeloraTech/GLB-Viewer)
+[![GitHub downloads](https://img.shields.io/github/downloads/VeloraTech/GLB-Viewer/total?label=release%20downloads)](https://github.com/VeloraTech/GLB-Viewer/releases)
 
 **Need to open a 3D model without launching a heavyweight 3D suite? Open it in GLB Viewer.**  
 Rotate, zoom, and inspect your GLB in Chrome—without importing it into Blender or uploading your model.
@@ -58,6 +59,10 @@ The project website also includes a browser-based preview. Open the [GLB Viewer 
 | Undo/redo history, diagnostics, command search, and advanced extension workflows | Desktop viewer capabilities; browser demo does not mirror every advanced workflow |
 
 See [Platform support](PLATFORM_SUPPORT.md) for the distinction between browser viewing and native desktop file-opening integration.
+
+## Browser viewer vs Windows desktop workflow
+
+The browser viewer is the quickest way to preview a model on supported browsers and exposes a focused subset of scene tools. The Windows desktop workflow installs a launcher, adds `.glb` to Windows Open With, runs the fuller editor locally, and bundles the runtime assets for offline-oriented use after installation. The browser demo requires web resources; it is not a native Android, macOS or Linux app. See [Platform support](PLATFORM_SUPPORT.md).
 
 ## Roadmap
 
