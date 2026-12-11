@@ -731,3 +731,28 @@ body > main, body > footer, body > .privacy-main, body > .privacy-footer {
   .demo-zoom-controls { right:58px; bottom:8px; gap:4px; padding:5px 6px; }
   .demo-zoom-controls button { width:25px; height:25px; }
 }
+
+
+/* Searchable FAQ explorer and clear platform comparison */
+.experience-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin-top:42px; }
+.experience-card { display:flex; flex-direction:column; align-items:flex-start; min-height:100%; padding:clamp(24px,4vw,42px); border:1px solid var(--line); border-radius:24px; background:rgba(255,255,255,.58); }
+.experience-card-desktop { background:linear-gradient(145deg,rgba(231,232,224,.88),rgba(255,255,255,.76)); }
+.experience-label { color:var(--accent-dark); font-size:.68rem; font-weight:750; letter-spacing:.12em; }
+.experience-card h3 { margin:18px 0 12px; font-size:clamp(1.4rem,2.6vw,2rem); letter-spacing:-.045em; }
+.experience-card p,.experience-footnote { color:var(--ink-soft); line-height:1.8; }
+.experience-card ul { display:grid; gap:10px; margin:22px 0 28px; padding-left:19px; color:var(--ink-soft); line-height:1.65; }
+.experience-card .btn { margin-top:auto; }
+.experience-footnote { max-width:760px; margin:22px 0 0; font-size:.82rem; }
+.faq-explorer { min-width:0; }
+.faq-controls { display:grid; gap:16px; margin:0 0 22px; }
+.faq-search { display:grid; gap:8px; color:var(--ink-soft); font-size:.76rem; font-weight:650; }
+.faq-search input { width:100%; min-height:48px; padding:0 16px; border:1px solid var(--line); border-radius:14px; background:rgba(255,255,255,.7); color:var(--ink); font:inherit; font-size:.92rem; outline:none; }
+.faq-search input:focus { border-color:var(--accent-dark); box-shadow:0 0 0 3px rgba(126,140,137,.13); }
+.faq-filters { display:flex; flex-wrap:wrap; gap:8px; }
+.faq-filter { border:1px solid var(--line); border-radius:999px; padding:8px 13px; background:transparent; color:var(--ink-soft); font:inherit; font-size:.75rem; cursor:pointer; transition:background .18s ease,color .18s ease,border-color .18s ease; }
+.faq-filter:hover,.faq-filter.is-active { border-color:var(--ink); background:var(--ink); color:#fff; }
+.faq-results { margin:0; color:var(--ink-soft); font-size:.74rem; }
+.faq-item[hidden] { display:none; }
+.faq-item summary { display:flex; align-items:center; gap:16px; }
+.faq-item .faq-question { flex:1; }
+@media (max-width:760px) { .experience-grid { grid-template-columns:1fr; } .experience-card { padding:24px; } .faq-filters { gap:6px; } .faq-filter { padding:7px 10px; } }

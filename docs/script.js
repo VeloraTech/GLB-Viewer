@@ -1,7 +1,6 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+let THREE = null;
+let GLTFLoader = null;
+let OrbitControls = null;
 
 (function () {
   // GitHub Releases remains the source of truth for the current Windows installer.
@@ -84,19 +83,62 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     });
   }
 
-  // Privacy-friendly analytics placeholder (anonymous only)
-  function track(eventName, props) {
-    // Placeholder: send to Plausible / Umami. Anonymous only.
-    // Never track file names, file sizes, or models.
-    console.log('[analytics]', eventName, props);
+  // Aggregate-only analytics. Event names are fixed labels; never pass model or user data.
+  function track(eventName) {
+    if (!/^[a-z0-9_-]{1,64}$/.test(eventName)) return;
+    if (typeof window.goatcounter?.count === 'function') {
+      window.goatcounter.count({ path: eventName, title: eventName, event: true });
+    }
   }
 
-  track('page_view', { os: detected });
-
-  // Track download clicks on primary buttons
-  document.querySelectorAll('.btn-primary').forEach((btn) => {
-    btn.addEventListener('click', () => track('download_clicked', { os: detected }));
+  document.getElementById('dl-btn')?.addEventListener('click', () => track('download_windows'));
+  document.querySelectorAll('a[href*="github.com/VeloraTech/GLB-Viewer/releases"]').forEach(link => {
+    link.addEventListener('click', () => track('release_link_click'));
   });
+  document.querySelectorAll('a[href*="github.com/VeloraTech/GLB-Viewer"]').forEach(link => {
+    link.addEventListener('click', () => track('github_link_click'));
+  });
+
+  const faqSearch = document.getElementById('faq-search');
+  const faqItems = [...document.querySelectorAll('.faq-item[data-faq-category]')];
+  const faqFilters = [...document.querySelectorAll('[data-faq-filter]')];
+  const faqResults = document.getElementById('faq-results');
+  let activeFaqFilter = 'all';
+  let faqSearchTracked = false;
+  function filterFaq() {
+    const query = (faqSearch?.value || '').trim().toLowerCase();
+    let visible = 0;
+    faqItems.forEach(item => {
+      const matchesCategory = activeFaqFilter === 'all' || item.dataset.faqCategory === activeFaqFilter;
+      const matchesText = !query || item.textContent.toLowerCase().includes(query);
+      const show = matchesCategory && matchesText;
+      item.hidden = !show;
+      if (!show) item.open = false;
+      if (show) visible += 1;
+    });
+    if (faqResults) faqResults.textContent = visible + (visible === 1 ? ' answer' : ' answers');
+  }
+  faqFilters.forEach(button => button.addEventListener('click', () => {
+    activeFaqFilter = button.dataset.faqFilter || 'all';
+    faqFilters.forEach(item => {
+      const active = item === button;
+      item.classList.toggle('is-active', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+    if (activeFaqFilter !== 'all') track('faq_filter_' + activeFaqFilter);
+    filterFaq();
+  }));
+  faqSearch?.addEventListener('input', () => {
+    if (!faqSearchTracked && faqSearch.value.trim()) {
+      faqSearchTracked = true;
+      track('faq_search_used');
+    }
+    filterFaq();
+  });
+  faqItems.forEach((item, index) => item.addEventListener('toggle', () => {
+    if (item.open) track('faq_open_' + item.dataset.faqCategory);
+  }));
+  filterFaq();
 
     // Browser demo: show a lightweight bundled sample first, then replace it with local user files.
     const demoViewport = document.getElementById('demo-viewport');
@@ -126,7 +168,8 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     let demoFrame = 0;
     let demoResizeObserver = null;
     let demoInitialized = false;
-    const demoLoader = new GLTFLoader();
+    let demoInitPromise = null;
+    let demoLoader = null;
 
     function setDemoStatus(message, hidden = false, busy = true) {
       if (!demoStatus) return;
@@ -157,9 +200,21 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     }
 
     function initDemo() {
-      if (!demoViewport || demoInitialized) return;
-      demoInitialized = true;
+      if (!demoViewport) return Promise.resolve();
+      if (demoInitPromise) return demoInitPromise;
+      demoInitPromise = (async () => {
       try {
+        const [threeModule, loaderModule, controlsModule] = await Promise.all([
+          import('three'),
+          import('three/addons/loaders/GLTFLoader.js'),
+          import('three/addons/controls/OrbitControls.js')
+        ]);
+        THREE = threeModule;
+        GLTFLoader = loaderModule.GLTFLoader;
+        OrbitControls = controlsModule.OrbitControls;
+        demoLoader = new GLTFLoader();
+        demoInitialized = true;
+        track('browser_demo_started');
         demoScene = new THREE.Scene();
         demoScene.background = new THREE.Color(0x111318);
         demoCamera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
@@ -210,9 +265,13 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         render();
         loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
       } catch (error) {
+        demoInitPromise = null;
+        demoInitialized = false;
         console.error('Could not initialize the 3D preview:', error);
         setDemoStatus('Interactive preview unavailable. You can still choose a GLB or glTF file.', false, false);
       }
+      })();
+      return demoInitPromise;
     }
 
     function fitDemoModel(model) {
@@ -275,8 +334,8 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       });
     }
 
-    function loadDemoModel(file) {
-      if (!demoScene) initDemo();
+    async function loadDemoModel(file) {
+      await initDemo();
       if (!demoScene) return;
       const url = URL.createObjectURL(file);
       setDemoStatus('Loading ' + file.name + '…');
@@ -297,6 +356,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
           }
         });
         demoModelName = file.name;
+        track('browser_demo_file_loaded');
         document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
@@ -588,8 +648,10 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     document.getElementById('demo-view-right')?.addEventListener('click',()=>demoCameraPreset('right'));
     document.getElementById('demo-view-top')?.addEventListener('click',()=>demoCameraPreset('top'));
     document.getElementById('demo-shading-mode')?.addEventListener('change',event=>setDemoShading(event.target.value));
-    document.getElementById('demo-export-glb')?.addEventListener('click',()=>{
+    document.getElementById('demo-export-glb')?.addEventListener('click',async()=>{
       if (!demoModel) return;
+      track('browser_demo_export_clicked');
+      const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
       const exporter = new GLTFExporter();
       const shading = document.getElementById('demo-shading-mode').value;
       setDemoShading('material');
@@ -613,6 +675,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     updateDemoZoomUi();
     demoToolButtons.forEach(button=>button.addEventListener('click',()=>{
       const name=button.dataset.demoTool;
+      track('browser_demo_tool_' + name);
       const close=!demoToolPanel.hidden && demoToolPanel.dataset.tool===name;
       demoToolButtons.forEach(item=>{item.classList.toggle('active',!close&&item===button);item.setAttribute('aria-expanded',String(!close&&item===button));});
       demoToolPanel.hidden=close;
@@ -635,6 +698,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         if (file && /\.(glb|gltf)$/i.test(file.name)) loadDemoModel(file);
       });
       const fileInput = document.getElementById('demo-file-input');
+      fileInput?.addEventListener('click', () => track('browser_demo_file_picker_opened'));
       fileInput?.addEventListener('change', (event) => {
         const file = event.target.files?.[0];
         if (!file) return;

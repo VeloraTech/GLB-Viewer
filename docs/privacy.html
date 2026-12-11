@@ -107,10 +107,11 @@
 
         <section id="analytics">
           <span class="privacy-number">03 / ANALYTICS</span>
-          <h2>What the current site measures.</h2>
-          <p>The landing page currently includes the Plausible Analytics script, configured with the site domain <code>glb-viewer.pages.dev</code>. The site also contains a small event-tracking placeholder that currently writes event labels to the browser console; it does not send those custom events to an analytics endpoint.</p>
-          <p>Because the configured Plausible domain may not match the address from which you are visiting the site, analytics may not record visits to every deployment. We do not use the current custom event placeholder to collect model names, model contents, file sizes, thumbnails or file paths.</p>
-          <p>For details about how Plausible handles analytics data, read <a href="https://plausible.io/data-policy" target="_blank" rel="noopener">Plausible's data policy</a>. The provider's policy applies to its own processing.</p>
+          <h2>Aggregate measurement, not visitor surveillance.</h2>
+          <p>The incorrect Plausible placeholder has been removed. Optional GoatCounter analytics are currently disabled until the project owner configures a valid site endpoint in <code>analytics-config.js</code>. When enabled, the site sends only page views and fixed event labels such as download clicks, FAQ opens and browser-demo actions.</p>
+          <p>We do not send model contents, filenames, local paths, file sizes, thumbnails, screenshots, diagnostic reports, search text or arbitrary user-entered values to analytics. We do not use session replay, heatmaps, persistent browser identifiers or fingerprinting.</p>
+          <p>GoatCounter's aggregate mode stores counts grouped by time, page and broad categories. Its privacy policy says it does not store IP addresses, full User-Agent strings or tracking identifiers and does not use cookies or localStorage. It may keep an IP/User-Agent-to-temporary-session mapping in memory for up to eight hours to count repeat visits; that mapping is not stored in the database when individual-pageview recording is disabled. See <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener">GoatCounter's privacy details</a>.</p>
+          <p>Analytics is optional. If the endpoint is not configured, no analytics script is loaded and no custom analytics events are sent.</p>
         </section>
 
         <section id="permissions">
@@ -123,8 +124,8 @@
         <section id="third-parties">
           <span class="privacy-number">05 / EXTERNAL SERVICES</span>
           <h2>Services outside the viewer.</h2>
-          <p>The website links to GitHub for source code, releases, issues and community discussions. The landing page also loads Three.js modules from jsDelivr and includes the Plausible script described above. When your browser contacts these providers, their own privacy terms and technical logs apply.</p>
-          <p>GLB Viewer does not control the independent data practices of GitHub, jsDelivr, Plausible, your browser, your operating system or your network provider. Review their policies if you want details about their processing.</p>
+          <p>The website links to GitHub for source code, releases, issues and community discussions. The landing page loads Three.js modules from jsDelivr. If the optional analytics endpoint is configured, it also loads GoatCounter's counting script. When your browser contacts these providers, their own privacy terms and technical logs apply.</p>
+          <p>GLB Viewer does not control the independent data practices of GitHub, jsDelivr, GoatCounter (if enabled), your browser, your operating system or your network provider. Review their policies if you want details about their processing.</p>
         </section>
 
         <section id="retention">
