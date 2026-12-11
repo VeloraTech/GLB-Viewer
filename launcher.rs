@@ -69,7 +69,7 @@ fn run() -> io::Result<()> {
     let base_url = format!("http://127.0.0.1:{port}");
     let last_activity = Arc::new(Mutex::new(Instant::now()));
     let agent_token = generate_agent_token()?;
-    let session_file = write_agent_session(root, port, &agent_token)?;
+    let session_file = write_agent_session(&root, port, &agent_token)?;
     let agent_bridge = Arc::new(Mutex::new(AgentBridge {
         token: agent_token.clone(),
         commands: VecDeque::new(),
@@ -346,7 +346,7 @@ fn handle_request(
         return write_response(&mut stream, "405 Method Not Allowed", "text/plain", b"Method not allowed", method == "HEAD");
     }
 
-    let (status, content_type, mut body) = if path == "/__hardware/profile" {
+    let (status, content_type, body) = if path == "/__hardware/profile" {
         let expected_origin = format!("http://127.0.0.1:{server_port}");
         let expected_host = format!("127.0.0.1:{server_port}");
         let origin = request.lines().find_map(|line| {
