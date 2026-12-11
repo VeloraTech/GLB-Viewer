@@ -36,6 +36,8 @@ assert.equal(messages[1].result.tools.length,12);
 const viewerHtml=fs.readFileSync(path.join(root,'viewer.html'),'utf8');
 const moduleScripts=[...viewerHtml.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
 assert.ok(moduleScripts.length>0,'desktop viewer module script exists');
+assert.match(viewerHtml,/new THREE\.Euler\(value\.x,value\.y,value\.z\)/,'MCP rotations must preserve Three.js Euler representation');
+assert.match(viewerHtml,/new THREE\.Vector3\(value\.x,value\.y,value\.z\)/,'MCP position and scale vectors must be Three.js vectors');
 for (const [index,match] of moduleScripts.entries()) {
   const syntax=spawnSync(process.execPath,['--input-type=module','--check'],{encoding:'utf8',input:match[1]});
   assert.equal(syntax.status,0,'viewer module '+index+' syntax error: '+syntax.stderr);
