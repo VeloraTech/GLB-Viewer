@@ -1,0 +1,76 @@
+{
+  "name": "GLB Viewer FAQ",
+  "version": "1.0.15",
+  "questions": [
+    {
+      "category": "Getting started",
+      "question": "How do I open a GLB file online?",
+      "answer": "Open the live browser viewer, scroll to the interactive preview, then drag a .glb file into it or choose the file from your device. The browser reads and renders the selected file in the current tab; it is not uploaded to GLB Viewer servers."
+    },
+    {
+      "category": "Getting started",
+      "question": "Is GLB Viewer free?",
+      "answer": "Yes. GLB Viewer is free and open source under the MIT License. There is no subscription or account requirement. The Windows installer and browser viewer are free to use."
+    },
+    {
+      "category": "Desktop vs browser",
+      "question": "What is the difference between the browser viewer and Windows desktop viewer?",
+      "answer": "The browser viewer runs from this website and is useful for quick previews on supported browsers across Windows, Android, macOS and Linux. It needs the website's viewer resources and offers a focused subset of editor tools. The Windows desktop workflow installs a launcher, registers a Windows Open With option for .glb files, runs a loopback-only local server for the selected file, and opens the fuller editor in your default browser. Advanced desktop tools such as command search, diagnostics and undo/redo are not all mirrored in the website demo."
+    },
+    {
+      "category": "Privacy & offline use",
+      "question": "Does GLB Viewer upload my 3D files?",
+      "answer": "No. A file you choose is read locally by your browser or the Windows desktop workflow. The product does not send the model, its contents, filename, local path or thumbnail to a GLB Viewer application server. The website itself still downloads page code, rendering resources and the optional sample model."
+    },
+    {
+      "category": "Privacy & offline use",
+      "question": "Can I use GLB Viewer offline?",
+      "answer": "The installed Windows workflow bundles its viewer and Three.js runtime assets and is designed for local use after installation. The website demo is not an offline app: it needs the website and its web resources to load. Browser cache behaviour is controlled by your browser."
+    },
+    {
+      "category": "Formats & compatibility",
+      "question": "Can I open glTF files as well as GLB?",
+      "answer": "The browser demo accepts .glb and .gltf files. A .gltf file can reference separate .bin files or textures; those companion assets must also be available to the loader. GLB is a binary container that commonly packages the model and its resources together."
+    },
+    {
+      "category": "Formats & compatibility",
+      "question": "Which browsers and devices are supported?",
+      "answer": "The browser viewer is intended for modern Chrome or Edge with WebGL support. The project documents browser preview on Android Chrome and browser use on macOS and Linux. Performance depends on device graphics capabilities, available memory and model complexity. Native Open With integration is currently Windows-only."
+    },
+    {
+      "category": "Formats & compatibility",
+      "question": "Does GLB Viewer have a native Android, macOS or Linux app?",
+      "answer": "No. Android, macOS and Linux currently use the browser-based viewer. The installable Windows desktop workflow is the only native file-opening integration currently provided."
+    },
+    {
+      "category": "Editing & export",
+      "question": "Can I edit a GLB model or export the changes?",
+      "answer": "The viewer includes focused scene adjustments such as object transforms, lighting, viewport shading and basic material appearance controls, plus export of an edited GLB copy. It is not a full modelling suite. The website demo exposes a subset of the fuller Windows desktop editor."
+    },
+    {
+      "category": "Editing & export",
+      "question": "Is GLB Viewer a replacement for Blender?",
+      "answer": "No. GLB Viewer is for quick viewing, inspection and focused scene adjustments. It does not replace Blender for detailed modelling, sculpting, rigging, animation authoring or a full production pipeline."
+    },
+    {
+      "category": "Windows setup",
+      "question": "Does the Windows installer add an Open With option?",
+      "answer": "Yes. The 64-bit Windows installer registers GLB Viewer as an Open With option for .glb files and adds a Start menu shortcut. The selected file is served through a local loopback-only server, not uploaded to a remote GLB Viewer server."
+    },
+    {
+      "category": "Windows setup",
+      "question": "Why does Windows SmartScreen warn about the installer?",
+      "answer": "The current Windows installer is not digitally signed, so Windows may show an unfamiliar-app warning. Download it only from the official GitHub Releases page, review the source and packaging scripts, and install only if you trust the project."
+    },
+    {
+      "category": "Performance & troubleshooting",
+      "question": "Why is my large GLB file slow or not opening?",
+      "answer": "3D rendering depends on model geometry, texture dimensions, available memory, browser limits and GPU support. Try a recent Chrome or Edge release, close other GPU-heavy tabs, and test a smaller or optimized copy. Very large scenes may exceed a device's available resources."
+    },
+    {
+      "category": "Performance & troubleshooting",
+      "question": "What can I do if the 3D preview is blank?",
+      "answer": "Check that WebGL is enabled and your browser and graphics drivers are current. Try Chrome or Edge, reload the page, and test a known-good .glb file. If the problem continues, report your operating system, browser version and reproduction steps on GitHub—do not attach private model files."
+    }
+  ]
+}
