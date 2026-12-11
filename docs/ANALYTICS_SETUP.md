@@ -23,10 +23,9 @@ The project has not created a GoatCounter account or site code. A hosted account
 ## Enable it
 1. Create a GoatCounter site at https://www.goatcounter.com/ and choose a site code/hostname.
 2. Review the data collection settings above.
-3. In `docs/index.html`, uncomment the optional script immediately before `</body>`.
-4. Replace `YOUR-SITE` with the exact site code provided by GoatCounter.
-5. Publish the GitHub Pages update and verify page views in the GoatCounter dashboard.
-6. If analytics is also desired on `privacy.html`, add the same script there and keep the privacy notice accurate.
+3. Set `siteCode` in `docs/analytics.js` to the exact site code provided by GoatCounter.
+4. Publish the GitHub Pages update and verify page views from the homepage, privacy page and guides in the GoatCounter dashboard.
+5. Keep the privacy notice accurate before enabling the provider.
 
 The event adapter in `docs/script.js` reports generic events: direct Windows download clicks, platform-option clicks, demo opens, file-picker interactions, export-button clicks, FAQ search/filter/open interactions and GitHub outbound clicks. It does not include the selected file name, path, file size, model content, thumbnail, scene data, query text, persistent visitor identifier or fingerprint. Event counts are sent as events without session deduplication.
 
