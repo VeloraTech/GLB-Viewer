@@ -88,16 +88,20 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
   // site-specific script tag. Never send model metadata, filenames, paths,
   // persistent IDs, precise location or fingerprints.
   function track(eventName, props = {}) {
-    const safeEvents = new Set(['download_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','faq_opened','outbound_click']);
+    const safeEvents = new Set(['download_clicked','platform_options_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','faq_opened','outbound_click']);
     if (!safeEvents.has(eventName) || !window.goatcounter?.count) return;
     const category = props.category ? '/' + String(props.category).toLowerCase().replace(/[^a-z0-9-]/g,'-') : '';
     try { window.goatcounter.count({ path: 'event/' + eventName + category, title: eventName, event: true }); }
     catch (_) { /* Analytics must never affect the viewer. */ }
   }
 
-  document.querySelectorAll('#dl-btn, #dl-custom, .nav-cta, .hero-actions .btn-primary').forEach((btn) => {
-    btn.addEventListener('click', () => track('download_clicked', { os: detected }));
+  document.querySelectorAll('#dl-btn, .nav-cta, .hero-actions .btn-primary').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const isDirectDownload = btn.href.includes('/releases/latest/download/');
+      track(isDirectDownload ? 'download_clicked' : 'platform_options_clicked', { os: detected });
+    });
   });
+  document.querySelectorAll('a[href*="github.com"]').forEach(link => link.addEventListener('click', () => track('outbound_click')));
 
   const faqSearch = document.getElementById('faq-search');
   const faqItems = [...document.querySelectorAll('.faq-item[data-faq-category]')];
@@ -105,6 +109,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
   const faqCount = document.getElementById('faq-count');
   const faqEmpty = document.querySelector('.faq-empty');
   let activeFaqCategory = 'all';
+  let faqSearchTracked = false;
   function filterFaq() {
     const query = (faqSearch?.value || '').trim().toLowerCase();
     let visible = 0;
@@ -118,7 +123,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     if (faqCount) faqCount.textContent = visible + (visible === 1 ? ' answer' : ' answers');
     if (faqEmpty) faqEmpty.hidden = visible !== 0;
   }
-  faqSearch?.addEventListener('input', () => { filterFaq(); if (faqSearch.value.trim()) track('faq_search'); });
+  faqSearch?.addEventListener('input', () => { filterFaq(); if (faqSearch.value.trim() && !faqSearchTracked) { faqSearchTracked = true; track('faq_search'); } });
   faqFilters.forEach(button => button.addEventListener('click', () => {
     activeFaqCategory = button.dataset.faqFilter;
     faqFilters.forEach(item => { const active = item === button; item.classList.toggle('is-active', active); item.setAttribute('aria-pressed', String(active)); });
@@ -209,7 +214,6 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         demoRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         demoRenderer.outputColorSpace = THREE.SRGBColorSpace;
         demoViewport.appendChild(demoRenderer.domElement);
-        demoViewport.classList.add('is-ready');
         demoAmbient = new THREE.HemisphereLight(0xffffff, 0x555566, 1.6);
         demoScene.add(demoAmbient);
         demoKeyLight = new THREE.DirectionalLight(0xffffff, 2);
@@ -323,6 +327,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
           demoScene.remove(previous);
           disposeDemoTree(previous, previousMaterials);
         }
+        demoViewport.classList.add('is-ready');
         setDemoStatus('', true);
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
       }, undefined, (error) => {
