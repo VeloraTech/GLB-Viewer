@@ -84,20 +84,15 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     });
   }
 
-  // Privacy-first analytics adapter. It stays inert until the owner configures
-  // a provider endpoint; never send file names, paths, sizes, model metadata,
-  // precise location, persistent IDs or fingerprints.
+  // Optional GoatCounter adapter. Inert until the owner adds the documented
+  // site-specific script tag. Never send model metadata, filenames, paths,
+  // persistent IDs, precise location or fingerprints.
   function track(eventName, props = {}) {
-    const endpoint = document.documentElement.dataset.analyticsEndpoint;
-    if (!endpoint) return;
-    const safeEvents = new Set(['download_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','outbound_click']);
-    if (!safeEvents.has(eventName)) return;
-    const payload = { event: eventName, props: { os: props.os || detected, ...props }, path: location.pathname };
-    try {
-      const body = JSON.stringify(payload);
-      if (navigator.sendBeacon) navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
-      else fetch(endpoint, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true, mode: 'no-cors' }).catch(() => {});
-    } catch (_) { /* Analytics must never affect the viewer. */ }
+    const safeEvents = new Set(['download_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','faq_opened','outbound_click']);
+    if (!safeEvents.has(eventName) || !window.goatcounter?.count) return;
+    const category = props.category ? '/' + String(props.category).toLowerCase().replace(/[^a-z0-9-]/g,'-') : '';
+    try { window.goatcounter.count({ path: 'event/' + eventName + category, title: eventName, event: true }); }
+    catch (_) { /* Analytics must never affect the viewer. */ }
   }
 
   document.querySelectorAll('#dl-btn, #dl-custom, .nav-cta, .hero-actions .btn-primary').forEach((btn) => {
