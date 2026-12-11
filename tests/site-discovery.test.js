@@ -36,19 +36,21 @@ test('visible FAQ, machine-readable FAQ and FAQPage schema stay aligned', () => 
   }
 });
 
-test('analytics is disabled until the owner configures a GoatCounter site', () => {
-  const activeHtml = html.replace(/<!--[\s\S]*?-->/g, '');
-  assert.doesNotMatch(activeHtml, /gc\.zgo\.at\/count\.js|plausible\.io\/api\/script/);
-  assert.match(analyticsConfig, /const siteCode = ''/);
-  assert.match(read('docs/privacy.html'), /analytics is currently disabled|Analytics is currently disabled/i);
-  assert.match(script, /window\.goatcounter\?\.count/);
-  assert.doesNotMatch(script, /console\.log\('\[analytics\]/);
+test('GoatCounter is configured with privacy-limited generic events', () => {
+  const activeHtml = html.replace(/<!--[\\s\\S]*?-->/g, '');
+  assert.match(activeHtml, /<script src="analytics\\.js" defer><\\/script>/);
+  assert.match(analyticsConfig, /https:\\/\\/coachlogic\\.goatcounter\\.com\\/count/);
+  assert.match(analyticsConfig, /gc\\.zgo\\.at\\/count\\.js/);
+  assert.doesNotMatch(analyticsConfig, /siteCode = ''/);
+  assert.match(read('docs/privacy.html'), /uses GoatCounter at/);
+  assert.match(script, /window\\.goatcounter\\?\\.count/);
+  assert.doesNotMatch(script, /console\\.log\\('\\[analytics\\]/);
 });
 
 test('browser demo and decorative hero defer and pause rendering', () => {
   assert.match(script, /observer\.observe\(demoViewport\)/);
   assert.match(script, /!\s*demoIsVisible \|\| document\.hidden/);
-  assert.match(script, /demoVisibilityObserver\.disconnect\(\)/);
+  assert.match(script, //demoVisibilityObserver\\\?\\.disconnect\\\(\\\)//);
   assert.match(html, /heroObserver\.observe\(container\)/);
   assert.match(html, /prefers-reduced-motion: reduce/);
   const heroInit = html.match(/function init\(\) \{([\s\S]*?)\n    function updateScrollTarget/);
@@ -69,6 +71,13 @@ test('local agent interface is explicitly local and validates transform values',
   }
   assert.match(api[1], /Number\.isFinite/);
   assert.match(api[1], /demo-export-glb/);
+});
+
+test('favicon is reused as the social preview', () => {
+  assert.match(html, /og:image" content="https:\/\/veloratech\\.github\\.io\/GLB-Viewer\/favicon\\.svg"/);
+  assert.match(html, /twitter:image" content="https:\/\/veloratech\\.github\\.io\/GLB-Viewer\/favicon\\.svg"/);
+  assert.match(html, /rel="icon" type="image\/svg\\+xml" href="favicon\\.svg"/);
+  assert.match(read('docs/favicon.svg'), /<svg[\\s\\S]*viewBox="0 0 24 24"/);
 });
 
 test('search landing pages and machine-readable product references are published', () => {
