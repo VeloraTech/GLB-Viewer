@@ -96,8 +96,25 @@ let OrbitControls = null;
     link.addEventListener('click', () => track('release_link_click'));
   });
   document.querySelectorAll('a[href*="github.com/VeloraTech/GLB-Viewer"]').forEach(link => {
-    link.addEventListener('click', () => track('github_link_click'));
+    link.addEventListener('click', () => {
+      if (link.href.includes('/releases')) return;
+      track('github_link_click');
+    });
   });
+
+  if ('IntersectionObserver' in window) {
+    const seenSections = new Set();
+    const sectionObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const id = entry.target.id;
+        if (!entry.isIntersecting || !id || seenSections.has(id)) return;
+        seenSections.add(id);
+        track('section_seen_' + id.replace(/[^a-z0-9_-]/gi, '_').toLowerCase());
+        sectionObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.35 });
+    document.querySelectorAll('main > section[id]').forEach(section => sectionObserver.observe(section));
+  }
 
   const faqSearch = document.getElementById('faq-search');
   const faqItems = [...document.querySelectorAll('.faq-item[data-faq-category]')];
