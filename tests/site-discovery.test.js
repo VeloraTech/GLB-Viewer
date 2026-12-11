@@ -61,9 +61,12 @@ test('browser demo and decorative hero defer and pause rendering', () => {
 });
 
 test('local agent interface is explicitly local and validates transform values', () => {
-  assert.equal(agentCapabilities.status, 'experimental-local-js-bridge');
+  assert.equal(agentCapabilities.status, 'local-stdio-mcp');
   assert.equal(agentCapabilities.transport.networkListener, false);
-  assert.match(agentApi, /No MCP server or remote agent transport is shipped yet/);
+  assert.ok(agentCapabilities.transport.available.includes('local-stdio-mcp'));
+  assert.match(agentApi, /local stdio MCP server implemented/);
+  assert.match(read('docs/mcp-setup.md'), /Claude Desktop/);
+  assert.match(read('mcp-server.mjs'), /tools\/call/);
   const api = script.match(/window\.glbViewerAgent = Object\.freeze\(\{([\s\S]*?)\n    \}\);/);
   assert.ok(api, 'same-page agent interface exists');
   for (const method of ['getStatus','getSceneSummary','listObjects','selectObject','setCameraPreset','setShading','setTransform','exportGlb']) {
