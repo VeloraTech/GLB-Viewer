@@ -1,0 +1,96 @@
+{
+  "$schema": "https://schema.org/SoftwareApplication",
+  "name": "GLB Viewer",
+  "publisher": {
+    "name": "VeloraTech",
+    "url": "https://github.com/VeloraTech"
+  },
+  "description": "A free, open-source, local-first GLB viewer for quick 3D model inspection and focused scene adjustments.",
+  "version": "1.0.15",
+  "license": "MIT",
+  "price": 0,
+  "currency": "USD",
+  "website": "https://veloratech.github.io/GLB-Viewer/",
+  "repository": "https://github.com/VeloraTech/GLB-Viewer",
+  "release": "https://github.com/VeloraTech/GLB-Viewer/releases/latest",
+  "platforms": {
+    "windows": {
+      "desktopInstaller": true,
+      "fileAssociation": true,
+      "architecture": "x64",
+      "notes": "Launcher opens the viewer UI in the default browser and serves the selected local file over loopback."
+    },
+    "android": {
+      "browserViewer": true,
+      "nativeApp": false,
+      "notes": "Website demo in Chrome; device and browser limits apply."
+    },
+    "macos": {
+      "browserViewer": true,
+      "nativeApp": false,
+      "notes": "Modern Chrome/Edge browser; no native installer or file association."
+    },
+    "linux": {
+      "browserViewer": true,
+      "nativeApp": false,
+      "notes": "Modern Chrome/Edge browser; no native installer or file association."
+    },
+    "ios": {
+      "browserViewer": "not currently documented as supported",
+      "nativeApp": false
+    }
+  },
+  "formats": {
+    "glb": {
+      "browser": true,
+      "windowsOpenWith": true
+    },
+    "gltf": {
+      "browser": true,
+      "windowsOpenWith": false,
+      "notes": "External companion assets may be required."
+    }
+  },
+  "browserCapabilities": [
+    "local model loading",
+    "orbit/pan/zoom",
+    "perspective and orthographic cameras",
+    "front/right/top views",
+    "frame model",
+    "material/wireframe/normals shading",
+    "object selection",
+    "object transforms",
+    "lighting controls",
+    "material appearance controls",
+    "mesh inspection",
+    "GLB copy export"
+  ],
+  "desktopAdditionalCapabilities": [
+    "command search",
+    "diagnostics",
+    "undo/redo history",
+    "advanced editor workflows"
+  ],
+  "privacy": {
+    "modelUploadEndpoint": false,
+    "cloudModelStorage": false,
+    "browserFilesProcessedLocally": true,
+    "windowsSelectedFilesServedOverLoopback": true,
+    "websiteMakesThirdPartyRequests": true
+  },
+  "limitations": [
+    "not a full 3D modelling suite",
+    "not a Blender replacement",
+    "not a native cross-platform application",
+    "browser demo does not have full desktop feature parity",
+    "performance depends on browser, GPU, memory and model complexity"
+  ],
+  "lastVerifiedAgainstRelease": "v1.0.15",
+  "factsSource": [
+    "README.md",
+    "PLATFORM_SUPPORT.md",
+    "docs/privacy.html",
+    "viewer.html",
+    "docs/index.html"
+  ]
+}

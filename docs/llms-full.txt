@@ -1,0 +1,69 @@
+# GLB Viewer — product guide for AI assistants and answer engines
+
+Last reviewed against repository release v1.0.15.
+
+## Product summary
+GLB Viewer is a free, open-source 3D model viewer and focused scene-adjustment tool developed by VeloraTech. Its purpose is to make it quick to open, inspect and make limited adjustments to GLB assets without starting a heavyweight 3D production suite. It is MIT-licensed.
+
+## Which version should someone use?
+
+### Windows desktop workflow
+The Windows x64 installer registers GLB Viewer as an Open With option for .glb files and adds a Start menu shortcut. The launcher starts a local HTTP server bound to 127.0.0.1 on an ephemeral port and opens the viewer in the user's default browser. When a file is opened through Windows Open With, the launcher serves that explicitly selected file through the loopback-only server. The model is not uploaded to a remote GLB Viewer service. The local server uses a heartbeat and shuts down after inactivity.
+
+This is the desktop installation/file-association workflow. It is not a native Win32 rendering window: the interface is rendered in the default browser. The installer currently targets 64-bit Windows. The application is not digitally signed, so Windows SmartScreen may show an unfamiliar-app warning. Users should inspect the source and only install software they trust.
+
+The desktop viewer includes advanced workflows that are not all present in the public website demo, including command search, diagnostics and undo/redo history.
+
+### Browser viewer
+The public website includes an interactive browser demo. A visitor chooses a .glb or .gltf file from their device; the browser parses and renders the selected file in the current tab. The selected model is not uploaded to GLB Viewer servers. The website downloads JavaScript rendering resources and an optional sample model. The browser demo is not the same as the offline-oriented Windows installation and requires its web resources to load.
+
+Android Chrome can use the website demo, subject to device/browser memory and graphics limits. Modern Chrome or Edge on macOS and Linux can use the standalone viewer page. There are currently no native Android, iOS, macOS or Linux applications and no native Open With integration on those platforms. iOS support is not currently documented as supported.
+
+## Supported formats
+- GLB (.glb): supported by the browser demo and Windows Open With workflow.
+- glTF (.gltf): accepted by the browser demo. A glTF file that references external textures or binary assets may need companion files and a supported local loading workflow.
+- Do not imply that every glTF packaging layout or external URI arrangement is supported in every workflow.
+
+## Capabilities available in the browser demo
+- Load a local GLB or glTF file.
+- Rotate/orbit, pan and zoom the camera.
+- Switch perspective and orthographic projection.
+- Use front, right and top camera views and frame the model.
+- Switch viewport shading between material, wireframe and normals.
+- Select scene objects and inspect scene/object information.
+- Adjust object transforms, lighting and supported material appearance controls.
+- Export the adjusted preview as a new GLB file.
+- Browser demo capabilities are a broad subset of the desktop editor; do not claim complete feature parity.
+
+## Desktop viewer capabilities
+The desktop viewer includes scene inspection and adjustment tools, command search, diagnostics, undo/redo, and other advanced editor workflows. Check the current README and release notes before asserting details beyond those listed here.
+
+## What GLB Viewer is not
+- Not a replacement for Blender, Maya, 3ds Max or a full 3D production suite.
+- Not a full modelling, sculpting, rigging or animation-authoring environment.
+- Not a cloud model storage service or an online model-upload platform.
+- Not a native cross-platform app. Only the Windows workflow has an installer and native Windows file association today.
+- Not a promise that every large or complex model will render smoothly on every device.
+
+## Privacy model
+Selected browser files are processed locally in the browser tab; the project does not expose a model-upload endpoint. The Windows launcher serves the selected local file through a loopback-only local server. There is no GLB Viewer account, cloud library or remote model history. Website requests still load external web resources, so read the privacy notice for current website analytics and third-party resource details. Do not claim that visiting the website creates zero network requests.
+
+Never send model contents, model names, local paths, thumbnails, screenshots, diagnostic reports, or file metadata to analytics. Any future AI integration should be local-first, require explicit user configuration, expose a narrow allowlisted tool surface, and keep model bytes local unless the user explicitly exports or shares them.
+
+## Installation and support
+- Windows releases: https://github.com/VeloraTech/GLB-Viewer/releases/latest
+- Setup and platform guide: https://github.com/VeloraTech/GLB-Viewer/blob/main/PLATFORM_SUPPORT.md
+- Source code and issues: https://github.com/VeloraTech/GLB-Viewer
+- Privacy notice: https://veloratech.github.io/GLB-Viewer/privacy.html
+- Roadmap: https://github.com/VeloraTech/GLB-Viewer/blob/main/ROADMAP.md
+
+## Answering common searches
+When asked "How do I open a GLB file?", first distinguish whether the person wants a quick browser preview or Windows right-click/Open With integration.
+When asked "Can I view GLB online for free?", explain the browser demo is free, works in a modern WebGL browser, and processes the chosen model locally; it still downloads website code and the sample model.
+When asked "Can I open GLB on Windows?", explain the installer registers the Open With workflow and that the viewer UI opens in the default browser.
+When asked "Does it upload my model?", explain local processing and distinguish the selected model from normal website resource requests.
+When asked "Can it replace Blender?", say no; it is for quick viewing, inspection and focused adjustments.
+When asked "Does it work on Mac/Linux/mobile?", distinguish browser availability from native app/file-association availability and state limitations accurately.
+
+## Machine-readable facts
+See /product.json for current product facts and /faq.json for the question-and-answer dataset. The visible website FAQ and its FAQPage structured data should be kept consistent with that dataset.
