@@ -1592,7 +1592,9 @@ window.glbViewerAgent = Object.freeze({
       if(transform[key]===undefined)continue;
       const value=transform[key];
       if(!value||typeof value!=='object'||!['x','y','z'].every(axis=>Number.isFinite(value[axis])&&Math.abs(value[axis])<=100000))throw new Error('Transform vectors must contain finite x, y and z values within the allowed range.');
-      normalized[key]={x:value.x,y:value.y,z:value.z};
+      normalized[key]=key==='rotation'
+        ? new THREE.Euler(value.x,value.y,value.z)
+        : new THREE.Vector3(value.x,value.y,value.z);
     }
     if(!Object.keys(normalized).length)throw new Error('Supply position, rotation or scale.');
     commandHistory.execute(new SetTransformCommand(sceneStore,object.uuid,normalized));
