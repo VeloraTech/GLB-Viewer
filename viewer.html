@@ -1662,7 +1662,25 @@ window.glbViewerAgent = Object.freeze({
         const approved=window.confirm('GLB Viewer MCP approval\n\nAn AI agent requests permission to '+descriptions[tool]+'.\n\n'+preview+'\n\nAllow this action?');
         if(!approved)throw new Error('User denied this action in GLB Viewer.');
       }
-      const result=window.glbViewerAgent[method](args.object_id??args.preset??args.mode??args, args.transform??args);
+      let result;
+      switch(tool) {
+        case 'get_viewer_status': result=window.glbViewerAgent.getStatus(); break;
+        case 'get_scene_summary': result=window.glbViewerAgent.getSceneSummary(); break;
+        case 'list_scene_objects': result=window.glbViewerAgent.listSceneObjects(); break;
+        case 'select_scene_object': result=window.glbViewerAgent.selectSceneObject(args.object_id); break;
+        case 'set_camera_preset': result=window.glbViewerAgent.setCameraPreset(args.preset); break;
+        case 'set_shading_mode': result=window.glbViewerAgent.setShadingMode(args.mode); break;
+        case 'set_object_transform': {
+          const {object_id,...transform}=args;
+          result=window.glbViewerAgent.setObjectTransform(object_id,transform); break;
+        }
+        case 'set_object_visibility': result=window.glbViewerAgent.setObjectVisibility(args.object_id,args.visible); break;
+        case 'rename_scene_object': result=window.glbViewerAgent.renameSceneObject(args.object_id,args.name); break;
+        case 'undo_last_change': result=window.glbViewerAgent.undoLastChange(); break;
+        case 'redo_last_change': result=window.glbViewerAgent.redoLastChange(); break;
+        case 'export_glb_copy': result=window.glbViewerAgent.exportGlbCopy(); break;
+        default: throw new Error('Unsupported MCP tool.');
+      }
       await sendResult(requestId,{ok:true,result});
     } catch(error) {
       await sendResult(requestId,{ok:false,error:error?.message||'Agent action failed.'});
