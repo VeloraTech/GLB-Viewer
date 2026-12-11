@@ -84,19 +84,62 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     });
   }
 
-  // Privacy-friendly analytics placeholder (anonymous only)
-  function track(eventName, props) {
-    // Placeholder: send to Plausible / Umami. Anonymous only.
-    // Never track file names, file sizes, or models.
-    console.log('[analytics]', eventName, props);
+  // Privacy-first analytics adapter. It stays inert until the owner configures
+  // a provider endpoint; never send file names, paths, sizes, model metadata,
+  // precise location, persistent IDs or fingerprints.
+  function track(eventName, props = {}) {
+    const endpoint = document.documentElement.dataset.analyticsEndpoint;
+    if (!endpoint) return;
+    const safeEvents = new Set(['download_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','outbound_click']);
+    if (!safeEvents.has(eventName)) return;
+    const payload = { event: eventName, props: { os: props.os || detected, ...props }, path: location.pathname };
+    try {
+      const body = JSON.stringify(payload);
+      if (navigator.sendBeacon) navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
+      else fetch(endpoint, { method: 'POST', body, headers: { 'content-type': 'application/json' }, keepalive: true, mode: 'no-cors' }).catch(() => {});
+    } catch (_) { /* Analytics must never affect the viewer. */ }
   }
 
-  track('page_view', { os: detected });
-
-  // Track download clicks on primary buttons
-  document.querySelectorAll('.btn-primary').forEach((btn) => {
+  document.querySelectorAll('#dl-btn, #dl-custom, .nav-cta, .hero-actions .btn-primary').forEach((btn) => {
     btn.addEventListener('click', () => track('download_clicked', { os: detected }));
   });
+
+  const faqSearch = document.getElementById('faq-search');
+  const faqItems = [...document.querySelectorAll('.faq-item[data-faq-category]')];
+  const faqFilters = [...document.querySelectorAll('[data-faq-filter]')];
+  const faqCount = document.getElementById('faq-count');
+  const faqEmpty = document.querySelector('.faq-empty');
+  let activeFaqCategory = 'all';
+  function filterFaq() {
+    const query = (faqSearch?.value || '').trim().toLowerCase();
+    let visible = 0;
+    faqItems.forEach(item => {
+      const matchesCategory = activeFaqCategory === 'all' || item.dataset.faqCategory === activeFaqCategory;
+      const matchesText = !query || item.textContent.toLowerCase().includes(query);
+      const show = matchesCategory && matchesText;
+      item.hidden = !show;
+      if (show) visible++;
+    });
+    if (faqCount) faqCount.textContent = visible + (visible === 1 ? ' answer' : ' answers');
+    if (faqEmpty) faqEmpty.hidden = visible !== 0;
+  }
+  faqSearch?.addEventListener('input', () => { filterFaq(); if (faqSearch.value.trim()) track('faq_search'); });
+  faqFilters.forEach(button => button.addEventListener('click', () => {
+    activeFaqCategory = button.dataset.faqFilter;
+    faqFilters.forEach(item => { const active = item === button; item.classList.toggle('is-active', active); item.setAttribute('aria-pressed', String(active)); });
+    filterFaq(); track('faq_filter', { category: activeFaqCategory });
+  }));
+  faqItems.forEach(item => item.addEventListener('toggle', () => { if (item.open) track('faq_opened', { category: item.dataset.faqCategory }); }));
+
+  const demoSection = document.getElementById('demo');
+  if (demoSection && 'IntersectionObserver' in window) {
+    const demoOpenObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { track('demo_opened'); demoOpenObserver.disconnect(); }
+    }, { threshold: 0.1 });
+    demoOpenObserver.observe(demoSection);
+  }
+  document.getElementById('demo-file-input')?.addEventListener('change', () => track('demo_file_selected'));
+  document.getElementById('demo-export-glb')?.addEventListener('click', () => track('demo_export_clicked'));
 
     // Browser demo: show a lightweight bundled sample first, then replace it with local user files.
     const demoViewport = document.getElementById('demo-viewport');
