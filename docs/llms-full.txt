@@ -50,6 +50,11 @@ Selected browser files are processed locally in the browser tab; the project doe
 
 Never send model contents, model names, local paths, thumbnails, screenshots, diagnostic reports, or file metadata to analytics. Any future AI integration should be local-first, require explicit user configuration, expose a narrow allowlisted tool surface, and keep model bytes local unless the user explicitly exports or shares them.
 
+## Search-focused guides
+- How to open a GLB file online: https://veloratech.github.io/GLB-Viewer/guides/open-glb-online.html
+- How to open GLB files on Windows: https://veloratech.github.io/GLB-Viewer/guides/open-glb-windows.html
+- GLB vs glTF: https://veloratech.github.io/GLB-Viewer/guides/glb-vs-gltf.html
+
 ## Installation and support
 - Windows releases: https://github.com/VeloraTech/GLB-Viewer/releases/latest
 - Setup and platform guide: https://github.com/VeloraTech/GLB-Viewer/blob/main/PLATFORM_SUPPORT.md
