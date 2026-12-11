@@ -91,7 +91,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     const safeEvents = new Set(['download_clicked','platform_options_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','faq_opened','outbound_click']);
     if (!safeEvents.has(eventName) || !window.goatcounter?.count) return;
     const category = props.category ? '/' + String(props.category).toLowerCase().replace(/[^a-z0-9-]/g,'-') : '';
-    try { window.goatcounter.count({ path: 'event/' + eventName + category, title: eventName, event: true }); }
+    try { window.goatcounter.count({ path: 'event/' + eventName + category, title: eventName, event: true, no_session: true }); }
     catch (_) { /* Analytics must never affect the viewer. */ }
   }
 
@@ -358,6 +358,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
           }
         });
         demoModelName = file.name;
+        demoViewport.classList.add('is-ready');
         document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
