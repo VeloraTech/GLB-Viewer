@@ -41,6 +41,22 @@ function get(port, route) {
   });
 }
 
+function request(port, method, route, headers = {}, body = '') {
+  return new Promise(resolve => {
+    const req = http.request({
+      hostname:'127.0.0.1', port, method, path:route,
+      headers:{...headers,'Content-Length':Buffer.byteLength(body)}
+    }, response => {
+      const chunks=[];
+      response.on('data',chunk=>chunks.push(chunk));
+      response.on('end',()=>resolve({status:response.statusCode,body:Buffer.concat(chunks)}));
+    });
+    req.on('error',error=>resolve({status:0,body:Buffer.alloc(0),error:error.message}));
+    if(body)req.write(body);
+    req.end();
+  });
+}
+
 function rawGet(port, requestTarget) {
   return new Promise(resolve => {
     const socket = net.connect(port, '127.0.0.1', () => {
@@ -66,6 +82,7 @@ function rawGet(port, requestTarget) {
   const standaloneOutput = { value: '' };
   standalone.stdout.on('data', chunk => { standaloneOutput.value += chunk.toString(); });
   standalone.stderr.on('data', chunk => { standaloneOutput.value += chunk.toString(); });
+  let standaloneSessionFile = null;
   try {
     const port = await waitForPort(standalone, standaloneOutput);
     if (!port) fail('standalone launcher starts without a model', standaloneOutput.value || 'No startup message');
@@ -74,6 +91,38 @@ function rawGet(port, requestTarget) {
       const page = await get(port, '/viewer.html');
       if (page.status === 200 && page.body.toString().includes('GLB Viewer')) pass('normal launch serves viewer page without standalone query');
       else fail('normal launch serves viewer page without standalone query', `HTTP ${page.status}${page.error ? `; ${page.error}` : ''}; child exit=${standalone.exitCode}`);
+
+      const sessionDir = path.join(process.env.LOCALAPPDATA || path.dirname(exe), 'GLBViewer', 'mcp-sessions');
+      standaloneSessionFile = path.join(sessionDir, String(port) + '.json');
+      let session = null;
+      try { session = JSON.parse(fs.readFileSync(standaloneSessionFile, 'utf8')); } catch {}
+      if (session && /^[a-f0-9]{64}$/.test(session.token) && page.body.toString().includes(session.token)) {
+        pass('launcher creates a per-session secret and injects it only into the local viewer page');
+        const denied = await request(port, 'GET', '/__agent/next');
+        if (denied.status === 403) pass('MCP bridge rejects unauthenticated requests');
+        else fail('MCP bridge rejects unauthenticated requests', 'HTTP ' + denied.status);
+        const headers = {'X-GLB-Agent-Token':session.token};
+        const emptyQueue = await request(port, 'GET', '/__agent/next', headers);
+        if (emptyQueue.status === 204) pass('authenticated MCP poll returns an empty queue cleanly');
+        else fail('authenticated MCP poll returns an empty queue cleanly', 'HTTP ' + emptyQueue.status);
+        const requestId = 'test-' + Date.now();
+        const commandBody = JSON.stringify({tool:'get_viewer_status',arguments:{}});
+        const queued = await request(port, 'POST', '/__agent/command', {...headers,'X-GLB-Agent-Request-ID':requestId,'Content-Type':'application/json'}, commandBody);
+        if (queued.status === 202) pass('MCP server can enqueue a viewer command');
+        else fail('MCP server can enqueue a viewer command', 'HTTP ' + queued.status);
+        const next = await request(port, 'GET', '/__agent/next', headers);
+        let nextPayload = null;
+        try { nextPayload = JSON.parse(next.body.toString()); } catch {}
+        if (next.status === 200 && nextPayload?.requestId === requestId && nextPayload?.payload?.tool === 'get_viewer_status') pass('viewer receives the queued MCP command');
+        else fail('viewer receives the queued MCP command', 'HTTP ' + next.status + '; ' + next.body.toString());
+        const resultBody = JSON.stringify({ok:true,result:{running:true,modelLoaded:false}});
+        const postedResult = await request(port, 'POST', '/__agent/result?id=' + requestId, {...headers,'Content-Type':'application/json'}, resultBody);
+        const receivedResult = await request(port, 'GET', '/__agent/result?id=' + requestId, headers);
+        if (postedResult.status === 202 && receivedResult.status === 200 && receivedResult.body.toString() === resultBody) pass('MCP server receives the viewer command result');
+        else fail('MCP server receives the viewer command result', 'POST ' + postedResult.status + ', GET ' + receivedResult.status);
+      } else {
+        fail('launcher creates a per-session secret and injects it only into the local viewer page', 'Missing or invalid session descriptor/token.');
+      }
       const bundledSample = await get(port, '/sample/ring.glb');
       if (bundledSample.status === 200 && bundledSample.body.equals(fs.readFileSync(sample))) pass('installed viewer serves the bundled sample model');
       else fail('installed viewer serves the bundled sample model', `HTTP ${bundledSample.status}, ${bundledSample.body.length} bytes`);
@@ -127,6 +176,7 @@ function rawGet(port, requestTarget) {
     }
   } finally {
     standalone.kill();
+    if (standaloneSessionFile) { try { fs.rmSync(standaloneSessionFile, {force:true}); } catch {} }
   }
 
   // Open With: the selected model must be served byte-for-byte.
