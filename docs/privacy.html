@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Notice | GLB Viewer</title>
-  <meta name="description" content="Read how GLB Viewer handles local GLB and glTF files, browser demo resources, analytics, Windows file associations, and third-party services." />
+  <meta name="description" content="Read how GLB Viewer handles local GLB and glTF files, browser demo resources, optional aggregate analytics, Windows file associations, and third-party services." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://veloratech.github.io/GLB-Viewer/privacy.html" />
   <meta property="og:type" content="article" />
@@ -108,8 +108,8 @@
         <section id="analytics">
           <span class="privacy-number">03 / ANALYTICS</span>
           <h2>What the current site measures.</h2>
-          <p>The landing page currently includes the Plausible Analytics script, configured with the site domain <code>glb-viewer.pages.dev</code>. The site also contains a small event-tracking placeholder that currently writes event labels to the browser console; it does not send those custom events to an analytics endpoint.</p>
-          <p>Because the configured Plausible domain may not match the address from which you are visiting the site, analytics may not record visits to every deployment. We do not use the current custom event placeholder to collect model names, model contents, file sizes, thumbnails or file paths.</p>
+          <p>The previous Plausible script pointed to an unconfigured domain and has been removed. No analytics provider is currently configured, so the website does not currently send analytics events to a third-party analytics service. A provider-neutral event adapter is present but remains disabled until the project owner configures an endpoint.</p>
+          <p>If anonymous aggregate analytics are enabled later, the intended event set is limited to page-level and product interaction counts such as downloads, demo opens, FAQ use and outbound clicks. The implementation must not collect model names, model contents, file sizes, thumbnails, local file paths, persistent identifiers or browser fingerprints. Heatmaps and session replay are intentionally excluded because they can capture user-specific behaviour and page content.</p>
           <p>For details about how Plausible handles analytics data, read <a href="https://plausible.io/data-policy" target="_blank" rel="noopener">Plausible's data policy</a>. The provider's policy applies to its own processing.</p>
         </section>
 
@@ -123,7 +123,7 @@
         <section id="third-parties">
           <span class="privacy-number">05 / EXTERNAL SERVICES</span>
           <h2>Services outside the viewer.</h2>
-          <p>The website links to GitHub for source code, releases, issues and community discussions. The landing page also loads Three.js modules from jsDelivr and includes the Plausible script described above. When your browser contacts these providers, their own privacy terms and technical logs apply.</p>
+          <p>The website links to GitHub for source code, releases, issues and community discussions. The landing page loads Three.js modules from jsDelivr. Analytics is currently disabled; if a provider is added later, its name and data policy will be documented here before activation. When your browser contacts these providers, their own privacy terms and technical logs apply.</p>
           <p>GLB Viewer does not control the independent data practices of GitHub, jsDelivr, Plausible, your browser, your operating system or your network provider. Review their policies if you want details about their processing.</p>
         </section>
 
