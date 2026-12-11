@@ -739,7 +739,7 @@ body > main, body > footer, body > .privacy-main, body > .privacy-footer {
 .faq-search { width:100%; min-height:48px; padding:0 15px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; }
 .faq-search:focus-visible,.faq-filter:focus-visible { outline:2px solid var(--accent-dark); outline-offset:3px; }
 .faq-categories { display:flex; flex-wrap:wrap; gap:7px; }
-.faq-filter { padding:8px 11px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink-soft); font:600 .75rem/1.2 inherit; cursor:pointer; }
+.faq-filter { padding:8px 11px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink-soft); font:inherit; font-size:.75rem; font-weight:600; line-height:1.2; cursor:pointer; }
 .faq-filter.is-active { border-color:var(--ink); background:var(--ink); color:#fff; }
 .faq-count { margin:0; color:var(--ink-soft); font-size:.76rem; }
 .faq-empty { padding:24px; color:var(--ink-soft); text-align:center; }
