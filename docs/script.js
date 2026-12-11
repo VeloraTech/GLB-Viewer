@@ -163,6 +163,8 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     const demoToolButtons = [...document.querySelectorAll('[data-demo-tool]')];
     let demoFrame = 0;
     let demoResizeObserver = null;
+    let demoVisibilityObserver = null;
+    let demoIsVisible = false;
     let demoInitialized = false;
     const demoLoader = new GLTFLoader();
 
@@ -241,11 +243,26 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         }
         resize();
         const render = () => {
+          if (!demoIsVisible || document.hidden) { demoFrame = 0; return; }
           demoFrame = requestAnimationFrame(render);
           demoControls.update();
           demoRenderer.render(demoScene, activeDemoCamera);
         };
-        render();
+        const startRender = () => {
+          if (demoIsVisible && !document.hidden && !demoFrame) demoFrame = requestAnimationFrame(render);
+        };
+        if ('IntersectionObserver' in window) {
+          demoVisibilityObserver = new IntersectionObserver(entries => {
+            demoIsVisible = entries.some(entry => entry.isIntersecting);
+            if (demoIsVisible) startRender();
+            else if (demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
+          });
+          demoVisibilityObserver.observe(demoViewport);
+        } else { demoIsVisible = true; startRender(); }
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
+          else startRender();
+        });
         loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
       } catch (error) {
         console.error('Could not initialize the 3D preview:', error);
@@ -731,6 +748,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       window.addEventListener('pagehide', () => {
         if (demoFrame) cancelAnimationFrame(demoFrame);
         demoResizeObserver?.disconnect();
+        demoVisibilityObserver?.disconnect();
         demoControls?.dispose();
         if (demoModel) disposeDemoTree(demoModel, demoOriginalMaterials);
         demoTemporaryMaterials.forEach(material=>material.dispose());
