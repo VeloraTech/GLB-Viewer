@@ -76,7 +76,7 @@ See [ROADMAP.md](ROADMAP.md) for the current direction. V2 is **not complete**; 
 
 The desktop viewer is designed to read the file you explicitly open on your computer. The browser demo renders a file selected in your browser tab and does not provide a model-upload endpoint. The website itself still loads web resources, and its privacy notice explains those requests and the current analytics configuration.
 
-Read the full [Privacy Notice](docs/privacy.html). See [Analytics setup](docs/ANALYTICS_SETUP.md) for the optional privacy-preserving aggregate measurement plan and [agent interface notes](docs/agent-api.md) for the experimental local integration API.
+Read the full [Privacy Notice](docs/privacy.html). See [Analytics setup](docs/ANALYTICS_SETUP.md) for privacy-conscious aggregate measurement and [MCP integration](docs/mcp-setup.md) to connect an AI client to the Windows desktop viewer.
 
 ## Project details
 
