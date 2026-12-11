@@ -1,0 +1,39 @@
+# GLB Viewer — product and agent reference
+
+Version: 1.0.15 · Publisher: VeloraTech · License: MIT · Price: Free
+
+## Summary
+GLB Viewer is a focused open-source application for opening and inspecting GLB/glTF 3D models. It targets the common task of checking a model without launching a full 3D production suite. It includes selected scene-editing capabilities and GLB copy export.
+
+## Browser viewer
+Website: https://veloratech.github.io/GLB-Viewer/
+Accepts .glb and .gltf files. Offers orbit/pan/zoom, camera projection and presets, material/wireframe/normals shading, object selection, transforms, lighting and material appearance controls, mesh statistics, and edited GLB export. Selected files are read locally in the current tab. The browser experience needs the site and web resources and is not an offline native app. It exposes a subset of the Windows desktop editor.
+
+## Windows desktop workflow
+Installer: https://github.com/VeloraTech/GLB-Viewer/releases/latest
+The 64-bit Windows installer installs a launcher, viewer page, bundled Three.js runtime assets and sample model; registers .glb with Windows Open With; and adds a Start menu shortcut. When a model is opened from Explorer, the launcher serves it using a loopback-only local HTTP server and opens the fuller editor in the default browser. The model is not sent to a remote GLB Viewer server. The desktop viewer includes additional workflows such as command search, diagnostics and undo/redo. The installer is currently unsigned; SmartScreen may show an unfamiliar-app warning.
+
+## Platform matrix
+- Windows: browser viewer supported; desktop launcher and Open With available (64-bit installer).
+- Android: browser preview documented in Chrome; no native app.
+- macOS: browser viewer in modern Chrome/Edge; no native Open With integration.
+- Linux: browser viewer in modern Chrome/Edge; no native Open With integration.
+- iOS: not currently documented as supported; no native app.
+
+## File formats
+Input: .glb and .gltf in browser demo. A .gltf document can reference external binary and texture assets; those companion files must be accessible. Export: edited GLB copy; original file is not overwritten.
+
+## Privacy
+No account, cloud model library or remote model storage. Selected models are processed locally; never transmit model bytes, names, paths, thumbnails, hashes or detailed scene metadata to analytics. Website requests still contact the static host and required third-party resource hosts, whose own logs and privacy policies apply. Website analytics is currently disabled. The intended future setup is aggregate-only measurement of page views, referring domains, download clicks, FAQ use and demo interactions. No fingerprinting, persistent visitor IDs, session replay or heatmaps. Privacy notice: https://veloratech.github.io/GLB-Viewer/privacy.html.
+
+## Agent interaction
+An experimental same-page JavaScript interface is exposed as window.glbViewerAgent by the browser demo after initialization. It supports status, aggregate scene statistics, object listing/selection, camera presets, shading, transforms and local GLB export. It is not an MCP server or remote transport. Any future MCP adapter should use local stdio, explicit consent, read-only defaults, confirmation for edits/export, and no network listener.
+
+Agent API: https://veloratech.github.io/GLB-Viewer/agent-api.md
+Machine-readable capabilities: https://veloratech.github.io/GLB-Viewer/agent-capabilities.json
+
+## Official links
+- Repository: https://github.com/VeloraTech/GLB-Viewer
+- Releases: https://github.com/VeloraTech/GLB-Viewer/releases
+- Platform guide: https://github.com/VeloraTech/GLB-Viewer/blob/main/PLATFORM_SUPPORT.md
+- Issues: https://github.com/VeloraTech/GLB-Viewer/issues
