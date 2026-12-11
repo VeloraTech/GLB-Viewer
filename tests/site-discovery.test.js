@@ -39,7 +39,7 @@ test('visible FAQ, machine-readable FAQ and FAQPage schema stay aligned', () => 
 test('analytics is disabled until the owner configures a GoatCounter site', () => {
   const activeHtml = html.replace(/<!--[\s\S]*?-->/g, '');
   assert.doesNotMatch(activeHtml, /gc\.zgo\.at\/count\.js|plausible\.io\/api\/script/);
-  assert.match(html, /YOUR-SITE\.goatcounter\.com/);
+  assert.match(analyticsConfig, /const siteCode = ''/);
   assert.match(read('docs/privacy.html'), /analytics is currently disabled|Analytics is currently disabled/i);
   assert.match(script, /window\.goatcounter\?\.count/);
   assert.doesNotMatch(script, /console\.log\('\[analytics\]/);
@@ -47,7 +47,7 @@ test('analytics is disabled until the owner configures a GoatCounter site', () =
 
 test('browser demo and decorative hero defer and pause rendering', () => {
   assert.match(script, /observer\.observe\(demoViewport\)/);
-  assert.match(script, /!demoIsVisible \|\| document\.hidden/);
+  assert.match(script, /!\s*demoIsVisible \|\| document\.hidden/);
   assert.match(script, /demoVisibilityObserver\.disconnect\(\)/);
   assert.match(html, /heroObserver\.observe\(container\)/);
   assert.match(html, /prefers-reduced-motion: reduce/);
