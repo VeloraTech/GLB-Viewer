@@ -327,19 +327,13 @@ fn handle_request(
     model: Option<&Path>,
     last_activity: &Mutex<Instant>,
     server_port: u16,
+    agent_bridge: &Arc<Mutex<AgentBridge>>,
 ) -> io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    if let Ok(mut last) = last_activity.lock() {
-        *last = Instant::now();
-    }
+    if let Ok(mut last) = last_activity.lock() { *last = Instant::now(); }
 
-    let mut buf = [0u8; 8192];
-    let n = stream.read(&mut buf)?;
-    if n == 0 {
-        return Ok(());
-    }
-
-    let request = String::from_utf8_lossy(&buf[..n]);
+    let request = read_http_request(&mut stream)?;
+    if request.is_empty() { return Ok(()); }
     let request_line = request.lines().next().unwrap_or("");
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("");
