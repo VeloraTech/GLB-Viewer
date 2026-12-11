@@ -532,6 +532,43 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       });
       return stats;
     }
+
+    // Experimental, same-page local agent interface. No network transport is opened.
+    // Keep the public surface narrow; never expose file bytes, local paths or thumbnails.
+    window.glbViewerAgent = Object.freeze({
+      getCapabilities() { return { apiVersion:'0.1.0', transport:'same-page', methods:['getStatus','getSceneSummary','listObjects','selectObject','setCameraPreset','setShading','setTransform','exportGlb'] }; },
+      getStatus() { return { ready:demoInitialized, modelLoaded:Boolean(demoModel) }; },
+      getSceneSummary() { return demoModel ? { ...demoStats() } : null; },
+      listObjects() {
+        if (!demoModel) return [];
+        const items=[];
+        demoModel.traverse(node=>{ if(node===demoModel||node.userData?.editorHelper)return; items.push({id:node.uuid,name:node.name||node.type||'Object',type:node.type,visible:node.visible}); });
+        return items;
+      },
+      selectObject(identifier) {
+        if(!demoModel||typeof identifier!=='string')return false;
+        let match=null; demoModel.traverse(node=>{if(!match&&(node.uuid===identifier||node.name===identifier))match=node;});
+        if(!match)return false; demoSelectedMesh=match;
+        if(demoToolPanel&&!demoToolPanel.hidden)renderDemoTool(demoToolPanel.dataset.tool||'objects');
+        return true;
+      },
+      setCameraPreset(preset) { if(!demoModel||!['front','right','top'].includes(preset))return false; demoCameraPreset(preset);return true; },
+      setShading(mode) { if(!demoModel||!['material','wireframe','normal'].includes(mode))return false;setDemoShading(mode);return true; },
+      setTransform(identifier,transform) {
+        if(!demoModel||typeof identifier!=='string'||!transform||typeof transform!=='object')return false;
+        let target=null;demoModel.traverse(node=>{if(!target&&(node.uuid===identifier||node.name===identifier))target=node;});
+        if(!target)return false;
+        for(const field of ['position','rotation','scale'])if(transform[field]!==undefined){
+          const v=transform[field];if(!v||!['x','y','z'].every(k=>Number.isFinite(v[k])&&Math.abs(v[k])<=100000))return false;
+        }
+        if(transform.position)target.position.set(transform.position.x,transform.position.y,transform.position.z);
+        if(transform.rotation)target.rotation.set(transform.rotation.x,transform.rotation.y,transform.rotation.z);
+        if(transform.scale)target.scale.set(transform.scale.x,transform.scale.y,transform.scale.z);
+        target.updateMatrixWorld(true);return true;
+      },
+      exportGlb() { if(!demoModel)return false;document.getElementById('demo-export-glb')?.click();return true; }
+    });
+
     function renderDemoTool(name) {
       if (!demoToolPanel || !demoToolPanelContent) return;
       const labels = { scene:'Scene', objects:'Objects / Outliner', transform:'Transform', lighting:'Lighting', materials:'Materials', inspect:'Inspect', plugins:'Plugins' };
