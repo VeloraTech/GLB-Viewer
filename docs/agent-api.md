@@ -67,5 +67,5 @@ The MCP process reads and writes JSON-RPC messages over stdin/stdout. It discove
 - This first MCP integration targets the Windows desktop viewer, not the public browser demo.
 - Node.js 18.17+ must be available to the MCP host.
 - The MCP host must run under the same Windows user account as GLB Viewer so it can read the local session descriptor.
-- If multiple viewer windows are open, the MCP server selects the most recently active reachable session.
+- If multiple viewer windows are open, the MCP server selects the most recently launched reachable session.
 - Export relies on the browser's normal download behavior and may be subject to browser download settings.
