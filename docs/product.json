@@ -44,7 +44,7 @@
     "modelFilesUploaded": false,
     "accountsRequired": false,
     "cloudModelStorage": false,
-    "analytics": "Disabled pending owner configuration; intended aggregate-only analytics, no model metadata or persistent identifiers."
+    "analytics": "GoatCounter aggregate page views and generic interaction events; no model data, filenames, paths, sizes, search text, persistent identifiers or fingerprints. Unique-visit estimates temporarily process IP and User-Agent in memory."
   },
   "browserViewer": {
     "features": [
@@ -85,6 +85,30 @@
     "platformSupport": "https://github.com/VeloraTech/GLB-Viewer/blob/main/PLATFORM_SUPPORT.md",
     "privacy": "https://veloratech.github.io/GLB-Viewer/privacy.html",
     "faq": "https://veloratech.github.io/GLB-Viewer/faq.json",
-    "agentApi": "https://veloratech.github.io/GLB-Viewer/agent-api.md"
+    "agentApi": "https://veloratech.github.io/GLB-Viewer/agent-api.md",
+    "mcpSetup": "https://veloratech.github.io/GLB-Viewer/mcp-setup.md"
+  },
+  "agentIntegration": {
+    "platform": "Windows desktop viewer",
+    "transport": "local stdio MCP",
+    "nodeRequirement": "Node.js 18.17 or newer",
+    "tools": [
+      "get_viewer_status",
+      "get_scene_summary",
+      "list_scene_objects",
+      "select_scene_object",
+      "set_camera_preset",
+      "set_shading_mode",
+      "set_object_transform",
+      "set_object_visibility",
+      "rename_scene_object",
+      "undo_last_change",
+      "redo_last_change",
+      "export_glb_copy"
+    ],
+    "readOnlyByDefault": true,
+    "mutationsRequireViewerConfirmation": true,
+    "networkListener": false,
+    "modelBytesTransmitted": false
   }
 }
