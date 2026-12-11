@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+const html = read('docs/index.html');
+const script = read('docs/script.js');
+const faq = JSON.parse(read('docs/faq.json'));
+const product = JSON.parse(read('docs/product.json'));
+const sitemap = read('docs/sitemap.xml');
+const agentApi = read('docs/agent-api.md');
+const agentCapabilities = JSON.parse(read('docs/agent-capabilities.json'));
+
+function faqSchema() {
+  const match = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
+  assert.ok(match, 'JSON-LD block exists');
+  const graph = JSON.parse(match[1])['@graph'];
+  return graph.find(item => item['@type'] === 'FAQPage').mainEntity;
+}
+
+test('visible FAQ, machine-readable FAQ and FAQPage schema stay aligned', () => {
+  const schema = faqSchema();
+  const visibleCount = (html.match(/class="faq-item" data-faq-category=/g) || []).length;
+  assert.equal(visibleCount, faq.questions.length);
+  assert.equal(schema.length, faq.questions.length);
+  for (const item of faq.questions) {
+    assert.ok(html.includes(item.question), 'visible FAQ contains ' + item.question);
+    assert.ok(html.includes(item.answer), 'visible answer contains ' + item.question);
+    assert.ok(schema.some(entry =>
+      entry.name === item.question && entry.acceptedAnswer.text === item.answer
+    ), 'FAQ schema contains the same answer for ' + item.question);
+  }
+});
+
+test('analytics is disabled until the owner configures a GoatCounter site', () => {
+  const activeHtml = html.replace(/<!--[\s\S]*?-->/g, '');
+  assert.doesNotMatch(activeHtml, /gc\.zgo\.at\/count\.js|plausible\.io\/api\/script/);
+  assert.match(html, /YOUR-SITE\.goatcounter\.com/);
+  assert.match(read('docs/privacy.html'), /analytics is currently disabled|Analytics is currently disabled/i);
+  assert.match(script, /window\.goatcounter\?\.count/);
+  assert.doesNotMatch(script, /console\.log\('\[analytics\]/);
+});
+
+test('browser demo and decorative hero defer and pause rendering', () => {
+  assert.match(script, /observer\.observe\(demoViewport\)/);
+  assert.match(script, /!demoIsVisible \|\| document\.hidden/);
+  assert.match(script, /demoVisibilityObserver\.disconnect\(\)/);
+  assert.match(html, /heroObserver\.observe\(container\)/);
+  assert.match(html, /prefers-reduced-motion: reduce/);
+  const heroInit = html.match(/function init\(\) \{([\s\S]*?)\n    function updateScrollTarget/);
+  assert.ok(heroInit);
+  assert.doesNotMatch(heroInit[1], /\banimate\(\)/, 'hero init must not start a duplicate animation loop');
+  assert.equal((html.match(/function animate\(/g) || []).length, 1);
+  assert.match(html, /class="demo-poster"/);
+});
+
+test('local agent interface is explicitly local and validates transform values', () => {
+  assert.equal(agentCapabilities.status, 'experimental-local-js-bridge');
+  assert.equal(agentCapabilities.transport.networkListener, false);
+  assert.match(agentApi, /No MCP server or remote agent transport is shipped yet/);
+  const api = script.match(/window\.glbViewerAgent = Object\.freeze\(\{([\s\S]*?)\n    \}\);/);
+  assert.ok(api, 'same-page agent interface exists');
+  for (const method of ['getStatus','getSceneSummary','listObjects','selectObject','setCameraPreset','setShading','setTransform','exportGlb']) {
+    assert.match(api[1], new RegExp(method + '\\('));
+  }
+  assert.match(api[1], /Number\.isFinite/);
+  assert.match(api[1], /demo-export-glb/);
+});
+
+test('search landing pages and machine-readable product references are published', () => {
+  assert.equal(product.name, 'GLB Viewer');
+  assert.equal(product.license, 'MIT');
+  assert.equal(product.platforms.windows.openWith, true);
+  assert.equal(product.platforms.macos.nativeApp, false);
+  assert.match(sitemap, /guides\/open-glb-files-online\.html/);
+  assert.match(sitemap, /guides\/open-glb-files-windows\.html/);
+  assert.match(sitemap, /guides\/glb-vs-gltf\.html/);
+  assert.match(read('docs/llms.txt'), /Browser vs desktop/);
+  assert.match(read('docs/llms-full.txt'), /Privacy/);
+});
