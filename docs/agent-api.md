@@ -1,46 +1,71 @@
-# GLB Viewer local agent interface
+# GLB Viewer MCP integration
 
-Status: Experimental local JavaScript API. No MCP server or remote agent transport is shipped yet.
+Status: local stdio MCP server implemented for the Windows desktop viewer.
 
-## Design goals
-- Let an AI agent inspect and operate a viewer session only when the user explicitly connects/authorizes that local agent.
-- Keep model bytes, file paths, filenames, thumbnails and scene data on the user's device.
-- Make read-only inspection the default. Mutations and export require a clear user action/confirmation in any future MCP client.
-- Use a local stdio MCP adapter in a future release rather than exposing a network listener or public remote endpoint.
+## What it enables
 
-## Browser demo API
-The website demo exposes `window.glbViewerAgent` after its browser module initializes. It is intended for local automation/integration prototypes in the same page context. It is not a stable public API, not an authentication boundary, and must not be exposed to arbitrary remote websites or scripts.
+A compatible MCP client can connect to a running GLB Viewer desktop session and:
+- Check viewer status and whether a model is loaded.
+- Read aggregate scene statistics.
+- List scene objects with transient IDs, names, types, visibility and parent relationships.
+- Select an object.
+- Change camera presets and viewport shading.
+- Change object position, rotation and scale.
+- Show or hide objects and rename them.
+- Undo and redo scene edits.
+- Export an edited GLB copy through the viewer's normal download flow.
 
-### Methods
-- `getCapabilities()`: API version and supported method names.
-- `getStatus()`: reports whether the demo runtime and a model are ready.
-- `getSceneSummary()`: aggregate object, mesh, vertex and triangle counts.
-- `listObjects()`: transient in-memory object identifiers, labels and node types.
-- `selectObject(identifier)`: selects a scene node by transient id or exact name.
-- `setCameraPreset(preset)`: accepts `front`, `right`, or `top`.
-- `setShading(mode)`: accepts `material`, `wireframe`, or `normal`.
-- `setTransform(identifier, transform)`: applies finite position, rotation (radians) and scale values to a selected node. Changes only the in-memory preview.
-- `exportGlb()`: invokes the local GLB export and browser download flow.
+The MCP server is a small Node.js script using only Node built-ins. It implements MCP over stdio; it does not require an npm install or a cloud service. Node.js 18.17 or newer is required on the machine running the MCP host.
 
-## Security and privacy constraints
-- Same-page JavaScript only. No HTTP server, WebSocket, browser extension or MCP endpoint.
-- Do not send file bytes, paths, model names, thumbnails or geometry buffers to analytics.
-- Do not automatically open arbitrary local paths. Keep browser file-picker restrictions.
-- Never allow a remote page to call this API through `postMessage` without a separately reviewed origin allowlist, explicit consent UI, request validation and permission model.
-- Do not add a public unauthenticated network port to the Windows launcher.
+## Setup
 
-## Future MCP tool mapping
-1. `get_viewer_status` — read-only.
-2. `get_scene_summary` — read-only aggregate counts.
-3. `list_scene_objects` — read-only labels and transient IDs, after explicit connection.
-4. `select_scene_object` — visible UI change.
-5. `set_camera` / `set_shading` — reversible viewport changes.
-6. `set_object_transform` — mutating scene operation; approval and undo support required.
-7. `export_glb_copy` — file creation; explicit confirmation required.
+1. Install GLB Viewer for Windows.
+2. Install Node.js 18.17 or newer if it is not already installed.
+3. Add the MCP server to your MCP client using the configuration in [mcp-setup.md](mcp-setup.md).
+4. Start GLB Viewer and open a model.
+5. Connect the MCP client. Read-only tools can run immediately. Any tool that changes selection, camera, shading, model state, history or exports a file asks for confirmation in the GLB Viewer window.
 
-## Next engineering work
-- Stabilize and version the API contract.
-- Add tests for invalid identifiers, malformed transforms, non-finite values, no-model state and export errors.
-- Add an explicit local connection/consent panel.
-- Implement a local stdio MCP server using a narrowly scoped local IPC channel.
-- Ensure local transport cannot be reached by websites or other devices on the network.
+The server discovers the active viewer session through a per-session descriptor under %LOCALAPPDATA%\GLBViewer\mcp-sessions. The launcher creates a cryptographically random 256-bit token for each session and removes the descriptor on normal shutdown. The MCP server communicates with the desktop viewer over loopback only.
+
+## Security boundaries
+
+- The launcher binds only to 127.0.0.1 on an ephemeral port. No LAN or public listener is opened.
+- Every MCP bridge request requires the session token and the expected loopback Host header. Browser requests must also have the matching Origin.
+- The token is injected only into the locally served viewer page; it is not placed in the URL, analytics, or logs.
+- The MCP server uses stdio with its host. It does not expose an HTTP MCP endpoint.
+- Read-only tools do not prompt. Every tool that changes viewer or model state asks for approval in the viewer window.
+- Object transforms, visibility and rename use the editor command history and can be undone.
+- Export produces a new edited GLB download; it does not overwrite the source file.
+- Model bytes, local paths, file names, geometry buffers and thumbnails are not sent to the MCP server. The server receives only tool arguments and the limited scene information returned by the viewer.
+- The browser website demo still has its own experimental same-page API; this MCP server targets the installed Windows desktop viewer.
+
+## Tool reference
+
+| Tool | Permission | Purpose |
+|---|---|---|
+| get_viewer_status | Read-only | Check viewer and model state |
+| get_scene_summary | Read-only | Aggregate geometry/material counts |
+| list_scene_objects | Read-only | Read object hierarchy |
+| select_scene_object | Approval | Select an object |
+| set_camera_preset | Approval | Front/back/left/right/top/bottom |
+| set_shading_mode | Approval | Material/wireframe/normal |
+| set_object_transform | Approval | Position/rotation/scale; undoable |
+| set_object_visibility | Approval | Show/hide; undoable |
+| rename_scene_object | Approval | Rename; undoable |
+| undo_last_change | Approval | Undo last editor change |
+| redo_last_change | Approval | Redo last editor change |
+| export_glb_copy | Approval | Export an edited GLB copy |
+
+Object IDs are transient. Ask the server for list_scene_objects again after replacing/reloading a model.
+
+## Local protocol
+
+The MCP process reads and writes JSON-RPC messages over stdin/stdout. It discovers the running desktop session from the session directory, then forwards a narrow, allowlisted tool request to the viewer's local command queue. The viewer executes the request and returns a JSON result. No generic JavaScript evaluation, arbitrary file access, shell execution, model upload, or arbitrary HTTP proxy tool is exposed.
+
+## Limitations
+
+- This first MCP integration targets the Windows desktop viewer, not the public browser demo.
+- Node.js 18.17+ must be available to the MCP host.
+- The MCP host must run under the same Windows user account as GLB Viewer so it can read the local session descriptor.
+- If multiple viewer windows are open, the MCP server selects the most recently active reachable session.
+- Export relies on the browser's normal download behavior and may be subject to browser download settings.
