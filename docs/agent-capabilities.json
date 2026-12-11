@@ -1,36 +1,39 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "1.1",
   "product": "GLB Viewer",
-  "status": "experimental-local-js-bridge",
+  "status": "local-stdio-mcp",
   "transport": {
     "available": [
-      "same-page-javascript"
-    ],
-    "planned": [
+      "same-page-javascript",
       "local-stdio-mcp"
     ],
+    "planned": [],
     "networkListener": false
   },
   "permissions": {
     "readOnlyByDefault": true,
     "openLocalFilesRequiresUserAction": true,
-    "exportRequiresUserConfirmation": true,
-    "modelDataLeavesDevice": false
+    "mutationsRequireViewerConfirmation": true,
+    "exportRequiresViewerConfirmation": true,
+    "modelBytesLeaveDevice": false
   },
-  "methods": [
-    "getCapabilities",
-    "getStatus",
-    "getSceneSummary",
-    "listObjects",
-    "selectObject",
-    "setCameraPreset",
-    "setShading",
-    "setTransform",
-    "exportGlb"
+  "tools": [
+    "get_viewer_status",
+    "get_scene_summary",
+    "list_scene_objects",
+    "select_scene_object",
+    "set_camera_preset",
+    "set_shading_mode",
+    "set_object_transform",
+    "set_object_visibility",
+    "rename_scene_object",
+    "undo_last_change",
+    "redo_last_change",
+    "export_glb_copy"
   ],
   "limitations": [
-    "No MCP server shipped yet",
-    "Same-page API is not an authentication boundary",
-    "No remote website or network access"
+    "MCP integration targets the Windows desktop viewer",
+    "Node.js 18.17 or newer is required by the MCP host",
+    "Mutations require confirmation in the viewer"
   ]
 }
