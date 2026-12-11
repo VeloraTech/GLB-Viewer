@@ -294,6 +294,7 @@
 </script>
 
 <script src="./src/editor/ViewerShell.js"></script>
+<script>window.__GLB_VIEWER_AGENT_TOKEN__ = "__GLB_VIEWER_AGENT_TOKEN__";</script>
 
 <script type="module">
 import * as THREE from 'three';
@@ -1525,6 +1526,163 @@ if (new URLSearchParams(window.location.search).has('test')) {
     applyHistoryAction,
   });
 }
+
+// Local MCP bridge. The launcher injects a per-session secret into this page;
+// the stdio MCP process never receives model bytes or filesystem paths.
+window.glbViewerAgent = Object.freeze({
+  getStatus() {
+    return { running:true, modelLoaded:Boolean(currentModel), objectCount:currentModel?sceneStore.getObjects().filter(object=>!object.userData?.editorHelper).length:0 };
+  },
+  getSceneSummary() {
+    if(!currentModel)return null;
+    const basic=countStats(currentModel), detail=inspectModel(currentModel,THREE);
+    return {
+      objects:sceneStore.getObjects().filter(object=>!object.userData?.editorHelper).length,
+      meshes:basic.meshes,vertices:basic.vertices,triangles:basic.triangles,
+      groups:detail.groups,materials:detail.materials,textures:detail.textures,
+      dimensions:detail.size.toArray().map(value=>Number(value.toFixed(4)))
+    };
+  },
+  listSceneObjects() {
+    if(!currentModel)return [];
+    const items=[];
+    currentModel.traverse(object=>{
+      if(object.userData?.editorHelper)return;
+      items.push({
+        id:object.uuid,name:object.name||object.type||'Object',type:object.type,
+        visible:Boolean(object.visible),isMesh:Boolean(object.isMesh),
+        parentId:object.parent&&object.parent!==scene?object.parent.uuid:null
+      });
+    });
+    return items;
+  },
+  selectSceneObject(identifier) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    selectObject(object);
+    return {selectedId:object.uuid,name:object.name||object.type};
+  },
+  setCameraPreset(preset) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    if(!['front','back','left','right','top','bottom'].includes(preset))throw new Error('Unsupported camera preset.');
+    const changed=viewportWorkspace.preset(preset);
+    if(!changed)throw new Error('Camera preset could not be applied.');
+    return {preset};
+  },
+  setShadingMode(mode) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    if(!['material','wireframe','normal'].includes(mode))throw new Error('Unsupported shading mode.');
+    viewportWorkspace.setShading(mode);
+    document.getElementById('shading-mode').value=mode;
+    syncMaterialControls();saveEditorPreferences();
+    return {mode};
+  },
+  setObjectTransform(identifier,transform) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    if(!transform||typeof transform!=='object'||Array.isArray(transform))throw new Error('A transform object is required.');
+    const normalized={};
+    for(const key of ['position','rotation','scale']) {
+      if(transform[key]===undefined)continue;
+      const value=transform[key];
+      if(!value||typeof value!=='object'||!['x','y','z'].every(axis=>Number.isFinite(value[axis])&&Math.abs(value[axis])<=100000))throw new Error('Transform vectors must contain finite x, y and z values within the allowed range.');
+      normalized[key]={x:value.x,y:value.y,z:value.z};
+    }
+    if(!Object.keys(normalized).length)throw new Error('Supply position, rotation or scale.');
+    commandHistory.execute(new SetTransformCommand(sceneStore,object.uuid,normalized));
+    markDirty();refreshObjectList();updateHistoryControls();updateSelectionPanel();
+    return {objectId:object.uuid,position:object.position.toArray(),rotation:[object.rotation.x,object.rotation.y,object.rotation.z],scale:object.scale.toArray()};
+  },
+  setObjectVisibility(identifier,visible) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    commandHistory.execute(new SetVisibilityCommand(sceneStore,object.uuid,Boolean(visible)));
+    markDirty();refreshObjectList();updateHistoryControls();
+    return {objectId:object.uuid,visible:object.visible};
+  },
+  renameSceneObject(identifier,name) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    const next=String(name||'').trim();
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    if(!next||next.length>160)throw new Error('Object name must contain 1 to 160 characters.');
+    commandHistory.execute(new RenameObjectCommand(sceneStore,object.uuid,next));
+    markDirty();refreshObjectList();updateHistoryControls();updateSelectionPanel();
+    return {objectId:object.uuid,name:object.name};
+  },
+  undoLastChange() { const changed=commandHistory.canUndo();if(changed)applyHistoryAction('undo');return {changed,canUndo:commandHistory.canUndo(),canRedo:commandHistory.canRedo()}; },
+  redoLastChange() { const changed=commandHistory.canRedo();if(changed)applyHistoryAction('redo');return {changed,canUndo:commandHistory.canUndo(),canRedo:commandHistory.canRedo()}; },
+  exportGlbCopy() {
+    if(!currentModel)throw new Error('No model is loaded.');
+    document.getElementById('export-glb-btn').click();
+    return {started:true,filenameHint:'edited GLB copy'};
+  }
+});
+
+(() => {
+  const token=window.__GLB_VIEWER_AGENT_TOKEN__;
+  if(typeof token!=='string'||token.length!==64)return;
+  const readOnlyTools=new Set(['get_viewer_status','get_scene_summary','list_scene_objects']);
+  const methodByTool={
+    get_viewer_status:'getStatus',get_scene_summary:'getSceneSummary',list_scene_objects:'listSceneObjects',
+    select_scene_object:'selectSceneObject',set_camera_preset:'setCameraPreset',set_shading_mode:'setShadingMode',
+    set_object_transform:'setObjectTransform',set_object_visibility:'setObjectVisibility',
+    rename_scene_object:'renameSceneObject',undo_last_change:'undoLastChange',
+    redo_last_change:'redoLastChange',export_glb_copy:'exportGlbCopy'
+  };
+  const descriptions={
+    select_scene_object:'select a scene object',set_camera_preset:'change the camera view',
+    set_shading_mode:'change viewport shading',set_object_transform:'modify an object transform',
+    set_object_visibility:'change object visibility',rename_scene_object:'rename a scene object',
+    undo_last_change:'undo the last edit',redo_last_change:'redo the last edit',
+    export_glb_copy:'export an edited GLB copy'
+  };
+  let polling=false;
+  async function sendResult(requestId,result) {
+    try {
+      await fetch('/__agent/result?id='+encodeURIComponent(requestId),{
+        method:'POST',cache:'no-store',
+        headers:{'Content-Type':'application/json','X-GLB-Agent-Token':token},
+        body:JSON.stringify(result)
+      });
+    } catch {}
+  }
+  async function execute(command) {
+    const requestId=command?.requestId;
+    try {
+      const {tool,arguments:args={}}=command.payload||{};
+      const method=methodByTool[tool];
+      if(!method||typeof window.glbViewerAgent[method]!=='function')throw new Error('Unsupported MCP tool.');
+      if(!readOnlyTools.has(tool)) {
+        const detail=JSON.stringify(args);
+        const preview=detail.length>360?detail.slice(0,357)+'...':detail;
+        const approved=window.confirm('GLB Viewer MCP approval\n\nAn AI agent requests permission to '+descriptions[tool]+'.\n\n'+preview+'\n\nAllow this action?');
+        if(!approved)throw new Error('User denied this action in GLB Viewer.');
+      }
+      const result=window.glbViewerAgent[method](args.object_id??args.preset??args.mode??args, args.transform??args);
+      await sendResult(requestId,{ok:true,result});
+    } catch(error) {
+      await sendResult(requestId,{ok:false,error:error?.message||'Agent action failed.'});
+    }
+  }
+  async function poll() {
+    if(polling)return;
+    polling=true;
+    try {
+      const response=await fetch('/__agent/next',{cache:'no-store',headers:{'X-GLB-Agent-Token':token}});
+      if(response.status===200)await execute(await response.json());
+    } catch {}
+    finally {
+      polling=false;
+      window.setTimeout(poll,250);
+    }
+  }
+  poll();
+})();
+
 
 document.getElementById('undo-btn').addEventListener('click', () => applyHistoryAction('undo'));
 document.getElementById('redo-btn').addEventListener('click', () => applyHistoryAction('redo'));
