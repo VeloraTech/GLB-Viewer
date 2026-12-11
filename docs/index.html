@@ -483,7 +483,6 @@
       window.addEventListener('resize', onResize, { passive: true });
       window.addEventListener('scroll', updateScrollTarget, { passive: true });
       updateScrollTarget();
-      animate();
     }
 
     function updateScrollTarget() {
@@ -499,22 +498,6 @@
       camera.aspect = container.clientWidth / container.clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(container.clientWidth, container.clientHeight);
-    }
-
-    function animate(timestamp = 0) {
-      requestAnimationFrame(animate);
-
-      const delta = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 1000, 0.05) : 0;
-      lastFrameTime = timestamp;
-
-      if (model) {
-        // Keep a gentle idle spin, while scroll adds the larger motion.
-        autoRotation += delta * 0.16;
-        model.rotation.y = autoRotation + targetScrollRotation;
-        model.position.x += (scrollX - model.position.x) * 0.045;
-      }
-
-      if (renderer && scene && camera) renderer.render(scene, camera);
     }
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
