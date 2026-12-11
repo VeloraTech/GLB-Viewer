@@ -33,4 +33,11 @@ const messages=protocol.stdout.trim().split(/\r?\n/).map(line=>JSON.parse(line))
 assert.equal(messages[0].result.serverInfo.name,'glb-viewer');
 assert.equal(messages[0].result.capabilities.tools.listChanged,false);
 assert.equal(messages[1].result.tools.length,12);
-console.log('PASS: local MCP stdio initialization, tools/list, tool manifest and loopback security checks');
+const viewerHtml=fs.readFileSync(path.join(root,'viewer.html'),'utf8');
+const moduleScripts=[...viewerHtml.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+assert.ok(moduleScripts.length>0,'desktop viewer module script exists');
+for (const [index,match] of moduleScripts.entries()) {
+  const syntax=spawnSync(process.execPath,['--input-type=module','--check'],{encoding:'utf8',input:match[1]});
+  assert.equal(syntax.status,0,'viewer module '+index+' syntax error: '+syntax.stderr);
+}
+console.log('PASS: local MCP stdio initialization, tools/list, tool manifest, loopback security and desktop viewer module syntax checks');
