@@ -1536,8 +1536,10 @@ window.glbViewerAgent = Object.freeze({
   getSceneSummary() {
     if(!currentModel)return null;
     const basic=countStats(currentModel), detail=inspectModel(currentModel,THREE);
+    let objects=0;
+    currentModel.traverse(object=>{if(!object.userData?.editorHelper)objects++;});
     return {
-      objects:sceneStore.getObjects().filter(object=>!object.userData?.editorHelper).length,
+      objects,
       meshes:basic.meshes,vertices:basic.vertices,triangles:basic.triangles,
       groups:detail.groups,materials:detail.materials,textures:detail.textures,
       dimensions:detail.size.toArray().map(value=>Number(value.toFixed(4)))
