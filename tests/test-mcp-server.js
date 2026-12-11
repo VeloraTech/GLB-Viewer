@@ -34,7 +34,7 @@ assert.equal(messages[0].result.serverInfo.name,'glb-viewer');
 assert.equal(messages[0].result.capabilities.tools.listChanged,false);
 assert.equal(messages[1].result.tools.length,12);
 const viewerHtml=fs.readFileSync(path.join(root,'viewer.html'),'utf8');
-const moduleScripts=[...viewerHtml.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+const moduleScripts=[...viewerHtml.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
 assert.ok(moduleScripts.length>0,'desktop viewer module script exists');
 for (const [index,match] of moduleScripts.entries()) {
   const syntax=spawnSync(process.execPath,['--input-type=module','--check'],{encoding:'utf8',input:match[1]});
