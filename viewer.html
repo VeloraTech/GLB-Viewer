@@ -1531,7 +1531,9 @@ if (new URLSearchParams(window.location.search).has('test')) {
 // the stdio MCP process never receives model bytes or filesystem paths.
 window.glbViewerAgent = Object.freeze({
   getStatus() {
-    return { running:true, modelLoaded:Boolean(currentModel), objectCount:currentModel?sceneStore.getObjects().filter(object=>!object.userData?.editorHelper).length:0 };
+    let objectCount=0;
+    if(currentModel)currentModel.traverse(object=>{if(!object.userData?.editorHelper)objectCount++;});
+    return { running:true, modelLoaded:Boolean(currentModel), objectCount };
   },
   getSceneSummary() {
     if(!currentModel)return null;
