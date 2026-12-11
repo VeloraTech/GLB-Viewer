@@ -79,6 +79,7 @@ jobs:
           $requiredFiles = @(
             "launcher.exe",
             "viewer.html",
+            "mcp-server.mjs",
             "sample/ring.glb",
             "three/build/three.module.js",
             "three/examples/jsm/loaders/GLTFLoader.js",
