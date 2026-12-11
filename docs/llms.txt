@@ -21,6 +21,11 @@ GLB Viewer helps people open and inspect 3D assets without launching a full 3D p
 ## Privacy
 Model files selected in the browser demo are processed locally in the browser. The Windows launcher serves explicitly selected local files over loopback. GLB Viewer does not provide cloud model storage or a model-upload service. The website does load third-party web resources; see the privacy notice for website-level details.
 
+## Useful guides
+- Open a GLB file online: https://veloratech.github.io/GLB-Viewer/guides/open-glb-online.html
+- Open GLB files on Windows: https://veloratech.github.io/GLB-Viewer/guides/open-glb-windows.html
+- GLB vs glTF: https://veloratech.github.io/GLB-Viewer/guides/glb-vs-gltf.html
+
 ## Official resources
 - Website: https://veloratech.github.io/GLB-Viewer/
 - Browser demo: https://veloratech.github.io/GLB-Viewer/#demo

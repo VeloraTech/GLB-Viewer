@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>How to Open GLB Files on Windows | GLB Viewer</title>
+  <meta name="description" content="Install GLB Viewer on Windows and open .glb files from File Explorer using Windows Open With. Learn how the local launcher works.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://veloratech.github.io/GLB-Viewer/guides/open-glb-windows.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="How to Open GLB Files on Windows | GLB Viewer">
+  <meta property="og:description" content="Install GLB Viewer on Windows and open .glb files from File Explorer using Windows Open With. Learn how the local launcher works.">
+  <meta property="og:image" content="https://veloratech.github.io/GLB-Viewer/social-preview.svg">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"How to open GLB files on Windows","description":"Install GLB Viewer on Windows and open .glb files from File Explorer using Windows Open With. Learn how the local launcher works.","author":{"@type":"Organization","name":"VeloraTech"},"publisher":{"@type":"Organization","name":"VeloraTech"},"mainEntityOfPage":"https://veloratech.github.io/GLB-Viewer/guides/open-glb-windows.html"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Does GLB Viewer install a native Windows rendering app?","acceptedAnswer":{"@type":"Answer","text":"The installer registers a Windows launcher and Open With association. The viewer interface itself opens in the default browser through a loopback-only local server."}},{"@type":"Question","name":"Does Windows Open With upload my GLB file?","acceptedAnswer":{"@type":"Answer","text":"No. The launcher serves the selected local file over 127.0.0.1. It is not uploaded to a GLB Viewer server."}}]}]}</script>
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="../">GLB Viewer</a><nav><a href="../#demo">Browser viewer</a><a href="../#download">Windows download</a><a href="../#faq">FAQ</a></nav></header>
+  <main class="guide-page">
+    <nav class="guide-breadcrumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <span>GLB VIEWER GUIDE / WINDOWS</span></nav>
+    <header class="guide-hero"><span class="kicker">GLB VIEWER GUIDE / WINDOWS</span><h1>How to open GLB files on Windows</h1><p>If you want to open a .glb model from File Explorer instead of visiting a website each time, the GLB Viewer Windows x64 installer registers an Open With workflow for local GLB files.</p></header>
+    <article class="guide-content">
+      <h2>Install the Windows viewer</h2><ol><li>Download the <a href="https://github.com/VeloraTech/GLB-Viewer/releases/latest">latest Windows x64 installer</a> from GitHub Releases.</li><li>Run the installer and review the Windows installation prompt. The current installer is not digitally signed, so Windows SmartScreen may show an unfamiliar-app warning. Only install software you trust.</li><li>After installation, right-click a .glb file in File Explorer.</li><li>Choose <strong>Open With → GLB Viewer</strong>. You can also launch GLB Viewer from the Start menu.</li></ol>
+      <h2>Does the desktop viewer run as a native Windows window?</h2><p>No. The Windows installer provides a desktop launcher and file association, but the viewer interface is rendered in your default browser. The launcher starts a local HTTP server bound to 127.0.0.1 on an ephemeral port and serves the explicitly selected model through that loopback-only connection. The model is not uploaded to a remote service.</p>
+      <h2>Can it work without an internet connection?</h2><p>The installed workflow bundles its viewer and Three.js runtime assets and is designed to open local models without depending on the public website demo. Initial installation and update checks need network access. If an update check fails, the launcher can continue with the installed viewer assets.</p>
+      <h2>What about macOS and Linux?</h2><p>There are no native macOS or Linux installers or file associations today. Users on those platforms can use a modern Chrome or Edge browser with the standalone <a href="https://github.com/VeloraTech/GLB-Viewer/blob/main/viewer.html">viewer page</a>, subject to browser and local-file loading constraints.</p>
+      <div class="guide-note"><p><strong>Need a quick preview instead?</strong> Use the <a href="../#demo">browser GLB viewer</a> without installing the Windows workflow.</p></div>
+      <section class="guide-footer"><p>GLB Viewer is free and open source under the MIT License. <a href="https://github.com/VeloraTech/GLB-Viewer">Inspect the source</a> or <a href="../#faq">read the full FAQ</a>.</p><div class="guide-cta"><a class="btn btn-primary" href="../#demo">Try the browser viewer</a><a class="btn btn-secondary" href="https://github.com/VeloraTech/GLB-Viewer/releases/latest">Windows download ↗</a></div></section>
+    </article>
+  </main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GLB vs glTF: What's the Difference? | GLB Viewer</title>
+  <meta name="description" content="Understand the difference between GLB and glTF 3D asset formats, when to use each, and which formats GLB Viewer can open.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://veloratech.github.io/GLB-Viewer/guides/glb-vs-gltf.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="GLB vs glTF: What's the Difference? | GLB Viewer">
+  <meta property="og:description" content="Understand the difference between GLB and glTF 3D asset formats, when to use each, and which formats GLB Viewer can open.">
+  <meta property="og:image" content="https://veloratech.github.io/GLB-Viewer/social-preview.svg">
+  <link rel="stylesheet" href="../style.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Article","headline":"GLB vs glTF: what is the difference?","description":"Understand the difference between GLB and glTF 3D asset formats, when to use each, and which formats GLB Viewer can open.","author":{"@type":"Organization","name":"VeloraTech"},"publisher":{"@type":"Organization","name":"VeloraTech"},"mainEntityOfPage":"https://veloratech.github.io/GLB-Viewer/guides/glb-vs-gltf.html"},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is GLB better than glTF?","acceptedAnswer":{"@type":"Answer","text":"Neither format is universally better. GLB is convenient as a single binary package; glTF is useful when scene descriptions and external resources should remain separate."}},{"@type":"Question","name":"Can GLB Viewer open .gltf files?","acceptedAnswer":{"@type":"Answer","text":"Yes, the browser demo accepts .gltf. External textures or binary assets may need to be available through a supported loading workflow."}}]}]}</script>
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="../">GLB Viewer</a><nav><a href="../#demo">Browser viewer</a><a href="../#download">Windows download</a><a href="../#faq">FAQ</a></nav></header>
+  <main class="guide-page">
+    <nav class="guide-breadcrumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <span>3D FORMAT GUIDE / GLB & GLTF</span></nav>
+    <header class="guide-hero"><span class="kicker">3D FORMAT GUIDE / GLB & GLTF</span><h1>GLB vs glTF: what is the difference?</h1><p>GLB and glTF are closely related 3D asset formats. The key difference is packaging: GLB is a binary container, while glTF commonly uses a JSON description with separate resource files.</p></header>
+    <article class="guide-content">
+      <h2>GLB and glTF at a glance</h2><table class="guide-table"><thead><tr><th>Format</th><th>How it is packaged</th><th>Typical use</th></tr></thead><tbody><tr><th>.glb</th><td>Binary container that can package the scene description, geometry and textures together.</td><td>Convenient sharing and single-file delivery.</td></tr><tr><th>.gltf</th><td>JSON scene description that can reference separate binary geometry and texture files.</td><td>Editable or modular asset folders and workflows with external resources.</td></tr></tbody></table>
+      <h2>Which should you choose?</h2><p>Choose GLB when you want to share one self-contained file and reduce the chance of missing companion assets. Choose glTF when your pipeline benefits from separate JSON, binary and texture resources. Actual packaging depends on how the asset was exported.</p>
+      <h2>Can GLB Viewer open both?</h2><p>The website browser demo accepts both .glb and .gltf. If a .gltf file references external textures or binary assets, those companion files must be available through a supported loading workflow. The Windows Open With file association currently targets .glb.</p>
+      <h2>Does either format mean the model is uploaded?</h2><p>No. GLB Viewer processes the file you select locally in your browser tab. It does not provide a cloud model library or model-upload service. The website still loads its rendering code and other web resources.</p>
+      <div class="guide-note"><p><strong>Try it:</strong> open either format in the <a href="../#demo">browser viewer</a> and inspect the scene, meshes and supported material properties.</p></div>
+      <section class="guide-footer"><p>GLB Viewer is free and open source under the MIT License. <a href="https://github.com/VeloraTech/GLB-Viewer">Inspect the source</a> or <a href="../#faq">read the full FAQ</a>.</p><div class="guide-cta"><a class="btn btn-primary" href="../#demo">Try the browser viewer</a><a class="btn btn-secondary" href="https://github.com/VeloraTech/GLB-Viewer/releases/latest">Windows download ↗</a></div></section>
+    </article>
+  </main>
+</body>
+</html>

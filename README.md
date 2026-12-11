@@ -4,11 +4,19 @@
 [![Latest release](https://img.shields.io/github/v/release/VeloraTech/GLB-Viewer?display_name=tag)](https://github.com/VeloraTech/GLB-Viewer/releases/latest)
 [![Windows](https://img.shields.io/badge/Windows-desktop%20Open%20With-0078D6)](PLATFORM_SUPPORT.md)
 [![Open source](https://img.shields.io/badge/Open%20source-yes-brightgreen)](https://github.com/VeloraTech/GLB-Viewer)
+[![Total downloads](https://img.shields.io/github/downloads/VeloraTech/GLB-Viewer/total?label=downloads)](https://github.com/VeloraTech/GLB-Viewer/releases)
+[![Latest release downloads](https://img.shields.io/github/downloads/VeloraTech/GLB-Viewer/latest/total?label=latest%20release)](https://github.com/VeloraTech/GLB-Viewer/releases/latest)
 
 **Need to open a 3D model without launching a heavyweight 3D suite? Open it in GLB Viewer.**  
 Rotate, zoom, and inspect your GLB in Chrome—without importing it into Blender or uploading your model.
 
 GLB Viewer is a focused, open-source 3D model viewer for quick inspection of **GLB files**. It gives you the controls you need to look around a model, without asking you to open a full 3D production application just to preview one.
+
+## Find the right guide
+
+- [Open a GLB file online for free](https://veloratech.github.io/GLB-Viewer/guides/open-glb-online.html)
+- [Open GLB files on Windows](https://veloratech.github.io/GLB-Viewer/guides/open-glb-windows.html)
+- [GLB vs glTF: what is the difference?](https://veloratech.github.io/GLB-Viewer/guides/glb-vs-gltf.html)
 
 ## See it in action
 

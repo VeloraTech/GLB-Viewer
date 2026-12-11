@@ -1,5 +1,4 @@
 {
-  "$schema": "https://schema.org/SoftwareApplication",
   "name": "GLB Viewer",
   "publisher": {
     "name": "VeloraTech",
@@ -92,5 +91,7 @@
     "docs/privacy.html",
     "viewer.html",
     "docs/index.html"
-  ]
+  ],
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication"
 }

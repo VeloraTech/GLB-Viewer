@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+<title id="title">GLB Viewer — Open. Inspect. Adjust.</title><desc id="desc">A clean editorial social preview with a simple viewer mark and abstract 3D ring.</desc>
+<rect width="1200" height="630" fill="#f6f5f1"/><rect x="70" y="70" width="1060" height="490" rx="32" fill="#eff0ea" stroke="#cdd6cd" stroke-width="2"/>
+<rect x="100" y="105" width="120" height="120" rx="26" fill="#e1e7e0"/><circle cx="160" cy="165" r="34" fill="none" stroke="#687f75" stroke-width="5"/><path d="M160 131V199M126 165H194" stroke="#687f75" stroke-width="5"/><circle cx="160" cy="165" r="5" fill="#bfa06c"/>
+<ellipse cx="930" cy="305" rx="130" ry="130" fill="none" stroke="#889a91" stroke-width="32"/><path d="M830 385A130 130 0 0 0 1028 222" fill="none" stroke="#dad3be" stroke-width="14"/>
+<text x="100" y="355" fill="#252f2b" font-family="Arial,sans-serif" font-size="70" font-weight="700">GLB Viewer</text><text x="104" y="420" fill="#5b6c64" font-family="Arial,sans-serif" font-size="30">Open. Inspect. Adjust.</text><text x="104" y="475" fill="#738077" font-family="Arial,sans-serif" font-size="18" letter-spacing="3">FREE  ·  OPEN SOURCE  ·  LOCAL-FIRST</text>
+</svg>
