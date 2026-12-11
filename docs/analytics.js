@@ -1,12 +1,8 @@
-// Privacy-first analytics is disabled until the owner configures a GoatCounter site.
-// Use only a site code supplied by the account owner. Empty means no analytics requests.
+// GoatCounter analytics for GLB Viewer.
+// Only broad page and interaction events are sent; model/file data is never included.
 (() => {
-  const siteCode = '';
-  if (!siteCode) return;
-  if (!/^[a-z0-9-]+$/i.test(siteCode)) return;
-
   const script = document.createElement('script');
-  script.dataset.goatcounter = 'https://' + siteCode + '.goatcounter.com/count';
+  script.dataset.goatcounter = 'https://coachlogic.goatcounter.com/count';
   script.async = true;
   script.src = 'https://gc.zgo.at/count.js';
   document.head.appendChild(script);
