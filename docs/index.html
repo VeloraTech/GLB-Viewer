@@ -304,6 +304,16 @@
       </div>
       <div class="demo-card" data-reveal>
         <div class="demo-viewport" id="demo-viewport" role="application" aria-label="Interactive GLB and glTF editor preview. Rotate, pan, zoom, switch perspective and orthographic cameras, change shading, inspect objects, transforms, lighting and materials." aria-busy="true">
+          <div class="demo-static-preview" aria-hidden="true">
+            <svg viewBox="0 0 240 180" role="presentation">
+              <defs><linearGradient id="preview-metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e7e7df"/><stop offset=".42" stop-color="#9faeaa"/><stop offset=".72" stop-color="#c4bfae"/><stop offset="1" stop-color="#697a77"/></linearGradient></defs>
+              <ellipse cx="120" cy="92" rx="58" ry="43" fill="none" stroke="url(#preview-metal)" stroke-width="23" transform="rotate(-24 120 92)"/>
+              <ellipse cx="120" cy="92" rx="58" ry="43" fill="none" stroke="#f7f5ef" stroke-opacity=".52" stroke-width="2" transform="rotate(-24 120 92)"/>
+              <path d="M25 145H215M120 20V160" stroke="#8b9995" stroke-opacity=".22" stroke-dasharray="3 7"/>
+              <circle cx="120" cy="92" r="4" fill="#d8c8a5"/>
+            </svg>
+            <span>Interactive 3D preview · loaded on approach</span>
+          </div>
           <div class="demo-viewport-toolbar" role="group" aria-label="Viewport controls">
             <button type="button" id="demo-projection-toggle" title="Switch between perspective and orthographic projection">Perspective</button>
             <button type="button" id="demo-frame-all" title="Frame the complete model">Frame all</button>
@@ -552,7 +562,7 @@
   <script type="module" src="script.js"></script>
 
   <script type="module">
-    import * as THREE from 'three';
+    let THREE;
     
 
     const hero = document.getElementById('hero');
@@ -568,6 +578,7 @@
     let scrollX = 0;
     let lastFrameTime = 0;
     let autoRotation = 0;
+    let heroFrame = 0;
 
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -576,7 +587,8 @@
       return clamp(window.scrollY / scrollable, 0, 1);
     }
 
-    function init() {
+    async function init() {
+      THREE = await import('three');
       scene = new THREE.Scene();
       scene.background = null;
 
@@ -590,7 +602,7 @@
       });
       renderer.setClearColor(0x000000, 0);
       renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
       renderer.toneMapping = THREE.ReinhardToneMapping;
       container.appendChild(renderer.domElement);
 
@@ -646,7 +658,8 @@
     }
 
     function animate(timestamp = 0) {
-      requestAnimationFrame(animate);
+      if (document.hidden) { heroFrame = 0; return; }
+      heroFrame = requestAnimationFrame(animate);
 
       const delta = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 1000, 0.05) : 0;
       lastFrameTime = timestamp;
@@ -661,7 +674,16 @@
       if (renderer && scene && camera) renderer.render(scene, camera);
     }
 
-    init();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !heroFrame && renderer) animate();
+    });
+    const startHero = () => init().catch(error => {
+      console.warn('Decorative 3D hero unavailable:', error);
+      loading.classList.add('hidden');
+      errorEl.classList.add('is-visible');
+    });
+    if ('requestIdleCallback' in window) requestIdleCallback(startHero, { timeout: 1800 });
+    else window.addEventListener('load', () => window.setTimeout(startHero, 250), { once: true });
   </script>
 
 </body>

@@ -332,6 +332,7 @@ let OrbitControls = null;
           demoScene.remove(previous);
           disposeDemoTree(previous, previousMaterials);
         }
+        demoViewport.classList.add('demo-ready');
         setDemoStatus('', true);
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
       }, undefined, (error) => {
@@ -363,6 +364,7 @@ let OrbitControls = null;
         });
         demoModelName = file.name;
         track('browser_demo_file_loaded');
+        demoViewport.classList.add('demo-ready');
         document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
@@ -714,8 +716,9 @@ let OrbitControls = null;
       });
       if ('IntersectionObserver' in window) {
         const observer = new IntersectionObserver((entries) => {
-          demoVisible = entries.some(entry => entry.isIntersecting);
-          if (demoVisible) initDemo().then(startDemoRender);
+          const visible = entries.some(entry => entry.isIntersecting);
+          demoVisible = visible;
+          if (visible) initDemo().then(startDemoRender);
           else if (demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
         }, { rootMargin: '250px 0px' });
         observer.observe(demoViewport);
