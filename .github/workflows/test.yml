@@ -30,6 +30,9 @@ jobs:
       - name: Run core foundation tests
         run: node --experimental-default-type=module --test tests/*.test.js
 
+      - name: Test local MCP server protocol and tool manifest
+        run: node tests/test-mcp-server.js
+
       - name: Check website JavaScript syntax
         shell: bash
         run: node --input-type=module --check < docs/script.js
