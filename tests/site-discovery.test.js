@@ -13,6 +13,7 @@ const product = JSON.parse(read('docs/product.json'));
 const sitemap = read('docs/sitemap.xml');
 const agentApi = read('docs/agent-api.md');
 const agentCapabilities = JSON.parse(read('docs/agent-capabilities.json'));
+const analyticsConfig = read('docs/analytics.js');
 
 function faqSchema() {
   const match = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
