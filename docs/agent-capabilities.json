@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0",
+  "product": "GLB Viewer",
+  "status": "experimental-local-js-bridge",
+  "transport": {
+    "available": [
+      "same-page-javascript"
+    ],
+    "planned": [
+      "local-stdio-mcp"
+    ],
+    "networkListener": false
+  },
+  "permissions": {
+    "readOnlyByDefault": true,
+    "openLocalFilesRequiresUserAction": true,
+    "exportRequiresUserConfirmation": true,
+    "modelDataLeavesDevice": false
+  },
+  "methods": [
+    "getCapabilities",
+    "getStatus",
+    "getSceneSummary",
+    "listObjects",
+    "selectObject",
+    "setCameraPreset",
+    "setShading",
+    "setTransform",
+    "exportGlb"
+  ],
+  "limitations": [
+    "No MCP server shipped yet",
+    "Same-page API is not an authentication boundary",
+    "No remote website or network access"
+  ]
+}
