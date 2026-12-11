@@ -209,6 +209,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         demoRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
         demoRenderer.outputColorSpace = THREE.SRGBColorSpace;
         demoViewport.appendChild(demoRenderer.domElement);
+        demoViewport.classList.add('is-ready');
         demoAmbient = new THREE.HemisphereLight(0xffffff, 0x555566, 1.6);
         demoScene.add(demoAmbient);
         demoKeyLight = new THREE.DirectionalLight(0xffffff, 2);
