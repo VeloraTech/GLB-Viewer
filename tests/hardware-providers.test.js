@@ -12,7 +12,7 @@ function hardwareProfile(contractId = 'nativerelay.hardware-profile') {
       provider: 'NativeRelay'
     },
     cpu: { brand: 'Example CPU', logical_count: 8 },
-    memory: { total_bytes: 16 * 1024 ** 3, available_bytes: null },
+    memory: { total_bytes: 16 * 1024 ** 3, available_bytes: null, availability: 'available' },
     gpus: []
   };
 }
@@ -93,4 +93,47 @@ test('a partial dynamic resource snapshot is not accepted as a static hardware p
   };
 
   assert.equal(isHardwareProfile(partialSnapshot), false);
+});
+
+test('unsupported or permission-denied memory values never become a low-memory signal', () => {
+  for (const availability of ['unsupported', 'permission_denied', 'unavailable', 'initializing']) {
+    const profile = hardwareProfile();
+    profile.memory = { total_bytes: 16 * 1024 ** 3, available_bytes: 0, availability };
+    const result = evaluateAdaptiveQuality({
+      nativeRelay: { available: true, profile },
+      browser: { available: true, webgl: { maxTextureSize: 8192 } },
+      performance: { frame: { p95FrameMs: null, sampleCount: 0 } }
+    });
+    assert.equal(result.level, 'balanced', availability);
+    assert.equal(result.signals.memoryPressure, null, availability);
+    assert.deepEqual(result.reasons, [], availability);
+  }
+});
+
+test('an unsupported NativeRelay profile alone does not count as usable hardware evidence', () => {
+  const profile = hardwareProfile();
+  profile.cpu = { brand: 'unknown', logical_count: 0, availability: 'unsupported' };
+  profile.memory = { total_bytes: 0, available_bytes: 0, availability: 'unsupported' };
+  profile.gpus = [];
+  const result = evaluateAdaptiveQuality({
+    nativeRelay: { available: true, profile },
+    browser: { available: false },
+    performance: { frame: { p95FrameMs: null, sampleCount: 0 } }
+  });
+  assert.equal(result.level, 'conservative');
+  assert.deepEqual(result.reasons, ['no_capability_signals_available']);
+  assert.equal(result.signals.nativeRelay, 'unavailable');
+});
+
+test('available memory can inform the recommendation while null readings stay neutral', () => {
+  const profile = hardwareProfile();
+  profile.memory = { total_bytes: 16 * 1024 ** 3, available_bytes: 1024 ** 3, availability: 'available' };
+  const result = evaluateAdaptiveQuality({
+    nativeRelay: { available: true, profile },
+    browser: { available: true, webgl: { maxTextureSize: 8192 } },
+    performance: { frame: { p95FrameMs: null, sampleCount: 0 } }
+  });
+  assert.equal(result.level, 'conservative');
+  assert.equal(result.signals.memoryPressure, 0.063);
+  assert.deepEqual(result.reasons, ['low_available_system_memory']);
 });
