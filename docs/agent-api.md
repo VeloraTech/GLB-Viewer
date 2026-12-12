@@ -34,7 +34,7 @@ The server discovers the active viewer session through a per-session descriptor 
 - Every MCP bridge request requires the session token and the expected loopback Host header. Browser requests must also have the matching Origin.
 - The token is injected only into the locally served viewer page; it is not placed in the URL, analytics, or logs.
 - The MCP server uses stdio with its host. It does not expose an HTTP MCP endpoint.
-- Read-only tools do not prompt. Every tool that changes viewer or model state asks for approval in the viewer window.
+- Inspection, screenshot capture and view-only navigation/shading do not prompt. Model-state changes, history operations and exports require approval in the viewer window.
 - Object transforms, visibility and rename use the editor command history and can be undone.
 - Export produces a new edited GLB download; it does not overwrite the source file.
 - Original model bytes, local paths, file names, geometry buffers and texture bytes are not sent to the MCP server. A bounded viewport screenshot is returned to the requesting MCP client only when the capture tool is explicitly called; the app does not persist or upload it to a GLB Viewer service.
