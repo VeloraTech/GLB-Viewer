@@ -24,7 +24,7 @@ GLB Viewer is a focused, open-source 3D model viewer for quick inspection of **G
 - **Make quick adjustments.** Select objects, change transforms and lighting, preview base color / metalness / roughness / opacity, and inspect mesh statistics.
 - **Export a copy.** Export edited models as a new GLB without overwriting the original file.
 - **Keep your files local.** The desktop workflow reads the file on your computer; it does not upload the model to a GLB Viewer server.
-- **Connect an AI agent.** Local stdio MCP works with desktop agents; an optional authenticated Streamable HTTP transport lets compatible remote MCP clients connect to the running local viewer through a private HTTPS tunnel. Model edits and exports require confirmation in the viewer.
+- **Connect an AI agent.** Local stdio MCP works with desktop agents; an optional authenticated Streamable HTTP transport lets compatible remote MCP clients connect to the running local viewer through a private authenticated HTTPS tunnel. Model edits and exports require confirmation in the viewer.
 - **A focused experience.** No account, no project setup, and no Blender workflow required for basic viewing.
 - **Open source.** Inspect the code, report problems, and help shape the next release.
 
