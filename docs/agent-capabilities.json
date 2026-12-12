@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.2",
+  "product": "GLB Viewer",
+  "status": "private-local-mcp",
+  "transport": {
+    "available": ["local-stdio-mcp", "optional-local-streamable-http-mcp"],
+    "networkListener": false,
+    "optionalHttpTransport": {
+      "available": true,
+      "enabledByDefault": false,
+      "bindAddress": "127.0.0.1",
+      "requiresBearerToken": true,
+      "remoteAccess": false,
+      "publicHostedEndpoint": false
+    }
+  },
+  "permissions": {
+    "readOnlyByDefault": true,
+    "openLocalFilesRequiresUserAction": true,
+    "mutationsRequireViewerConfirmation": true,
+    "exportRequiresViewerConfirmation": true,
+    "modelBytesLeaveDevice": false,
+    "screenshotsReturnedOnlyOnExplicitRequest": true
+  },
+  "tools": [
+    "get_viewer_status",
+    "get_scene_summary",
+    "list_scene_objects",
+    "get_object_details",
+    "capture_screenshot",
+    "select_scene_object",
+    "set_camera_preset",
+    "set_shading_mode",
+    "set_object_transform",
+    "set_object_visibility",
+    "rename_scene_object",
+    "undo_last_change",
+    "redo_last_change",
+    "export_glb_copy"
+  ],
+  "limitations": [
+    "MCP integration targets the Windows desktop viewer",
+    "Node.js 18.17 or newer is required by the MCP host",
+    "HTTP transport is loopback-only and must be started explicitly",
+    "Mutations, history actions and exports require viewer confirmation"
+  ]
+}
