@@ -79,7 +79,7 @@ async function testStaleSessionDescriptor() {
     const input = [
       {jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25'}},
       {jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'get_viewer_status',arguments:{}}}
-    ].map(message => JSON.stringify(message)).join('\\n') + '\\n';
+    ].map(message => JSON.stringify(message)).join('\n') + '\n';
     const result = spawnSync(process.execPath, [server], {
       encoding:'utf8',
       input,
@@ -87,7 +87,7 @@ async function testStaleSessionDescriptor() {
       env:{...process.env,GLB_VIEWER_SESSION_DIR:sessionDir}
     });
     assert.equal(result.status, 0, result.stderr);
-    const messages = result.stdout.trim().split(/\\r?\\n/).map(line => JSON.parse(line));
+    const messages = result.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
     assert.equal(messages[0].id, 1);
     assert.equal(messages[1].id, 2);
     assert.equal(messages[1].result.isError, true);
