@@ -13,9 +13,11 @@ const TOOLS = [
   { name:'get_viewer_status', description:'Check whether GLB Viewer is running and whether a model is loaded. Read-only.', inputSchema:{type:'object',properties:{},additionalProperties:false}, annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false} },
   { name:'get_scene_summary', description:'Get aggregate counts for the currently loaded model: objects, meshes, vertices, triangles, groups, materials and textures. Read-only.', inputSchema:{type:'object',properties:{},additionalProperties:false}, annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false} },
   { name:'list_scene_objects', description:'List object names, transient scene IDs, node types, visibility and parent IDs for the currently loaded model. Read-only.', inputSchema:{type:'object',properties:{},additionalProperties:false}, annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false} },
-  { name:'select_scene_object', description:'Select an object in the GLB Viewer outliner and viewport. Requires approval in the viewer.', inputSchema:{type:'object',properties:{object_id:{type:'string',description:'Transient object ID from list_scene_objects.'}},required:['object_id'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
-  { name:'set_camera_preset', description:'Change the viewer camera to front, back, left, right, top or bottom. Requires approval in the viewer.', inputSchema:{type:'object',properties:{preset:{type:'string',enum:['front','back','left','right','top','bottom']}},required:['preset'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
-  { name:'set_shading_mode', description:'Change viewport shading to material, wireframe or normal. Requires approval in the viewer.', inputSchema:{type:'object',properties:{mode:{type:'string',enum:['material','wireframe','normal']}},required:['mode'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
+  { name:'get_object_details', description:'Inspect one object: transform, geometry counts and material properties. Does not return geometry or texture bytes.', inputSchema:{type:'object',properties:{object_id:{type:'string',description:'Transient object ID from list_scene_objects.'}},required:['object_id'],additionalProperties:false}, annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false} },
+  { name:'capture_screenshot', description:'Capture the current viewport and return a bounded JPEG preview. The image is returned only to the requesting MCP client.', inputSchema:{type:'object',properties:{},additionalProperties:false}, annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false} },
+  { name:'select_scene_object', description:'Select an object in the viewer. This changes selection only and does not edit the model; no approval prompt is required.', inputSchema:{type:'object',properties:{object_id:{type:'string',description:'Transient object ID from list_scene_objects.'}},required:['object_id'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
+  { name:'set_camera_preset', description:'Change the viewport camera to front, back, left, right, top or bottom. This is a view-only action and does not edit the model.', inputSchema:{type:'object',properties:{preset:{type:'string',enum:['front','back','left','right','top','bottom']}},required:['preset'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
+  { name:'set_shading_mode', description:'Change viewport shading to material, wireframe or normal. This is a view-only action and does not edit model materials.', inputSchema:{type:'object',properties:{mode:{type:'string',enum:['material','wireframe','normal']}},required:['mode'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
   { name:'set_object_transform', description:'Change an object transform in the current scene. Supply one or more position, rotation or scale vectors; rotation is in radians. Requires approval in the viewer and is undoable.', inputSchema:{type:'object',properties:{object_id:{type:'string'},position:{type:'object',properties:{x:{type:'number'},y:{type:'number'},z:{type:'number'}},required:['x','y','z'],additionalProperties:false},rotation:{type:'object',properties:{x:{type:'number'},y:{type:'number'},z:{type:'number'}},required:['x','y','z'],additionalProperties:false},scale:{type:'object',properties:{x:{type:'number'},y:{type:'number'},z:{type:'number'}},required:['x','y','z'],additionalProperties:false}},required:['object_id'],minProperties:2,additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
   { name:'set_object_visibility', description:'Show or hide an object in the current scene. The change is undoable. Requires approval in the viewer.', inputSchema:{type:'object',properties:{object_id:{type:'string'},visible:{type:'boolean'}},required:['object_id','visible'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
   { name:'rename_scene_object', description:'Rename an object in the current scene. The change is undoable. Requires approval in the viewer.', inputSchema:{type:'object',properties:{object_id:{type:'string'},name:{type:'string',minLength:1,maxLength:160}},required:['object_id','name'],additionalProperties:false}, annotations:{readOnlyHint:false,destructiveHint:false,openWorldHint:false} },
@@ -28,6 +30,18 @@ function write(message) { process.stdout.write(JSON.stringify(message) + '\n'); 
 function rpcError(id, code, message) { write({jsonrpc:'2.0',id,error:{code,message}}); }
 function textResult(value, isError=false) {
   return {content:[{type:'text',text:typeof value==='string'?value:JSON.stringify(value,null,2)}],isError};
+}
+function screenshotResult(value) {
+  if (!value || value.mimeType !== 'image/jpeg' || typeof value.data !== 'string' ||
+      value.data.length > 2_800_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.data)) {
+    throw new Error('GLB Viewer returned an invalid or oversized screenshot.');
+  }
+  const dimensions = Number.isInteger(value.width) && Number.isInteger(value.height)
+    ? ` (${value.width}×${value.height})` : '';
+  return {content:[
+    {type:'image',data:value.data,mimeType:value.mimeType},
+    {type:'text',text:'Viewport screenshot captured locally'+dimensions+'.'}
+  ],isError:false};
 }
 async function discoverSession() {
   let entries;
@@ -100,7 +114,7 @@ async function handle(message) {
     if(!TOOLS.some(item=>item.name===name)) { write({jsonrpc:'2.0',id,result:textResult('Unknown tool: '+name,true)}); return; }
     try {
       const result=await callViewerTool(name,params.arguments||{});
-      write({jsonrpc:'2.0',id,result:textResult(result)});
+      write({jsonrpc:'2.0',id,result:name==='capture_screenshot'?screenshotResult(result):textResult(result)});
     } catch(error) {
       write({jsonrpc:'2.0',id,result:textResult(error.message||String(error),true)});
     }
