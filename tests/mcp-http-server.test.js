@@ -93,3 +93,79 @@ test('Streamable HTTP transport refuses to start without a strong bearer token',
   const [code] = await once(child, 'exit');
   assert.notEqual(code, 0);
 });
+
+test('concurrent HTTP clients may reuse JSON-RPC IDs without response collisions', async () => {
+  const port = await freePort();
+  const token = randomBytes(32).toString('hex');
+  const child = spawn(process.execPath, [script], {
+    env: { ...process.env, GLB_VIEWER_MCP_HOST: '127.0.0.1', GLB_VIEWER_MCP_PORT: String(port), GLB_VIEWER_MCP_TOKEN: token },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let output = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', chunk => { output += chunk; });
+  const endpoint = 'http://127.0.0.1:' + port + '/mcp';
+  const headers = {
+    Authorization: 'Bearer ' + token,
+    'Content-Type': 'application/json',
+    Accept: 'application/json, text/event-stream'
+  };
+  try {
+    const deadline = Date.now() + 5000;
+    while (!output.includes('listening') && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    const request = () => fetch(endpoint, {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 'same-client-local-id',
+        method: 'tools/call',
+        params: { name: 'get_viewer_status', arguments: {} }
+      })
+    });
+    const responses = await Promise.all([request(), request()]);
+    assert.deepEqual(responses.map(response => response.status), [200, 200]);
+    const payloads = await Promise.all(responses.map(response => response.json()));
+    assert.deepEqual(payloads.map(payload => payload.id), [
+      'same-client-local-id',
+      'same-client-local-id'
+    ]);
+    assert.ok(payloads.every(payload => payload.result?.isError === true));
+  } finally {
+    child.kill();
+    await once(child, 'exit');
+  }
+});
+
+test('HTTP MCP rejects an unapproved Host header', async () => {
+  const port = await freePort();
+  const token = randomBytes(32).toString('hex');
+  const child = spawn(process.execPath, [script], {
+    env: { ...process.env, GLB_VIEWER_MCP_HOST: '127.0.0.1', GLB_VIEWER_MCP_PORT: String(port), GLB_VIEWER_MCP_TOKEN: token },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let output = '';
+  child.stdout.setEncoding('utf8');
+  child.stdout.on('data', chunk => { output += chunk; });
+  try {
+    const deadline = Date.now() + 5000;
+    while (!output.includes('listening') && Date.now() < deadline) {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    const response = await fetch('http://127.0.0.1:' + port + '/mcp', {
+      method: 'POST',
+      headers: {
+        Host: 'attacker.example',
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream'
+      },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    });
+    assert.equal(response.status, 403);
+  } finally {
+    child.kill();
+    await once(child, 'exit');
+  }
+});
