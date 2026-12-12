@@ -23,7 +23,7 @@ Install NativeRelay using its [official project instructions](https://github.com
 If it is not on `PATH`, set `NATIVERELAY_EXE` to the full executable path in the environment inherited by GLB Viewer. For example, in PowerShell before launching:
 
 ```powershell
-$env:NATIVERELAY_EXE = 'C:\\Tools\\NativeRelay\\nativerelay.exe'
+$env:NATIVERELAY_EXE = 'C:\Tools\NativeRelay\nativerelay.exe'
 ```
 
 NativeRelay is not required for ordinary viewing.
