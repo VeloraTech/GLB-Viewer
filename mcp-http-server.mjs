@@ -4,7 +4,7 @@
 // exposes it over authenticated HTTP without changing the viewer bridge.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { timingSafeEqual } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -51,12 +51,12 @@ if (process.argv.includes('--self-test')) {
       if (!line.trim()) continue;
       let message;
       try { message = JSON.parse(line); } catch { continue; }
-      if (message.id === undefined || message.id === null) continue;
+      if (!Object.prototype.hasOwnProperty.call(message, 'id')) continue;
       const waiter = pending.get(String(message.id));
       if (!waiter) continue;
       pending.delete(String(message.id));
       clearTimeout(waiter.timer);
-      waiter.resolve(message);
+      waiter.resolve({ ...message, id: waiter.originalId });
     }
   });
   child.on('exit', code => {
@@ -68,22 +68,30 @@ if (process.argv.includes('--self-test')) {
   });
 
   function sendRpc(message) {
-    if (message.id === undefined || message.id === null) {
-      child.stdin.write(JSON.stringify(message) + '\n');
+    const hasId = Object.prototype.hasOwnProperty.call(message, 'id');
+    if (!hasId) {
+      child.stdin.write(JSON.stringify(message) + '\\n');
       return Promise.resolve(null);
     }
-    const key = String(message.id);
-    if (pending.has(key)) return Promise.reject(new Error('Duplicate in-flight JSON-RPC id.'));
+    // Each HTTP caller gets an isolated JSON-RPC ID namespace even though all
+    // requests share one local stdio MCP process.
+    const internalId = 'glb-http-' + randomUUID();
+    const forwarded = { ...message, id: internalId };
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        pending.delete(key);
+        pending.delete(internalId);
         reject(new Error('Timed out waiting for the local GLB Viewer MCP process.'));
       }, 125000);
-      pending.set(key, { resolve, reject, timer });
-      child.stdin.write(JSON.stringify(message) + '\n', error => {
+      pending.set(internalId, {
+        originalId: message.id,
+        resolve,
+        reject,
+        timer
+      });
+      child.stdin.write(JSON.stringify(forwarded) + '\\n', error => {
         if (!error) return;
         clearTimeout(timer);
-        pending.delete(key);
+        pending.delete(internalId);
         reject(error);
       });
     });
@@ -161,7 +169,7 @@ if (process.argv.includes('--self-test')) {
         body += chunk;
         if (Buffer.byteLength(body) > MAX_BODY) {
           sendJson(res, 413, { error: 'Request body exceeds 1 MiB.' }, origin);
-          req.destroy();
+          res.once('finish', () => req.destroy());
           return;
         }
       }
