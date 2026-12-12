@@ -1243,7 +1243,7 @@ function loadModelFromUrl(url, fileName, fileSize, blob) {
     (gltf) => {
       // A slower earlier request must never replace a newer user selection.
       if (requestId !== loadRequestId) {
-        performanceMonitor.recordLoad({ fileName, durationMs: performance.now() - loadStartedAt, status: 'stale' });
+        performanceMonitor.recordLoad({ fileName, fileSizeBytes: fileSize, durationMs: performance.now() - loadStartedAt, status: 'stale' });
         disposeObjectResources(gltf.scene);
         releaseObjectUrl(url);
         return;
@@ -1281,7 +1281,7 @@ function loadModelFromUrl(url, fileName, fileSize, blob) {
       state.vertices = stats.vertices;
       state.meshes = stats.meshes;
       performanceMonitor.setSceneStats(stats);
-      performanceMonitor.recordLoad({ fileName, durationMs: performance.now() - loadStartedAt, status: 'success' });
+      performanceMonitor.recordLoad({ fileName, fileSizeBytes: fileSize, durationMs: performance.now() - loadStartedAt, status: 'success' });
       updateInfoChip();
       updateInspection();
 
@@ -1303,7 +1303,7 @@ function loadModelFromUrl(url, fileName, fileSize, blob) {
     (err) => {
       releaseObjectUrl(url);
       if (requestId !== loadRequestId) return;
-      performanceMonitor.recordLoad({ fileName, durationMs: performance.now() - loadStartedAt, status: 'failed' });
+      performanceMonitor.recordLoad({ fileName, fileSizeBytes: fileSize, durationMs: performance.now() - loadStartedAt, status: 'failed' });
       console.error(err);
       showError('It may be corrupt or not a valid GLB.');
       showLoading(false);
@@ -1858,6 +1858,12 @@ document.getElementById('diagnostics-btn').addEventListener('click', () => {
   const gl = renderer.getContext();
   const diagnostics = {
     ...performanceMonitor.snapshot(),
+    adaptiveQuality: state.adaptiveQuality,
+    hardwareAvailability: {
+      nativeRelay: state.hardwareSignals?.nativeRelay?.status || 'unavailable',
+      browserWebGL: browserCapabilities?.status || 'unavailable'
+    },
+    memoryMeasurementNotes: 'renderer.info.memory reports live GPU resource counts (geometries/textures), not total process RAM or exact VRAM bytes.',
     runtime: {
       userAgent: navigator.userAgent,
       devicePixelRatio: window.devicePixelRatio || 1,
