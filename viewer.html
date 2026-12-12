@@ -307,6 +307,7 @@ import { disposeObjectResources } from './src/core/ResourceDisposer.js';
 import { PerformanceMonitor } from './src/core/PerformanceMonitor.js';
 import { NativeRelayHardwareProvider, BrowserCapabilityProvider } from './src/core/HardwareProviders.js';
 import { evaluateAdaptiveQuality } from './src/core/AdaptiveQualityPolicy.js';
+import { AdaptiveRendererController } from './src/core/AdaptiveRendererController.js';
 import { inspectModel } from './src/core/ModelInspector.js';
 import { SceneStore } from './src/core/SceneStore.js';
 import { CommandHistory } from './src/core/CommandHistory.js';
@@ -339,6 +340,7 @@ const state = {
   lastModelUrl: null,
   hardwareSignals: null,
   adaptiveQuality: null,
+  appliedAdaptiveQuality: null,
 };
 
 // ---------- IndexedDB persistence ----------
@@ -446,25 +448,31 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const nativeRelayProvider = new NativeRelayHardwareProvider();
 const browserCapabilityProvider = new BrowserCapabilityProvider();
 const browserCapabilities = browserCapabilityProvider.getCapabilities({ renderer });
+const adaptiveRenderer = new AdaptiveRendererController(renderer);
 state.hardwareSignals = { nativeRelay: { available: false, status: 'pending' }, browser: browserCapabilities };
+
+function refreshAdaptiveQuality({ immediate = false } = {}) {
+  state.adaptiveQuality = evaluateAdaptiveQuality({
+    nativeRelay: state.hardwareSignals?.nativeRelay,
+    browser: browserCapabilities,
+    performance: performanceMonitor.snapshot()
+  });
+  state.appliedAdaptiveQuality = adaptiveRenderer.update(state.adaptiveQuality, { immediate });
+}
+
+refreshAdaptiveQuality({ immediate: true });
+
 async function initializeHardwareSignals() {
   try {
-    const nativeRelay = await nativeRelayProvider.getProfile();
-    state.hardwareSignals.nativeRelay = nativeRelay;
-    state.adaptiveQuality = evaluateAdaptiveQuality({
-      nativeRelay,
-      browser: browserCapabilities,
-      performance: performanceMonitor.snapshot()
-    });
+    state.hardwareSignals.nativeRelay = await nativeRelayProvider.getProfile();
+    // The static hardware profile can safely inform the initial renderer
+    // resolution. Dynamic interval-based resource snapshots are not polled.
+    refreshAdaptiveQuality({ immediate: true });
   } catch (error) {
     // NativeRelay is an optional enhancement; its failure must never prevent
     // the viewer, bundled sample, or workspace tools from starting.
     state.hardwareSignals.nativeRelay = { available: false, status: 'provider_unavailable' };
-    state.adaptiveQuality = evaluateAdaptiveQuality({
-      nativeRelay: state.hardwareSignals.nativeRelay,
-      browser: browserCapabilities,
-      performance: performanceMonitor.snapshot()
-    });
+    refreshAdaptiveQuality({ immediate: true });
     console.warn('[GLB Viewer] Optional native hardware profile unavailable:', error);
   }
 }
@@ -1867,6 +1875,8 @@ document.getElementById('diagnostics-btn').addEventListener('click', () => {
       firstContentfulPaintMs: firstContentfulPaint?.startTime ?? null
     },
     adaptiveQuality: state.adaptiveQuality,
+    appliedAdaptiveQuality: state.appliedAdaptiveQuality,
+    rendererPixelRatio: renderer.getPixelRatio(),
     hardwareAvailability: {
       nativeRelay: state.hardwareSignals?.nativeRelay?.status || 'unavailable',
       browserWebGL: browserCapabilities?.status || 'unavailable'
@@ -1938,11 +1948,17 @@ document.getElementById('try-sample').addEventListener('click', () => {
 });
 
 // ---------- Render loop ----------
+let adaptiveQualityFrameCounter = 0;
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = clock.getDelta();
   performanceMonitor.recordFrame(dt);
+  adaptiveQualityFrameCounter++;
+  if (adaptiveQualityFrameCounter >= 30) {
+    adaptiveQualityFrameCounter = 0;
+    refreshAdaptiveQuality();
+  }
   if (mixer) mixer.update(dt);
   controls.update();
   orbitPreview.update(dt);
