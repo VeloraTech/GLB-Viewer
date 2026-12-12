@@ -1,4 +1,5 @@
 use std::env;
+use std::collections::{HashMap, VecDeque};
 use std::fs::{self, OpenOptions};
 use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -10,6 +11,15 @@ use std::time::{Duration, Instant, SystemTime};
 
 const SESSION_IDLE_TIMEOUT: Duration = Duration::from_secs(180);
 const TEST_IDLE_TIMEOUT: Duration = Duration::from_secs(15);
+const MAX_AGENT_COMMAND_BODY: usize = 64 * 1024;
+const MAX_AGENT_RESULT_BODY: usize = 3 * 1024 * 1024;
+
+struct AgentCommand { request_id: String, payload: String }
+struct AgentBridge {
+    token: String,
+    commands: VecDeque<AgentCommand>,
+    results: HashMap<String, String>,
+}
 
 fn main() {
     if let Err(error) = run() {
@@ -59,6 +69,13 @@ fn run() -> io::Result<()> {
     let port = listener.local_addr()?.port();
     let base_url = format!("http://127.0.0.1:{port}");
     let last_activity = Arc::new(Mutex::new(Instant::now()));
+    let agent_token = generate_agent_token()?;
+    let session_file = write_agent_session(&root, port, &agent_token)?;
+    let agent_bridge = Arc::new(Mutex::new(AgentBridge {
+        token: agent_token.clone(),
+        commands: VecDeque::new(),
+        results: HashMap::new(),
+    }));
 
     println!("Server listening on {base_url}");
     log_launcher(&root, &format!("Local HTTP server listening on {base_url}."));
@@ -98,8 +115,9 @@ fn run() -> io::Result<()> {
                 let update_root = update_root.clone();
                 let model = model.clone();
                 let activity = Arc::clone(&last_activity);
+                let bridge = Arc::clone(&agent_bridge);
                 thread::spawn(move || {
-                    let _ = handle_request(stream, &root, update_root.as_deref(), model.as_deref(), &activity, port);
+                    let _ = handle_request(stream, &root, update_root.as_deref(), model.as_deref(), &activity, port, &bridge);
                 });
             }
             Err(error) if error.kind() == io::ErrorKind::WouldBlock => {
@@ -109,12 +127,48 @@ fn run() -> io::Result<()> {
         }
     }
 
+    let _ = fs::remove_file(&session_file);
     Ok(())
+}
+
+fn generate_agent_token() -> io::Result<String> {
+    let mut bytes = [0u8; 32];
+    #[cfg(windows)]
+    {
+        #[link(name = "bcrypt")]
+        extern "system" {
+            fn BCryptGenRandom(algorithm: *mut std::ffi::c_void, buffer: *mut u8, length: u32, flags: u32) -> i32;
+        }
+        let status = unsafe { BCryptGenRandom(std::ptr::null_mut(), bytes.as_mut_ptr(), bytes.len() as u32, 0x00000002) };
+        if status < 0 { return Err(io::Error::new(io::ErrorKind::Other, "Could not generate a secure local agent token.")); }
+    }
+    #[cfg(not(windows))]
+    {
+        use std::io::Read;
+        fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    }
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+fn write_agent_session(root: &Path, port: u16, token: &str) -> io::Result<PathBuf> {
+    let base = env::var_os("LOCALAPPDATA").map(PathBuf::from)
+        .unwrap_or_else(|| root.to_path_buf())
+        .join("GLBViewer").join("mcp-sessions");
+    fs::create_dir_all(&base)?;
+    let path = base.join(format!("{port}.json"));
+    let descriptor = format!(
+        "{{\"port\":{port},\"token\":\"{token}\",\"pid\":{}}}",
+        std::process::id()
+    );
+    fs::write(&path, descriptor)?;
+    log_launcher(root, &format!("Created local MCP session descriptor: {}", path.display()));
+    Ok(path)
 }
 
 fn validate_installation(root: &Path) -> io::Result<()> {
     let required = [
         "viewer.html",
+        "mcp-server.mjs",
         "sample/ring.glb",
         "three/build/three.module.js",
         "three/examples/jsm/loaders/GLTFLoader.js",
@@ -275,28 +329,25 @@ fn handle_request(
     model: Option<&Path>,
     last_activity: &Mutex<Instant>,
     server_port: u16,
+    agent_bridge: &Arc<Mutex<AgentBridge>>,
 ) -> io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
-    if let Ok(mut last) = last_activity.lock() {
-        *last = Instant::now();
-    }
+    if let Ok(mut last) = last_activity.lock() { *last = Instant::now(); }
 
-    let mut buf = [0u8; 8192];
-    let n = stream.read(&mut buf)?;
-    if n == 0 {
-        return Ok(());
-    }
-
-    let request = String::from_utf8_lossy(&buf[..n]);
+    let request = read_http_request(&mut stream)?;
+    if request.is_empty() { return Ok(()); }
     let request_line = request.lines().next().unwrap_or("");
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or("");
     let request_target = parts.next().unwrap_or("/");
+    let (path, query) = request_target.split_once('?').unwrap_or((request_target, ""));
+    if path.starts_with("/__agent/") {
+        return handle_agent_request(&mut stream, method, path, query, &request, server_port, agent_bridge);
+    }
     if method != "GET" && method != "HEAD" {
         return write_response(&mut stream, "405 Method Not Allowed", "text/plain", b"Method not allowed", method == "HEAD");
     }
 
-    let path = request_target.split('?').next().unwrap_or("/");
     let (status, content_type, body) = if path == "/__hardware/profile" {
         let expected_origin = format!("http://127.0.0.1:{server_port}");
         let expected_host = format!("127.0.0.1:{server_port}");
@@ -345,8 +396,12 @@ fn handle_request(
                 .and_then(|overlay| fs::read(overlay).ok())
                 .or_else(|| fs::read(&target).ok());
             match bytes {
-                Some(bytes) => {
+                Some(mut bytes) => {
                     let mime_path = overlay_target.as_ref().filter(|overlay| overlay.is_file()).unwrap_or(&target);
+                    if path == "/viewer.html" {
+                        let html = String::from_utf8_lossy(&bytes).replace("__GLB_VIEWER_AGENT_TOKEN__", &agent_bridge.lock().map(|bridge| bridge.token.clone()).unwrap_or_default());
+                        bytes = html.into_bytes();
+                    }
                     ("200 OK", mime_type(mime_path), bytes)
                 }
                 None => {
@@ -358,6 +413,120 @@ fn handle_request(
     };
 
     write_response(&mut stream, status, content_type, &body, method == "HEAD")
+}
+
+fn read_http_request(stream: &mut TcpStream) -> io::Result<String> {
+    let mut bytes = Vec::new();
+    let mut chunk = [0u8; 8192];
+    let mut expected_total = None;
+    loop {
+        let count = stream.read(&mut chunk)?;
+        if count == 0 { break; }
+        bytes.extend_from_slice(&chunk[..count]);
+        if bytes.len() > MAX_AGENT_RESULT_BODY + 16 * 1024 {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "HTTP request exceeds the allowed size."));
+        }
+        if expected_total.is_none() {
+            if let Some(end) = bytes.windows(4).position(|window| window == b"\r\n\r\n") {
+                let headers = String::from_utf8_lossy(&bytes[..end]);
+                let length = headers.lines().find_map(|line| {
+                    let (name, value) = line.split_once(':')?;
+                    if name.eq_ignore_ascii_case("content-length") { value.trim().parse::<usize>().ok() } else { None }
+                }).unwrap_or(0);
+                if length > MAX_AGENT_RESULT_BODY {
+                    return Err(io::Error::new(io::ErrorKind::InvalidData, "HTTP request body exceeds the allowed size."));
+                }
+                expected_total = Some(end + 4 + length);
+            }
+        }
+        if expected_total.map(|total| bytes.len() >= total).unwrap_or(false) { break; }
+    }
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+fn header_value<'a>(request: &'a str, wanted: &str) -> Option<&'a str> {
+    request.lines().skip(1).find_map(|line| {
+        let (name, value) = line.split_once(':')?;
+        if name.eq_ignore_ascii_case(wanted) { Some(value.trim()) } else { None }
+    })
+}
+
+fn query_value<'a>(query: &'a str, wanted: &str) -> Option<&'a str> {
+    query.split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=')?;
+        if key == wanted { Some(value) } else { None }
+    })
+}
+
+fn json_escape(value: &str) -> String {
+    value.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\r', "\\r")
+}
+
+fn agent_authorized(request: &str, server_port: u16, token: &str) -> bool {
+    let expected_host = format!("127.0.0.1:{server_port}");
+    let expected_origin = format!("http://127.0.0.1:{server_port}");
+    header_value(request, "host") == Some(expected_host.as_str())
+        && header_value(request, "x-glb-agent-token") == Some(token)
+        && header_value(request, "origin").map(|origin| origin == expected_origin).unwrap_or(true)
+}
+
+fn handle_agent_request(
+    stream: &mut TcpStream,
+    method: &str,
+    path: &str,
+    query: &str,
+    request: &str,
+    server_port: u16,
+    bridge: &Arc<Mutex<AgentBridge>>,
+) -> io::Result<()> {
+    let token = bridge.lock().map(|state| state.token.clone()).unwrap_or_default();
+    if !agent_authorized(request, server_port, &token) {
+        return write_response(stream, "403 Forbidden", "application/json", b"{\"error\":\"agent_not_authorized\"}", method == "HEAD");
+    }
+    match (method, path) {
+        ("POST", "/__agent/command") => {
+            let request_id = header_value(request, "x-glb-agent-request-id").unwrap_or("");
+            let body = request.split_once("\r\n\r\n").map(|(_, body)| body).unwrap_or("");
+            if request_id.is_empty() || request_id.len() > 80 || body.is_empty() || body.len() > MAX_AGENT_COMMAND_BODY {
+                return write_response(stream, "400 Bad Request", "application/json", b"{\"error\":\"invalid_agent_request\"}", false);
+            }
+            let mut state = bridge.lock().map_err(|_| io::Error::new(io::ErrorKind::Other, "Agent bridge lock failed."))?;
+            if state.commands.len() >= 32 {
+                return write_response(stream, "429 Too Many Requests", "application/json", b"{\"error\":\"agent_queue_full\"}", false);
+            }
+            state.commands.push_back(AgentCommand { request_id: request_id.to_string(), payload: body.to_string() });
+            write_response(stream, "202 Accepted", "application/json", b"{\"accepted\":true}", false)
+        }
+        ("GET", "/__agent/next") => {
+            let mut state = bridge.lock().map_err(|_| io::Error::new(io::ErrorKind::Other, "Agent bridge lock failed."))?;
+            if let Some(command) = state.commands.pop_front() {
+                let payload = format!("{{\"requestId\":\"{}\",\"payload\":{}}}", json_escape(&command.request_id), command.payload);
+                write_response(stream, "200 OK", "application/json; charset=utf-8", payload.as_bytes(), false)
+            } else {
+                write_response(stream, "204 No Content", "application/json", b"", false)
+            }
+        }
+        ("POST", "/__agent/result") => {
+            let request_id = query_value(query, "id").unwrap_or("");
+            let body = request.split_once("\r\n\r\n").map(|(_, body)| body).unwrap_or("");
+            if request_id.is_empty() || body.is_empty() || body.len() > MAX_AGENT_RESULT_BODY {
+                return write_response(stream, "400 Bad Request", "application/json", b"{\"error\":\"invalid_agent_result\"}", false);
+            }
+            let mut state = bridge.lock().map_err(|_| io::Error::new(io::ErrorKind::Other, "Agent bridge lock failed."))?;
+            state.results.insert(request_id.to_string(), body.to_string());
+            write_response(stream, "202 Accepted", "application/json", b"{\"accepted\":true}", false)
+        }
+        ("GET", "/__agent/result") => {
+            let request_id = query_value(query, "id").unwrap_or("");
+            let mut state = bridge.lock().map_err(|_| io::Error::new(io::ErrorKind::Other, "Agent bridge lock failed."))?;
+            if let Some(result) = state.results.remove(request_id) {
+                write_response(stream, "200 OK", "application/json; charset=utf-8", result.as_bytes(), false)
+            } else {
+                write_response(stream, "204 No Content", "application/json", b"", false)
+            }
+        }
+        _ => write_response(stream, "404 Not Found", "application/json", b"{\"error\":\"agent_route_not_found\"}", method == "HEAD"),
+    }
 }
 
 fn collect_native_hardware_profile() -> Result<Vec<u8>, String> {
