@@ -1,7 +1,8 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+// Heavy 3D dependencies are loaded only when the demo approaches the viewport.
+let THREE = null;
+let GLTFLoader = null;
+let OrbitControls = null;
+let demoLoader = null;
 
 (function () {
   // GitHub Releases remains the source of truth for the current Windows installer.
@@ -171,7 +172,8 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     let demoVisibilityObserver = null;
     let demoIsVisible = false;
     let demoInitialized = false;
-    const demoLoader = new GLTFLoader();
+    let demoInitPromise = null;
+    let demoLoadRequestId = 0;
 
     function setDemoStatus(message, hidden = false, busy = true) {
       if (!demoStatus) return;
@@ -201,10 +203,21 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       geometries.forEach((item) => item.dispose());
     }
 
-    function initDemo() {
-      if (!demoViewport || demoInitialized) return;
-      demoInitialized = true;
-      try {
+    async function initDemo() {
+      if (!demoViewport) return false;
+      if (demoInitialized) return true;
+      if (demoInitPromise) return demoInitPromise;
+      demoInitPromise = (async () => {
+        try {
+          const [threeModule, loaderModule, controlsModule] = await Promise.all([
+            import('three'),
+            import('three/addons/loaders/GLTFLoader.js'),
+            import('three/addons/controls/OrbitControls.js')
+          ]);
+          THREE = threeModule;
+          GLTFLoader = loaderModule.GLTFLoader;
+          OrbitControls = controlsModule.OrbitControls;
+          demoLoader = new GLTFLoader();
         demoScene = new THREE.Scene();
         demoScene.background = new THREE.Color(0x111318);
         demoCamera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
@@ -268,11 +281,18 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
           if (document.hidden && demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
           else startRender();
         });
-        loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
-      } catch (error) {
-        console.error('Could not initialize the 3D preview:', error);
-        setDemoStatus('Interactive preview unavailable. You can still choose a GLB or glTF file.', false, false);
-      }
+          demoInitialized = true;
+          void loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
+          return true;
+        } catch (error) {
+          demoInitialized = false;
+          console.error('Could not initialize the 3D preview:', error);
+          setDemoStatus('Interactive preview unavailable. You can still choose a GLB or glTF file.', false, false);
+          return false;
+        }
+      })();
+      try { return await demoInitPromise; }
+      finally { demoInitPromise = null; }
     }
 
     function fitDemoModel(model) {
@@ -302,12 +322,14 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       demoControls.update();
     }
 
-    function loadDemoSource(source, loadingText = 'Loading your model…') {
-      if (!demoScene) initDemo();
+    async function loadDemoSource(source, loadingText = 'Loading your model…') {
+      if (!demoScene && !(await initDemo())) return;
       if (!demoScene) return;
+      const requestId = ++demoLoadRequestId;
       setDemoStatus(loadingText);
       demoLoader.load(source, (gltf) => {
         const nextModel = gltf.scene;
+        if (requestId !== demoLoadRequestId) { disposeDemoTree(nextModel); return; }
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
@@ -336,14 +358,16 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       });
     }
 
-    function loadDemoModel(file) {
-      if (!demoScene) initDemo();
+    async function loadDemoModel(file) {
+      if (!demoScene && !(await initDemo())) return;
       if (!demoScene) return;
+      const requestId = ++demoLoadRequestId;
       const url = URL.createObjectURL(file);
       setDemoStatus('Loading ' + file.name + '…');
       demoLoader.load(url, (gltf) => {
         URL.revokeObjectURL(url);
         const nextModel = gltf.scene;
+        if (requestId !== demoLoadRequestId) { disposeDemoTree(nextModel); return; }
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
@@ -687,8 +711,9 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     document.getElementById('demo-view-right')?.addEventListener('click',()=>demoCameraPreset('right'));
     document.getElementById('demo-view-top')?.addEventListener('click',()=>demoCameraPreset('top'));
     document.getElementById('demo-shading-mode')?.addEventListener('change',event=>setDemoShading(event.target.value));
-    document.getElementById('demo-export-glb')?.addEventListener('click',()=>{
+    document.getElementById('demo-export-glb')?.addEventListener('click',async()=>{
       if (!demoModel) return;
+      const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
       const exporter = new GLTFExporter();
       const shading = document.getElementById('demo-shading-mode').value;
       setDemoShading('material');
@@ -745,12 +770,12 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         const observer = new IntersectionObserver((entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
             observer.disconnect();
-            initDemo();
+            void initDemo();
           }
         }, { rootMargin: '250px 0px' });
         observer.observe(demoViewport);
       } else {
-        initDemo();
+        void initDemo();
       }
       window.addEventListener('pagehide', () => {
         if (demoFrame) cancelAnimationFrame(demoFrame);
