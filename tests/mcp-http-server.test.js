@@ -23,7 +23,7 @@ test('Streamable HTTP MCP requires a token and serves MCP initialize/tools/list'
   const port = await freePort();
   const token = randomBytes(32).toString('hex');
   const child = spawn(process.execPath, [script], {
-    env: { ...process.env, GLB_VIEWER_MCP_HOST: '127.0.0.1', GLB_VIEWER_MCP_PORT: String(port), GLB_VIEWER_MCP_TOKEN: token },
+    env: { ...process.env, GLB_VIEWER_MCP_HOST: '127.0.0.1', GLB_VIEWER_MCP_PORT: String(port), GLB_VIEWER_MCP_TOKEN: token, GLB_VIEWER_MCP_ALLOWED_ORIGINS: 'https://agent.example.com' },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let output = '';
@@ -72,6 +72,13 @@ test('Streamable HTTP MCP requires a token and serves MCP initialize/tools/list'
       body: JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'tools/list' })
     });
     assert.equal(wrongOrigin.status, 403);
+
+    const preflight = await fetch(endpoint, {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://agent.example.com', 'Access-Control-Request-Method': 'POST' }
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://agent.example.com');
   } finally {
     child.kill();
     await once(child, 'exit');
