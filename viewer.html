@@ -294,6 +294,7 @@
 </script>
 
 <script src="./src/editor/ViewerShell.js"></script>
+<script>window.__GLB_VIEWER_AGENT_TOKEN__ = "__GLB_VIEWER_AGENT_TOKEN__";</script>
 
 <script type="module">
 import * as THREE from 'three';
@@ -1525,6 +1526,318 @@ if (new URLSearchParams(window.location.search).has('test')) {
     applyHistoryAction,
   });
 }
+
+// Local MCP bridge. The launcher injects a per-session secret into this page;
+// the stdio MCP process never receives model bytes or filesystem paths.
+window.glbViewerAgent = Object.freeze({
+  getStatus() {
+    let objectCount=0;
+    if(currentModel)currentModel.traverse(object=>{if(!object.userData?.editorHelper)objectCount++;});
+    return { running:true, modelLoaded:Boolean(currentModel), objectCount };
+  },
+  getSceneSummary() {
+    if(!currentModel)return null;
+    const basic=countStats(currentModel), detail=inspectModel(currentModel,THREE);
+    let objects=0;
+    currentModel.traverse(object=>{if(!object.userData?.editorHelper)objects++;});
+    return {
+      objects,
+      meshes:basic.meshes,vertices:basic.vertices,triangles:basic.triangles,
+      groups:detail.groups,materials:detail.materials,textures:detail.textures,
+      dimensions:detail.size.toArray().map(value=>Number(value.toFixed(4)))
+    };
+  },
+  listSceneObjects() {
+    if(!currentModel)return [];
+    const items=[];
+    currentModel.traverse(object=>{
+      if(object.userData?.editorHelper)return;
+      items.push({
+        id:object.uuid,name:object.name||object.type||'Object',type:object.type,
+        visible:Boolean(object.visible),isMesh:Boolean(object.isMesh),
+        parentId:object.parent&&object.parent!==scene?object.parent.uuid:null
+      });
+    });
+    return items;
+  },
+  getObjectDetails(identifier) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    const geometry=object.geometry;
+    const materials=(Array.isArray(object.material)?object.material:[object.material]).filter(Boolean);
+    return {
+      id:object.uuid,name:object.name||object.type||'Object',type:object.type,
+      visible:Boolean(object.visible),isMesh:Boolean(object.isMesh),
+      parentId:object.parent&&object.parent!==scene?object.parent.uuid:null,
+      position:object.position.toArray(),
+      rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z,order:object.rotation.order},
+      scale:object.scale.toArray(),
+      geometry:geometry?{
+        type:geometry.type||'BufferGeometry',
+        vertices:geometry.attributes?.position?.count||0,
+        indices:geometry.index?.count||0,
+        groups:geometry.groups?.length||0
+      }:null,
+      materials:materials.map(material=>({
+        name:material.name||'',type:material.type||'Material',
+        color:material.color?.isColor?'#'+material.color.getHexString():null,
+        opacity:Number.isFinite(material.opacity)?material.opacity:null,
+        transparent:Boolean(material.transparent),
+        metalness:Number.isFinite(material.metalness)?material.metalness:null,
+        roughness:Number.isFinite(material.roughness)?material.roughness:null,
+        textureSlots:Object.keys(material).filter(key=>material[key]?.isTexture)
+      }))
+    };
+  },
+  captureScreenshot() {
+    if(!currentModel)throw new Error('No model is loaded.');
+    renderer.render(scene,activeCamera);
+    const source=renderer.domElement;
+    if(!source?.width||!source?.height)throw new Error('The viewport is not ready for a screenshot.');
+    const baseScale=Math.min(1,1280/source.width,720/source.height);
+    const canvas=document.createElement('canvas');
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Could not create a screenshot canvas.');
+    for(const reduction of [1,0.85,0.7,0.55]) {
+      canvas.width=Math.max(1,Math.round(source.width*baseScale*reduction));
+      canvas.height=Math.max(1,Math.round(source.height*baseScale*reduction));
+      context.drawImage(source,0,0,canvas.width,canvas.height);
+      for(const quality of [0.82,0.72,0.62,0.5]) {
+        const dataUrl=canvas.toDataURL('image/jpeg',quality);
+        if(dataUrl.length<=2_800_000) {
+          return {
+            mimeType:'image/jpeg',data:dataUrl.slice(dataUrl.indexOf(',')+1),
+            width:canvas.width,height:canvas.height
+          };
+        }
+      }
+    }
+    throw new Error('The screenshot could not be compressed below the local MCP transfer limit.');
+  },
+  selectSceneObject(identifier) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    selectObject(object);
+    return {selectedId:object.uuid,name:object.name||object.type};
+  },
+  setCameraPreset(preset) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    if(!['front','back','left','right','top','bottom'].includes(preset))throw new Error('Unsupported camera preset.');
+    const changed=viewportWorkspace.preset(preset);
+    if(!changed)throw new Error('Camera preset could not be applied.');
+    return {preset};
+  },
+  setShadingMode(mode) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    if(!['material','wireframe','normal'].includes(mode))throw new Error('Unsupported shading mode.');
+    viewportWorkspace.setShading(mode);
+    document.getElementById('shading-mode').value=mode;
+    syncMaterialControls();saveEditorPreferences();
+    return {mode};
+  },
+  setObjectTransform(identifier,transform) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    if(!transform||typeof transform!=='object'||Array.isArray(transform))throw new Error('A transform object is required.');
+    const normalized={};
+    for(const key of ['position','rotation','scale']) {
+      if(transform[key]===undefined)continue;
+      const value=transform[key];
+      if(!value||typeof value!=='object'||!['x','y','z'].every(axis=>Number.isFinite(value[axis])&&Math.abs(value[axis])<=100000))throw new Error('Transform vectors must contain finite x, y and z values within the allowed range.');
+      normalized[key]=key==='rotation'
+        ? new THREE.Euler(value.x,value.y,value.z)
+        : new THREE.Vector3(value.x,value.y,value.z);
+    }
+    if(!Object.keys(normalized).length)throw new Error('Supply position, rotation or scale.');
+    commandHistory.execute(new SetTransformCommand(sceneStore,object.uuid,normalized));
+    markDirty();refreshObjectList();updateHistoryControls();updateSelectionPanel();
+    return {objectId:object.uuid,position:object.position.toArray(),rotation:[object.rotation.x,object.rotation.y,object.rotation.z],scale:object.scale.toArray()};
+  },
+  setObjectVisibility(identifier,visible) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    commandHistory.execute(new SetVisibilityCommand(sceneStore,object.uuid,Boolean(visible)));
+    markDirty();refreshObjectList();updateHistoryControls();
+    return {objectId:object.uuid,visible:object.visible};
+  },
+  renameSceneObject(identifier,name) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    const next=String(name||'').trim();
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    if(!next||next.length>160)throw new Error('Object name must contain 1 to 160 characters.');
+    commandHistory.execute(new RenameObjectCommand(sceneStore,object.uuid,next));
+    markDirty();refreshObjectList();updateHistoryControls();updateSelectionPanel();
+    return {objectId:object.uuid,name:object.name};
+  },
+  undoLastChange() { const changed=commandHistory.canUndo();if(changed)applyHistoryAction('undo');return {changed,canUndo:commandHistory.canUndo(),canRedo:commandHistory.canRedo()}; },
+  redoLastChange() { const changed=commandHistory.canRedo();if(changed)applyHistoryAction('redo');return {changed,canUndo:commandHistory.canUndo(),canRedo:commandHistory.canRedo()}; },
+  exportGlbCopy() {
+    if(!currentModel)throw new Error('No model is loaded.');
+    document.getElementById('export-glb-btn').click();
+    return {started:true,filenameHint:'edited GLB copy'};
+  }
+});
+
+(() => {
+  const token=window.__GLB_VIEWER_AGENT_TOKEN__;
+  if(typeof token!=='string'||token.length!==64)return;
+  const approvalFreeTools=new Set([
+    'get_viewer_status','get_scene_summary','list_scene_objects','get_object_details','capture_screenshot',
+    'select_scene_object','set_camera_preset','set_shading_mode'
+  ]);
+  const methodByTool={
+    get_viewer_status:'getStatus',get_scene_summary:'getSceneSummary',list_scene_objects:'listSceneObjects',
+    get_object_details:'getObjectDetails',capture_screenshot:'captureScreenshot',
+    select_scene_object:'selectSceneObject',set_camera_preset:'setCameraPreset',set_shading_mode:'setShadingMode',
+    set_object_transform:'setObjectTransform',set_object_visibility:'setObjectVisibility',
+    rename_scene_object:'renameSceneObject',undo_last_change:'undoLastChange',
+    redo_last_change:'redoLastChange',export_glb_copy:'exportGlbCopy'
+  };
+  const descriptions={
+    select_scene_object:'select a scene object',set_camera_preset:'change the camera view',
+    set_shading_mode:'change viewport shading',set_object_transform:'modify an object transform',
+    set_object_visibility:'change object visibility',rename_scene_object:'rename a scene object',
+    undo_last_change:'undo the last edit',redo_last_change:'redo the last edit',
+    export_glb_copy:'export an edited GLB copy'
+  };
+  let polling=false;
+  async function sendResult(requestId,result) {
+    try {
+      await fetch('/__agent/result?id='+encodeURIComponent(requestId),{
+        method:'POST',cache:'no-store',
+        headers:{'Content-Type':'application/json','X-GLB-Agent-Token':token},
+        body:JSON.stringify(result)
+      });
+    } catch {}
+  }
+  async function execute(command) {
+    const requestId=command?.requestId;
+    try {
+      const {tool,arguments:args={}}=command.payload||{};
+      const method=methodByTool[tool];
+      if(!method||typeof window.glbViewerAgent[method]!=='function')throw new Error('Unsupported MCP tool.');
+      if(!approvalFreeTools.has(tool)) {
+        const detail=JSON.stringify(args);
+        const preview=detail.length>360?detail.slice(0,357)+'...':detail;
+        const approved=window.confirm('GLB Viewer MCP approval\n\nAn AI agent requests permission to '+descriptions[tool]+'.\n\n'+preview+'\n\nAllow this action?');
+        if(!approved)throw new Error('User denied this action in GLB Viewer.');
+      }
+      let result;
+      switch(tool) {
+        case 'get_viewer_status': result=window.glbViewerAgent.getStatus(); break;
+        case 'get_scene_summary': result=window.glbViewerAgent.getSceneSummary(); break;
+        case 'list_scene_objects': result=window.glbViewerAgent.listSceneObjects(); break;
+        case 'get_object_details': result=window.glbViewerAgent.getObjectDetails(args.object_id); break;
+        case 'capture_screenshot': result=window.glbViewerAgent.captureScreenshot(); break;
+        case 'select_scene_object': result=window.glbViewerAgent.selectSceneObject(args.object_id); break;
+        case 'set_camera_preset': result=window.glbViewerAgent.setCameraPreset(args.preset); break;
+        case 'set_shading_mode': result=window.glbViewerAgent.setShadingMode(args.mode); break;
+        case 'set_object_transform': {
+          const {object_id,...transform}=args;
+          result=window.glbViewerAgent.setObjectTransform(object_id,transform); break;
+        }
+        case 'set_object_visibility': result=window.glbViewerAgent.setObjectVisibility(args.object_id,args.visible); break;
+        case 'rename_scene_object': result=window.glbViewerAgent.renameSceneObject(args.object_id,args.name); break;
+        case 'undo_last_change': result=window.glbViewerAgent.undoLastChange(); break;
+        case 'redo_last_change': result=window.glbViewerAgent.redoLastChange(); break;
+        case 'export_glb_copy': result=window.glbViewerAgent.exportGlbCopy(); break;
+        default: throw new Error('Unsupported MCP tool.');
+      }
+      await sendResult(requestId,{ok:true,result});
+    } catch(error) {
+      await sendResult(requestId,{ok:false,error:error?.message||'Agent action failed.'});
+    }
+  }
+  async function poll() {
+    if(polling)return;
+    polling=true;
+    try {
+      const response=await fetch('/__agent/next',{cache:'no-store',headers:{'X-GLB-Agent-Token':token}});
+      if(response.status===200)await execute(await response.json());
+    } catch {}
+    finally {
+      polling=false;
+      window.setTimeout(poll,250);
+    }
+  }
+  poll();
+})();
+
+
+document.getElementById('undo-btn').addEventListener('click', () => applyHistoryAction('undo'));
+document.getElementById('redo-btn').addEventListener('click', () => applyHistoryAction('redo'));
+
+document.getElementById('transform-form').addEventListener('submit',event=>{
+  event.preventDefault();const active=sceneStore.getSelection();if(!active)return;const form=event.currentTarget,n=name=>Number(form.elements[name].value);
+  const target={position:new THREE.Vector3(n('x'),n('y'),n('z')),rotation:new THREE.Euler(THREE.MathUtils.degToRad(n('rx')),THREE.MathUtils.degToRad(n('ry')),THREE.MathUtils.degToRad(n('rz')),active.rotation.order),scale:new THREE.Vector3(n('sx'),n('sy'),n('sz'))};
+  let objects=[...selectedIds].map(id=>sceneStore.getObject(id)).filter(o=>o&&!lockedObjectIds.has(o.uuid));if(!objects.includes(active)&&!lockedObjectIds.has(active.uuid))objects.push(active);if(!objects.length)return;
+  const selectedSet=new Set(objects);objects=objects.filter(object=>{for(let parent=object.parent;parent;parent=parent.parent)if(selectedSet.has(parent))return false;return true;});
+  const snapshots=objects.map(object=>({object,position:object.position.clone(),rotation:object.rotation.clone(),scale:object.scale.clone()}));
+  const dp=target.position.clone().sub(active.position),dr=[target.rotation.x-active.rotation.x,target.rotation.y-active.rotation.y,target.rotation.z-active.rotation.z],ds=target.scale.clone().sub(active.scale);
+  const restore=()=>snapshots.forEach(v=>{v.object.position.copy(v.position);v.object.rotation.copy(v.rotation);v.object.scale.copy(v.scale);v.object.updateMatrixWorld(true);});
+  const apply=()=>snapshots.forEach(v=>{v.object.position.copy(v.position).add(dp);v.object.rotation.set(v.rotation.x+dr[0],v.rotation.y+dr[1],v.rotation.z+dr[2],v.rotation.order);v.object.scale.copy(v.scale).add(ds);v.object.updateMatrixWorld(true);});
+  commandHistory.execute({do:apply,undo:restore});syncModelLighting();markDirty();updateHistoryControls();updateSelectionPanel();
+});
+document.getElementById('reset-transform-btn').addEventListener('click',()=>{
+  const objects=[...selectedIds].map(id=>sceneStore.getObject(id)).filter(o=>o&&!lockedObjectIds.has(o.uuid));if(!objects.length)return;
+  const before=objects.map(object=>({object,position:object.position.clone(),rotation:object.rotation.clone(),scale:object.scale.clone()}));
+  commandHistory.execute({do:()=>objects.forEach(o=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);}),undo:()=>before.forEach(v=>{v.object.position.copy(v.position);v.object.rotation.copy(v.rotation);v.object.scale.copy(v.scale);v.object.updateMatrixWorld(true);})});
+  syncModelLighting();markDirty();updateHistoryControls();updateSelectionPanel();
+});
+
+updateSelectionPanel();
+updateHistoryControls();
+restoreEditorPreferences();
+
+window.addEventListener('beforeunload',(event)=>{if(!isDirty)return;event.preventDefault();event.returnValue='';});
+window.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+  const activeTag = document.activeElement?.tagName;
+  if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+  const key = event.key.toLowerCase();
+  if (key !== 'z' && key !== 'y') return;
+  event.preventDefault();
+  if (key === 'y' || (key === 'z' && event.shiftKey)) applyHistoryAction('redo');
+  else applyHistoryAction('undo');
+});
+
+document.getElementById('export-glb-btn').addEventListener('click',()=>{
+  if(!currentModel){window.alert('Open a model before exporting.');return;}
+  const exportButton=document.getElementById('export-glb-btn');
+  if(exportButton.disabled)return;
+  exportButton.disabled=true;
+  const exportRevision=dirtyRevision;
+  const exporter=new GLTFExporter();
+  const displayMode=viewportWorkspace.mode;
+  // Export the source materials, not temporary viewport-only shading.
+  if(displayMode!=='material'){
+    viewportWorkspace.restoreMaterials(currentModel);
+    viewportWorkspace.mode='material';
+  }
+  const restoreDisplayMode=()=>{
+    if(displayMode!=='material')viewportWorkspace.setShading(displayMode);
+    exportButton.disabled=false;
+  };
+  exporter.parse(currentModel,(result)=>{
+    try{
+      const blob=new Blob([result],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob);
+      const link=document.createElement('a');link.href=url;
+      const base=(state.fileName||'model').replace(/\.glb$/i,'');link.download=base+'-edited.glb';
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1500);
+      if(dirtyRevision===exportRevision){isDirty=false;document.title='GLB Viewer';}
+    }catch(error){console.error(error);window.alert('The GLB was generated but could not be downloaded.');}
+    finally{restoreDisplayMode();}
+  },(error)=>{
+    console.error(error);restoreDisplayMode();
+    window.alert('Export failed. See the developer console for details.');
+  },{binary:true,onlyVisible:false,animations:currentAnimations});
+});
 
 document.getElementById('undo-btn').addEventListener('click', () => applyHistoryAction('undo'));
 document.getElementById('redo-btn').addEventListener('click', () => applyHistoryAction('redo'));
