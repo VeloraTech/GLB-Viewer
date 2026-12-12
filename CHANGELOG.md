@@ -4,6 +4,15 @@ This file records the notable changes in **every published GitHub release tag**.
 
 Unreleased work is not listed as a published release. There is no published `v1.0.5` release in the repository's release history; the next published tag after `v1.0.4` is `v1.0.6`.
 
+## Unreleased
+
+- Added an optional authenticated Streamable HTTP MCP transport alongside the existing local stdio server. Remote access requires explicit startup and a private authenticated HTTPS tunnel; the model and viewer session remain local.
+- Added Host and CORS allowlists, bearer-token authentication, request-size limits, and no-store responses to the HTTP MCP adapter.
+- Deferred GLTFExporter loading until an explicit export request.
+- Paused the desktop animation-frame loop while its tab is hidden and resume it with a fresh clock delta when visible.
+- Added integration and lifecycle tests for the HTTP MCP transport and render-loop visibility handling.
+
+
 ## [v1.0.15] — 2026-11-28
 
 **Feature and fix: viewport controls, editable materials, and expanded live demo**
