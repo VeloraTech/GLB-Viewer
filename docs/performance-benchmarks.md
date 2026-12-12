@@ -50,5 +50,5 @@ The `PerformanceMonitor` tests verify bounded frame sampling, p95/average calcul
 - The Windows desktop renderer uses NativeRelay's static hardware profile (when available), browser WebGL limits and rolling frame-time measurements to choose a balanced or conservative resolution cap. The conservative transition requires two consecutive evaluations; recovery requires four. The public website defers Three.js, GLTFLoader and OrbitControls until the demo approaches the viewport.
 - GLTFExporter is loaded only when the user requests an export.
 - The desktop render loop is paused while the viewer tab is hidden and restarted with a fresh clock delta when the tab becomes visible again.
-- The decorative hero animation resumes when it re-enters the viewport and avoids starting duplicate animation loops.
+- The homepage hero defers its Three.js import until it approaches the viewport, cancels pending animation frames while offscreen or the tab is hidden, and resumes without duplicate loops.
 - The desktop viewer retains its full editor dependency set; splitting its editor modules is a separate change because its controls and scene lifecycle are coupled.
