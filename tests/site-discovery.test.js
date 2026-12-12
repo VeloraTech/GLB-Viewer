@@ -93,6 +93,9 @@ test('NativeRelay readiness stays separate from adaptive renderer updates', () =
   assert.match(integration, /metric_availability/);
   assert.match(integration, /initializing/);
   assert.match(integration, /does not poll or consume the dynamic resource-watch stream/);
+  assert.match(integration, /published `v0\.4\.0` tag \/ PyPI package does not/);
+  assert.match(read('docs/llms-full.txt'), /published PyPI `v0\.4\.0` package does not include the hardware CLI\/API/);
+  assert.equal(product.adaptiveRendering.nativeRelayBuildRequirement.includes('PyPI v0.4.0 does not include'), true);
   assert.match(integration, /PyPI/);
   assert.match(integration, /v0\.4\.0/);
   assert.match(integration, /source build/);
