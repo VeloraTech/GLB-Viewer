@@ -30,21 +30,34 @@ Open `%APPDATA%\\Claude\\claude_desktop_config.json` and add this entry under `m
 
 Restart Claude Desktop after saving.
 
-## Local MCP: Visual Studio Code
+## Local MCP: Visual Studio Code (GitHub Copilot)
 
-In `.vscode/mcp.json`, add:
+Use the current **Copilot harness** and the portable workspace-root `.mcp.json` format. The older `.vscode/mcp.json` file with a top-level `servers` object belongs to the deprecated editor-managed Local harness.
+
+Create `.mcp.json` in the root of your workspace:
 
 ~~~json
 {
-  "servers": {
+  "mcpServers": {
     "glb-viewer": {
       "type": "stdio",
       "command": "node",
-      "args": ["C:\\\\Program Files\\\\GLB Viewer\\\\mcp-server.mjs"]
+      "args": ["C:\\\\Program Files\\\\GLB Viewer\\\\mcp-server.mjs"],
+      "tools": ["*"]
     }
   }
 }
 ~~~
+
+Then:
+
+1. Open the Chat view and select the **Copilot** harness in the session/harness picker.
+2. Run **Chat: Open Customizations**, open **MCP Servers**, and confirm that `glb-viewer` is listed.
+3. Review and trust the local server when VS Code asks. A stdio MCP server runs a local process with your Windows-user permissions.
+4. Start GLB Viewer, open a model, and ask Copilot to call `get_viewer_status` and `list_scene_objects`.
+5. Use the tools panel in the agent session to check which GLB Viewer tools are enabled.
+
+For a user-wide configuration instead of a workspace file, use `%USERPROFILE%\\.copilot\\mcp-config.json` with the same `mcpServers` object.
 
 ## Optional local HTTP MCP
 
