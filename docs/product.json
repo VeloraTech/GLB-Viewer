@@ -73,7 +73,8 @@
       "Scene editing and GLB export",
       "Command search",
       "Diagnostics",
-      "Undo and redo"
+      "Undo and redo",
+      "NativeRelay-informed adaptive render resolution (optional local hardware profile)"
     ],
     "limitations": [
       "64-bit Windows installer only",
@@ -115,5 +116,18 @@
     "networkListener": false,
     "modelBytesTransmitted": false,
     "screenshotsReturnedOnlyOnExplicitRequest": true
+  },
+  "adaptiveRendering": {
+    "signals": [
+      "optional NativeRelay static hardware profile",
+      "browser WebGL capabilities",
+      "rolling measured frame times"
+    ],
+    "balancedPixelRatioCap": 2,
+    "conservativePixelRatioCap": 1.25,
+    "degradeConfirmations": 2,
+    "recoveryConfirmations": 4,
+    "dynamicNativeRelayResourcePolling": false,
+    "changesModelData": false
   }
 }
