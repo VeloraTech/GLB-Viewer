@@ -18,7 +18,7 @@ The report includes:
 - Frame timing: bounded rolling sample count, average frame time and p95 frame time.
 - Scene complexity: triangle, vertex and mesh counts.
 - Renderer resource counts: geometries, textures and draw/render counters.
-- NativeRelay availability and the current adaptive-quality recommendation.
+- NativeRelay availability, the current adaptive-quality recommendation, the applied quality level and the actual renderer pixel ratio.
 
 ## Memory interpretation
 
@@ -47,7 +47,7 @@ The `PerformanceMonitor` tests verify bounded frame sampling, p95/average calcul
 
 ## Optimization boundaries
 
-- The public website defers Three.js, GLTFLoader and OrbitControls until the demo approaches the viewport.
+- The Windows desktop renderer uses NativeRelay's static hardware profile (when available), browser WebGL limits and rolling frame-time measurements to choose a balanced or conservative resolution cap. The conservative transition requires two consecutive evaluations; recovery requires four. The public website defers Three.js, GLTFLoader and OrbitControls until the demo approaches the viewport.
 - GLTFExporter is loaded only when the user requests an export.
 - The decorative hero animation resumes when it re-enters the viewport and avoids starting duplicate animation loops.
 - The desktop viewer retains its full editor dependency set; splitting its editor modules is a separate change because its controls and scene lifecycle are coupled.
