@@ -153,3 +153,18 @@ test('accepts additive compatible NativeRelay 1.x contract revisions', () => {
   compatible.metadata.contract_version = '1.2.3';
   assert.equal(isHardwareProfile(compatible), true);
 });
+
+test('accepts the pre-readiness legacy contract when its original schema omits availability metadata', () => {
+  const legacy = hardwareProfile('glb-viewer.hardware-profile');
+  delete legacy.metadata.schema_version;
+  delete legacy.cpu.availability;
+  delete legacy.memory.availability;
+  assert.equal(isHardwareProfile(legacy), true);
+  const result = evaluateAdaptiveQuality({
+    nativeRelay: { available: true, profile: legacy },
+    browser: { available: false },
+    performance: { frame: { p95FrameMs: null, sampleCount: 0 } }
+  });
+  assert.equal(result.level, 'balanced');
+  assert.equal(result.signals.nativeRelay, 'available');
+});
