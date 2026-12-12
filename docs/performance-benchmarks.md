@@ -4,10 +4,12 @@ This document describes measurements the viewer can export locally. It deliberat
 
 ## Exporting a diagnostics snapshot
 
-1. Open the Windows desktop viewer or the browser demo.
+1. Open the installed Windows desktop viewer.
 2. Load a representative GLB and allow the scene to settle.
 3. Select **Diagnostics** in the desktop viewer.
 4. Keep the generated `glb-viewer-diagnostics.json` with the test notes.
+
+The public browser demo currently does not expose the desktop diagnostics export. Its startup and lazy-loading behavior should be measured with browser developer tools separately.
 
 The report includes:
 
