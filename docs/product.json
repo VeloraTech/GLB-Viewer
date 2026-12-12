@@ -86,7 +86,9 @@
     "privacy": "https://veloratech.github.io/GLB-Viewer/privacy.html",
     "faq": "https://veloratech.github.io/GLB-Viewer/faq.json",
     "agentApi": "https://veloratech.github.io/GLB-Viewer/agent-api.md",
-    "mcpSetup": "https://veloratech.github.io/GLB-Viewer/mcp-setup.md"
+    "mcpSetup": "https://veloratech.github.io/GLB-Viewer/mcp-setup.md",
+    "performanceBenchmarks": "https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md",
+    "llmsFull": "https://veloratech.github.io/GLB-Viewer/llms-full.txt"
   },
   "agentIntegration": {
     "platform": "Windows desktop viewer",
