@@ -7,7 +7,7 @@ Unreleased work is not listed as a published release. There is no published `v1.
 ## Unreleased
 
 - Added an optional authenticated Streamable HTTP MCP transport alongside the existing local stdio server. Remote access requires explicit startup and a private authenticated HTTPS tunnel; the model and viewer session remain local.
-- Added Host and CORS allowlists, bearer-token authentication, request-size limits, and no-store responses to the HTTP MCP adapter.
+- Added Host and CORS allowlists, bearer-token authentication, request-size limits, no-store responses, and per-request ID isolation for concurrent HTTP MCP clients.
 - Deferred GLTFExporter loading until an explicit export request.
 - Paused the desktop animation-frame loop while its tab is hidden and resumes with a fresh clock delta when visible.
 - Completed the Windows staged-update and launcher dependency manifests for all direct viewer imports, and stage both MCP transports for existing installations; added regression checks so new imports cannot be omitted silently.
