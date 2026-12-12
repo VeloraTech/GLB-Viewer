@@ -4,6 +4,20 @@ This file records the notable changes in **every published GitHub release tag**.
 
 Unreleased work is not listed as a published release. There is no published `v1.0.5` release in the repository's release history; the next published tag after `v1.0.4` is `v1.0.6`.
 
+## [v1.0.16] — 2026-12-12
+
+**Feature: private local MCP integration**
+
+- Added a local stdio MCP server with 14 allowlisted tools for viewer status, scene inspection, screenshots, selection, camera presets, shading, transforms, visibility, renaming, undo/redo and GLB copy export.
+- Added an optional authenticated Streamable HTTP MCP adapter for local agents. It is explicitly started, binds only to `127.0.0.1`, and requires a strong bearer token.
+- Added a cryptographically random per-session token and authenticated loopback bridge between the MCP process and the running Windows viewer.
+- Kept model edits, undo/redo and export behind explicit approval prompts in the viewer.
+- Packaged both MCP transports in the Windows installer and automatic update bundle.
+- Added protocol, bridge, HTTP authentication, installer and packaged-application regression tests.
+- No hosted database, cloud relay, LAN listener or public MCP endpoint.
+
+PR: [#49](https://github.com/VeloraTech/GLB-Viewer/pull/49) · [Release](https://github.com/VeloraTech/GLB-Viewer/releases/tag/v1.0.16) · [Compare v1.0.15...v1.0.16](https://github.com/VeloraTech/GLB-Viewer/compare/v1.0.15...v1.0.16)
+
 ## [v1.0.15] — 2026-11-28
 
 **Feature and fix: viewport controls, editable materials, and expanded live demo**
