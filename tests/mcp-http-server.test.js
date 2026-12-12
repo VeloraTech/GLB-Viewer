@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import http from 'node:http';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { randomBytes } from 'node:crypto';
@@ -153,17 +154,26 @@ test('HTTP MCP rejects an unapproved Host header', async () => {
     while (!output.includes('listening') && Date.now() < deadline) {
       await new Promise(resolve => setTimeout(resolve, 25));
     }
-    const response = await fetch('http://127.0.0.1:' + port + '/mcp', {
-      method: 'POST',
-      headers: {
-        Host: 'attacker.example',
-        Authorization: 'Bearer ' + token,
-        'Content-Type': 'application/json',
-        Accept: 'application/json, text/event-stream'
-      },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    const response = await new Promise((resolve, reject) => {
+      const request = http.request({
+        hostname: '127.0.0.1',
+        port,
+        path: '/mcp',
+        method: 'POST',
+        headers: {
+          Host: 'attacker.example',
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream'
+        }
+      }, incoming => {
+        incoming.resume();
+        incoming.on('end', () => resolve(incoming.statusCode));
+      });
+      request.on('error', reject);
+      request.end(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }));
     });
-    assert.equal(response.status, 403);
+    assert.equal(response, 403);
   } finally {
     child.kill();
     await once(child, 'exit');
