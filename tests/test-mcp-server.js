@@ -39,6 +39,20 @@ assert.equal(messages[0].result.serverInfo.name,'glb-viewer');
 assert.equal(messages[0].result.capabilities.tools.listChanged,false);
 assert.equal(messages[1].result.tools.length,14);
 const viewerHtml=fs.readFileSync(path.join(root,'viewer.html'),'utf8');
+const approvalSetMatch=viewerHtml.match(/const approvalFreeTools=new Set\(\[([\s\S]*?)\]\);/);
+assert.ok(approvalSetMatch,'viewer defines an explicit approval-free allowlist');
+const approvalFreeTools=[...approvalSetMatch[1].matchAll(/'([^']+)'/g)].map(match=>match[1]);
+assert.deepEqual(approvalFreeTools,[
+  'get_viewer_status','get_scene_summary','list_scene_objects','get_object_details','capture_screenshot',
+  'select_scene_object','set_camera_preset','set_shading_mode'
+]);
+for(const mutation of [
+  'set_object_transform','set_object_visibility','rename_scene_object',
+  'undo_last_change','redo_last_change','export_glb_copy'
+]) assert.ok(!approvalFreeTools.includes(mutation),'model mutation/history/export must require viewer approval: '+mutation);
+assert.match(viewerHtml,/if\(!approvalFreeTools\.has\(tool\)\)[\s\S]*?window\.confirm\(/,
+  'every tool outside the read-only/view-only allowlist must pass through explicit viewer confirmation');
+
 const moduleScripts=[...viewerHtml.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
 assert.ok(moduleScripts.length>0,'desktop viewer module script exists');
 assert.match(viewerHtml,/new THREE\.Euler\(value\.x,value\.y,value\.z\)/,'MCP rotations must preserve Three.js Euler representation');
