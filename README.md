@@ -4,6 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/VeloraTech/GLB-Viewer?display_name=tag)](https://github.com/VeloraTech/GLB-Viewer/releases/latest)
 [![Windows](https://img.shields.io/badge/Windows-desktop%20Open%20With-0078D6)](PLATFORM_SUPPORT.md)
 [![Open source](https://img.shields.io/badge/Open%20source-yes-brightgreen)](https://github.com/VeloraTech/GLB-Viewer)
+[![GitHub downloads](https://img.shields.io/github/downloads/VeloraTech/GLB-Viewer/total?label=release%20downloads)](https://github.com/VeloraTech/GLB-Viewer/releases)
 
 **Need to open a 3D model without launching a heavyweight 3D suite? Open it in GLB Viewer.**  
 Rotate, zoom, and inspect your GLB in Chrome—without importing it into Blender or uploading your model.
@@ -23,6 +24,7 @@ GLB Viewer is a focused, open-source 3D model viewer for quick inspection of **G
 - **Make quick adjustments.** Select objects, change transforms and lighting, preview base color / metalness / roughness / opacity, and inspect mesh statistics.
 - **Export a copy.** Export edited models as a new GLB without overwriting the original file.
 - **Keep your files local.** The desktop workflow reads the file on your computer; it does not upload the model to a GLB Viewer server.
+- **Connect an AI agent.** Local stdio MCP works with desktop agents; an optional authenticated Streamable HTTP transport lets compatible remote MCP clients connect to the running local viewer through a private authenticated HTTPS tunnel. Model edits and exports require confirmation in the viewer.
 - **A focused experience.** No account, no project setup, and no Blender workflow required for basic viewing.
 - **Open source.** Inspect the code, report problems, and help shape the next release.
 
@@ -59,6 +61,10 @@ The project website also includes a browser-based preview. Open the [GLB Viewer 
 
 See [Platform support](PLATFORM_SUPPORT.md) for the distinction between browser viewing and native desktop file-opening integration.
 
+## Browser viewer vs Windows desktop workflow
+
+The browser viewer is the quickest way to preview a model on supported browsers and exposes a focused subset of scene tools. The Windows desktop workflow installs a launcher, adds `.glb` to Windows Open With, runs the fuller editor locally, and bundles the runtime assets for offline-oriented use after installation. The browser demo requires web resources; it is not a native Android, macOS or Linux app. See [Platform support](PLATFORM_SUPPORT.md).
+
 ## Roadmap
 
 The current release combines focused viewing with an initial set of scene-adjustment tools. The next major version is being explored around deeper workflows people repeatedly need—not an attempt to recreate all of Blender.
@@ -71,7 +77,9 @@ See [ROADMAP.md](ROADMAP.md) for the current direction. V2 is **not complete**; 
 
 The desktop viewer is designed to read the file you explicitly open on your computer. The browser demo renders a file selected in your browser tab and does not provide a model-upload endpoint. The website itself still loads web resources, and its privacy notice explains those requests and the current analytics configuration.
 
-Read the full [Privacy Notice](docs/privacy.html).
+Read the full [Privacy Notice](docs/privacy.html). See [Analytics setup](docs/ANALYTICS_SETUP.md) for privacy-conscious aggregate measurement and [MCP integration](docs/mcp-setup.md) to connect an AI client to the Windows desktop viewer.
+
+See [Performance measurement and large-model validation](docs/performance-benchmarks.md) for local diagnostics and a repeatable large-GLB test protocol.
 
 ## Project details
 
