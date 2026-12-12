@@ -70,7 +70,16 @@ $env:GLB_VIEWER_MCP_TOKEN = [BitConverter]::ToString($bytes).Replace('-', '').To
 $rng.Dispose()
 $env:GLB_VIEWER_MCP_HOST = '127.0.0.1'
 $env:GLB_VIEWER_MCP_PORT = '8765'
-node 'C:\Program Files\GLB Viewer\mcp-http-server.mjs'
+$adapter = Join-Path $env:ProgramFiles 'GLB Viewer\mcp-http-server.mjs'
+$updateRoot = Join-Path $env:LOCALAPPDATA 'GLBViewer\updates'
+$activeFile = Join-Path $updateRoot 'active-update.txt'
+if (Test-Path -LiteralPath $activeFile) {
+  $activeCommit = (Get-Content -LiteralPath $activeFile -Raw).Trim()
+  $stagedAdapter = Join-Path $updateRoot ($activeCommit + '\mcp-http-server.mjs')
+  if (Test-Path -LiteralPath $stagedAdapter) { $adapter = $stagedAdapter }
+}
+if (-not (Test-Path -LiteralPath $adapter)) { throw 'Remote MCP adapter not found. Install or update GLB Viewer first.' }
+node $adapter
 ~~~
 
 The endpoint is:
