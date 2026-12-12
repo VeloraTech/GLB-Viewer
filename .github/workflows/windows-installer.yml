@@ -56,6 +56,8 @@ jobs:
           "tag=v$version" >> $env:GITHUB_OUTPUT
       - name: Validate browser demo tools
         run: node tests/test-demo-tools.js
+      - name: Test authenticated Streamable HTTP MCP transport
+        run: node tests/mcp-http-server.test.js
       - name: Build Windows launcher
         run: rustc launcher.rs -O -o launcher.exe
       - name: Test Windows launcher lifecycle and Open With behavior
