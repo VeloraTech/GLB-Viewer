@@ -120,6 +120,11 @@ function rawGet(port, requestTarget) {
         const receivedResult = await request(port, 'GET', '/__agent/result?id=' + requestId, headers);
         if (postedResult.status === 202 && receivedResult.status === 200 && receivedResult.body.toString() === resultBody) pass('MCP server receives the viewer command result');
         else fail('MCP server receives the viewer command result', 'POST ' + postedResult.status + ', GET ' + receivedResult.status);
+        const imageResultBody = JSON.stringify({ok:true,result:{mimeType:'image/jpeg',data:'A'.repeat(128 * 1024),width:640,height:360}});
+        const imagePosted = await request(port, 'POST', '/__agent/result?id=' + requestId + '-image', {...headers,'Content-Type':'application/json'}, imageResultBody);
+        const imageReceived = await request(port, 'GET', '/__agent/result?id=' + requestId + '-image', headers);
+        if (imagePosted.status === 202 && imageReceived.status === 200 && imageReceived.body.toString() === imageResultBody) pass('MCP bridge supports bounded screenshot image payloads larger than text results');
+        else fail('MCP bridge supports bounded screenshot image payloads larger than text results', 'POST ' + imagePosted.status + ', GET ' + imageReceived.status);
       } else {
         fail('launcher creates a per-session secret and injects it only into the local viewer page', 'Missing or invalid session descriptor/token.');
       }
