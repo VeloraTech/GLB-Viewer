@@ -11,7 +11,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 const SESSION_IDLE_TIMEOUT: Duration = Duration::from_secs(180);
 const TEST_IDLE_TIMEOUT: Duration = Duration::from_secs(15);
-const MAX_AGENT_BODY: usize = 64 * 1024;
+const MAX_AGENT_COMMAND_BODY: usize = 64 * 1024;
+const MAX_AGENT_RESULT_BODY: usize = 3 * 1024 * 1024;
 
 struct AgentCommand { request_id: String, payload: String }
 struct AgentBridge {
@@ -422,7 +423,7 @@ fn read_http_request(stream: &mut TcpStream) -> io::Result<String> {
         let count = stream.read(&mut chunk)?;
         if count == 0 { break; }
         bytes.extend_from_slice(&chunk[..count]);
-        if bytes.len() > MAX_AGENT_BODY + 16 * 1024 {
+        if bytes.len() > MAX_AGENT_RESULT_BODY + 16 * 1024 {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "HTTP request exceeds the allowed size."));
         }
         if expected_total.is_none() {
@@ -432,7 +433,7 @@ fn read_http_request(stream: &mut TcpStream) -> io::Result<String> {
                     let (name, value) = line.split_once(':')?;
                     if name.eq_ignore_ascii_case("content-length") { value.trim().parse::<usize>().ok() } else { None }
                 }).unwrap_or(0);
-                if length > MAX_AGENT_BODY {
+                if length > MAX_AGENT_RESULT_BODY {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "HTTP request body exceeds the allowed size."));
                 }
                 expected_total = Some(end + 4 + length);
@@ -486,7 +487,7 @@ fn handle_agent_request(
         ("POST", "/__agent/command") => {
             let request_id = header_value(request, "x-glb-agent-request-id").unwrap_or("");
             let body = request.split_once("\r\n\r\n").map(|(_, body)| body).unwrap_or("");
-            if request_id.is_empty() || request_id.len() > 80 || body.is_empty() || body.len() > MAX_AGENT_BODY {
+            if request_id.is_empty() || request_id.len() > 80 || body.is_empty() || body.len() > MAX_AGENT_COMMAND_BODY {
                 return write_response(stream, "400 Bad Request", "application/json", b"{\"error\":\"invalid_agent_request\"}", false);
             }
             let mut state = bridge.lock().map_err(|_| io::Error::new(io::ErrorKind::Other, "Agent bridge lock failed."))?;
@@ -508,7 +509,7 @@ fn handle_agent_request(
         ("POST", "/__agent/result") => {
             let request_id = query_value(query, "id").unwrap_or("");
             let body = request.split_once("\r\n\r\n").map(|(_, body)| body).unwrap_or("");
-            if request_id.is_empty() || body.is_empty() || body.len() > MAX_AGENT_BODY {
+            if request_id.is_empty() || body.is_empty() || body.len() > MAX_AGENT_RESULT_BODY {
                 return write_response(stream, "400 Bad Request", "application/json", b"{\"error\":\"invalid_agent_result\"}", false);
             }
             let mut state = bridge.lock().map_err(|_| io::Error::new(io::ErrorKind::Other, "Agent bridge lock failed."))?;
