@@ -515,6 +515,11 @@
     let heroStarted = false;
     let heroVisible = true;
     let heroFrame = 0;
+    function stopHero() {
+      if (heroFrame) cancelAnimationFrame(heroFrame);
+      heroFrame = 0;
+      lastFrameTime = 0;
+    }
     function startHero() {
       if (reducedMotion) return;
       if (!heroStarted) {
@@ -541,11 +546,16 @@
       const heroObserver = new IntersectionObserver(entries => {
         heroVisible = entries.some(entry => entry.isIntersecting);
         if (heroVisible) startHero();
+        else stopHero();
       }, { rootMargin: '100px' });
       heroObserver.observe(container);
     } else startHero();
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && heroVisible && heroStarted && !reducedMotion) { lastFrameTime = 0; startHero(); }
+      if (document.hidden) {
+        stopHero();
+      } else if (heroVisible && heroStarted && !reducedMotion) {
+        startHero();
+      }
     });
     if (reducedMotion) {
       const loading = document.getElementById('hero-loading');
