@@ -85,7 +85,7 @@ A remote agent cannot reach your computer's loopback address directly. To connec
 
 Do not publish the bearer token in a public repository, webpage, prompt, or shared screenshot. Do not expose port 8765 directly to the public internet. The token is a shared secret, not a substitute for OAuth or per-agent identity; use only trusted clients and revoke/rotate the token after sharing.
 
-For a browser client that makes cross-origin requests directly, set `GLB_VIEWER_MCP_ALLOWED_ORIGINS` to an explicit comma-separated list of exact trusted origins before starting the adapter. Example:
+For a tunnel, also set `GLB_VIEWER_MCP_ALLOWED_HOSTS` to the exact external hostname (without scheme or path). This protects against DNS-rebinding Host headers. Example:
 
 ~~~powershell
 $env:GLB_VIEWER_MCP_ALLOWED_ORIGINS = 'https://agent.example.com'
