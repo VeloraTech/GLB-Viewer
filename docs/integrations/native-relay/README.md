@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-GLB Viewer can optionally read a local, static hardware profile from [NativeRelay](https://github.com/VeloraTech/NativeRelay). The integration informs an adaptive-quality recommendation; it does **not** change renderer settings, model data, or scene contents automatically. NativeRelay is optional. Browser WebGL detection and measured frame times remain independent fallback signals.
+GLB Viewer can optionally read a local, static hardware profile from [NativeRelay](https://github.com/VeloraTech/NativeRelay). The integration informs an adaptive-quality recommendation and automatically applies a bounded render-resolution cap. It does **not** change model data or scene contents. NativeRelay is optional. Browser WebGL detection and measured frame times remain independent fallback signals.
 
 NativeRelay is the owner of the hardware contract. GLB Viewer consumes the platform-neutral `nativerelay.hardware-profile` contract rather than defining a GLB Viewer-specific hardware API.
 
@@ -36,7 +36,7 @@ The current GLB Viewer integration requests **only the static hardware profile**
 
 NativeRelay's dynamic `ResourceSnapshot` is a separate API. Its CPU utilization, disk throughput and network throughput readings may initially be marked `initializing`. The normal `get_resource_snapshot()` call waits up to three seconds for those interval-based metrics to become ready, then raises `TimeoutError` if they remain initializing. Consumers that explicitly request an immediate partial snapshot with `wait_until_ready=False` must inspect both `ready` and each field in `metric_availability`. A `null` with state `initializing` must never be treated as zero, as a weak-device signal, or as evidence that a capability is unavailable.
 
-GLB Viewer does not currently consume the dynamic resource-watch stream. Its current recommendation uses static CPU/GPU/memory/power facts, browser WebGL capabilities, and GLB Viewer's own measured frame times. Adding dynamic NativeRelay telemetry later must be a separately tested change with explicit timeout, freshness and availability handling; it must not block ordinary model viewing.
+GLB Viewer does not poll or consume the dynamic resource-watch stream. Its adaptive-quality policy uses static CPU/GPU/memory/power facts, browser WebGL capabilities, and GLB Viewer's own measured frame times. The renderer applies the resulting recommendation to drawing-buffer resolution: `balanced` allows a device-pixel-ratio cap of 2, while `conservative` caps it at 1.25. Degrading requires two consecutive conservative evaluations; recovering requires four consecutive balanced evaluations to avoid quality oscillation. This changes render resolution only; it does not alter model data, scene state, materials or shadow settings. Adding dynamic NativeRelay telemetry later must be a separately tested change with explicit timeout, freshness and per-metric availability handling; it must not block ordinary model viewing.
 
 Unavailable static measurements remain unavailable (for example, `null`), never fabricated as zero. Missing memory or battery readings are neutral. Browser WebGL detection is guarded against context loss and individual parameter-query failures. NativeRelay failure does not disable browser/frame-time signals; browser failure does not disable a valid NativeRelay profile. If all sources are unavailable, the recommendation defaults to conservative.
 
