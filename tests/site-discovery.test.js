@@ -47,11 +47,18 @@ test('GoatCounter is configured with privacy-limited generic events', () => {
   assert.doesNotMatch(script, /console\.log\('\[analytics\]/);
 });
 
-test('browser demo and decorative hero defer and pause rendering', () => {
+test('browser demo lazily imports 3D dependencies and decorative hero resumes safely', () => {
+  assert.doesNotMatch(script.split('\n').slice(0,8).join('\n'), /^import .*three/m, 'homepage must not eagerly import Three.js');
+  assert.match(script, /import\('three'\)/);
+  assert.match(script, /import\('three\/addons\/loaders\/GLTFLoader\.js'\)/);
+  assert.match(script, /import\('three\/addons\/controls\/OrbitControls\.js'\)/);
+  assert.match(script, /import\('three\/addons\/exporters\/GLTFExporter\.js'\)/);
   assert.match(script, /observer\.observe\(demoViewport\)/);
   assert.match(script, /!\s*demoIsVisible \|\| document\.hidden/);
   assert.match(script, /demoVisibilityObserver\?\.disconnect\(\)/);
   assert.match(html, /heroObserver\.observe\(container\)/);
+  assert.match(html, /heroFrame = requestAnimationFrame\(animate\)/);
+  assert.match(html, /!heroVisible \|\| heroFrame/);
   assert.match(html, /prefers-reduced-motion: reduce/);
   const heroInit = html.match(/function init\(\) \{([\s\S]*?)\n    function updateScrollTarget/);
   assert.ok(heroInit);
