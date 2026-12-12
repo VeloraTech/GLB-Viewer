@@ -53,4 +53,4 @@ Unavailable static measurements remain unavailable (for example, `null`), never 
 
 NativeRelay integration currently belongs to the Windows launcher workflow. Other browser environments use browser-detectable WebGL capabilities and measured frame times, without OS-level memory or battery information from this endpoint.
 
-This phase is recommendation-only. Automatic renderer-quality changes, continuous hardware polling, and NativeRelay's dynamic resource-watch stream are out of scope.
+This phase automatically applies a bounded render-resolution recommendation. Continuous NativeRelay hardware polling and the dynamic resource-watch stream remain out of scope.
