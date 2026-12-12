@@ -578,7 +578,7 @@
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         stopHero();
-      } else if (heroVisible && heroStarted && !reducedMotion) {
+      } else if (heroVisible && !reducedMotion) {
         startHero();
       }
     });
