@@ -18,7 +18,7 @@ test('hero animation cancels its pending frame when hidden or outside the viewpo
 });
 
 test('hero animation does not schedule duplicate animation-frame loops', () => {
-  assert.match(homepage, /if \(document\.hidden \|\| !heroVisible \|\| heroFrame\) return/);
+  assert.match(homepage, /if \(!heroInitialized \|\| document\.hidden \|\| !heroVisible \|\| heroFrame\) return/);
   assert.match(homepage, /heroFrame = requestAnimationFrame\(animate\)/);
 });
 
