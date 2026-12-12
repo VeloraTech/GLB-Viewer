@@ -504,16 +504,20 @@
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let heroStarted = false;
     let heroVisible = true;
+    let heroFrame = 0;
     function startHero() {
-      if (heroStarted || reducedMotion) return;
-      heroStarted = true;
-      init();
-      if (document.hidden) return;
-      animate();
+      if (reducedMotion) return;
+      if (!heroStarted) {
+        heroStarted = true;
+        init();
+      }
+      if (document.hidden || !heroVisible || heroFrame) return;
+      heroFrame = requestAnimationFrame(animate);
     }
     function animate(timestamp = 0) {
+      heroFrame = 0;
       if (!heroStarted || document.hidden || !heroVisible) return;
-      requestAnimationFrame(animate);
+      heroFrame = requestAnimationFrame(animate);
       const delta = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 1000, 0.05) : 0;
       lastFrameTime = timestamp;
       if (model) {
@@ -531,7 +535,7 @@
       heroObserver.observe(container);
     } else startHero();
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && heroVisible && heroStarted && !reducedMotion) { lastFrameTime = 0; animate(); }
+      if (!document.hidden && heroVisible && heroStarted && !reducedMotion) { lastFrameTime = 0; startHero(); }
     });
     if (reducedMotion) {
       const loading = document.getElementById('hero-loading');
