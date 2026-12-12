@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const viewer = fs.readFileSync(path.join(root, 'viewer.html'), 'utf8');
 const updater = fs.readFileSync(path.join(root, 'scripts/update-viewer.ps1'), 'utf8');
+const launcher = fs.readFileSync(path.join(root, 'launcher.rs'), 'utf8');
 
 test('the staged updater bundle contains every direct local module imported by viewer.html', () => {
   const assetBlock = updater.match(/\$assets\s*=\s*@\(([\s\S]*?)\n\s*\)/);
@@ -21,4 +22,14 @@ test('the staged updater bundle contains every direct local module imported by v
 
 test('the staged updater bundle contains the lazy GLTFExporter module', () => {
   assert.match(updater, /^\s*'three\/examples\/jsm\/exporters\/GLTFExporter\.js',?\s*$/m);
+});
+
+test('the launcher validates every direct local module imported by viewer.html', () => {
+  const requiredBlock = launcher.match(/let required = \[([\s\S]*?)\n\s*\];/);
+  assert.ok(requiredBlock, 'launcher required-file manifest exists');
+  const required = new Set([...requiredBlock[1].matchAll(/"([^"]+)"/g)].map(match => match[1]));
+  const imports = [...viewer.matchAll(/from\s+['"]\.\/([^'"]+)['"]/g)].map(match => match[1]);
+  for (const asset of imports) {
+    assert.ok(required.has(asset), 'launcher does not validate viewer dependency: ' + asset);
+  }
 });
