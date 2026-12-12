@@ -169,6 +169,7 @@ fn validate_installation(root: &Path) -> io::Result<()> {
     let required = [
         "viewer.html",
         "mcp-server.mjs",
+        "mcp-http-server.mjs",
         "sample/ring.glb",
         "three/build/three.module.js",
         "three/examples/jsm/loaders/GLTFLoader.js",
