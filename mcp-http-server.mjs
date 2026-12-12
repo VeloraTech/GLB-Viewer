@@ -12,7 +12,11 @@ const PORT = Number.parseInt(process.env.GLB_VIEWER_MCP_PORT || '8765', 10);
 const HOST = process.env.GLB_VIEWER_MCP_HOST || '127.0.0.1';
 const TOKEN = process.env.GLB_VIEWER_MCP_TOKEN || '';
 const MAX_BODY = 1024 * 1024;
-const ALLOWED_HOSTS = new Set(\n  (process.env.GLB_VIEWER_MCP_ALLOWED_HOSTS || `127.0.0.1:${PORT},localhost:${PORT},[::1]:${PORT}`)\n    .split(',').map(value => value.trim().toLowerCase()).filter(Boolean)\n);\nconst ALLOWED_ORIGINS = new Set(
+const ALLOWED_HOSTS = new Set(
+  (process.env.GLB_VIEWER_MCP_ALLOWED_HOSTS || `127.0.0.1:${PORT},localhost:${PORT},[::1]:${PORT}`)
+    .split(',').map(value => value.trim().toLowerCase()).filter(Boolean)
+);
+const ALLOWED_ORIGINS = new Set(
   (process.env.GLB_VIEWER_MCP_ALLOWED_ORIGINS || '')
     .split(',').map(value => value.trim()).filter(Boolean)
 );
@@ -106,6 +110,11 @@ if (process.argv.includes('--self-test')) {
   }
 
   const server = http.createServer(async (req, res) => {
+    const requestHost = (req.headers.host || '').toLowerCase();
+    if (!ALLOWED_HOSTS.has(requestHost)) {
+      sendJson(res, 403, { error: 'Host is not allowed.' });
+      return;
+    }
     const origin = req.headers.origin;
     if (origin && !ALLOWED_ORIGINS.has(origin)) {
       sendJson(res, 403, { error: 'Origin is not allowed.' });
