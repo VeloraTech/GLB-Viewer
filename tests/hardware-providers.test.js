@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isHardwareProfile, NativeRelayHardwareProvider } from '../src/core/HardwareProviders.js';
+import { evaluateAdaptiveQuality } from '../src/core/AdaptiveQualityPolicy.js';
 
 function hardwareProfile(contractId = 'nativerelay.hardware-profile') {
   return {
@@ -66,4 +67,30 @@ test('NativeRelayHardwareProvider degrades cleanly for an unsupported contract',
   assert.equal(result.available, false);
   assert.equal(result.status, 'invalid_contract');
   assert.equal(result.profile, null);
+});
+
+test('adaptive quality treats null NativeRelay readings as unknown, not zero or weak hardware', () => {
+  const result = evaluateAdaptiveQuality({
+    nativeRelay: { available: true, profile: hardwareProfile() },
+    browser: { available: true, webgl: { maxTextureSize: 8192 } },
+    performance: { frame: { p95FrameMs: null, sampleCount: 0 } }
+  });
+
+  assert.equal(result.level, 'balanced');
+  assert.deepEqual(result.reasons, []);
+  assert.equal(result.signals.memoryPressure, null);
+});
+
+test('a partial dynamic resource snapshot is not accepted as a static hardware profile', () => {
+  const partialSnapshot = {
+    schema_version: 1,
+    ready: false,
+    metric_availability: {
+      cpu_usage_percent: 'initializing',
+      disk_read_bytes_per_sec: 'initializing',
+      network_recv_bytes_per_sec: 'initializing'
+    }
+  };
+
+  assert.equal(isHardwareProfile(partialSnapshot), false);
 });
