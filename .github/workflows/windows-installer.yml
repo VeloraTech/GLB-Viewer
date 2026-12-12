@@ -2,9 +2,9 @@ name: Windows Installer
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/discovery-performance-agent-layer]
   push:
-    branches: [main]
+    branches: [main, feat/remote-mcp-transport]
     tags: ['v*']
   workflow_dispatch:
     inputs:
