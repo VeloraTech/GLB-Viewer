@@ -69,9 +69,13 @@ test('browser demo lazily imports 3D dependencies and decorative hero resumes sa
 
 test('local agent interface is explicitly local and validates transform values', () => {
   assert.equal(agentCapabilities.status, 'local-stdio-mcp');
-  assert.equal(agentCapabilities.transport.networkListener, false);
+  assert.equal(agentCapabilities.transport.networkListener, false, 'no network listener is enabled by default');
+  assert.ok(agentCapabilities.transport.available.includes('optional-streamable-http-mcp'));
+  assert.equal(agentCapabilities.transport.optionalNetworkListener.enabledByDefault, false);
+  assert.equal(agentCapabilities.transport.optionalNetworkListener.publicHostedEndpoint, false);
   assert.ok(agentCapabilities.transport.available.includes('local-stdio-mcp'));
-  assert.match(agentApi, /local stdio MCP server implemented/);
+  assert.match(agentApi, /local stdio MCP server plus an optional authenticated Streamable HTTP adapter implemented/);
+  assert.match(agentApi, /private authenticated HTTPS tunnel/);
   assert.match(read('docs/mcp-setup.md'), /Claude Desktop/);
   assert.match(read('mcp-server.mjs'), /tools\/call/);
   const api = script.match(/window\.glbViewerAgent = Object\.freeze\(\{([\s\S]*?)\n    \}\);/);
@@ -116,7 +120,9 @@ test('search landing pages and machine-readable product references are published
   assert.equal(product.license, 'MIT');
   assert.equal(product.platforms.windows.openWith, true);
   assert.equal(product.platforms.macos.nativeApp, false);
-  assert.equal(product.agentIntegration.transport, 'local stdio MCP');
+  assert.equal(product.agentIntegration.transport, 'local stdio MCP with optional Streamable HTTP');
+  assert.equal(product.agentIntegration.optionalHttpTransport.enabledByDefault, false);
+  assert.equal(product.agentIntegration.optionalHttpTransport.publicHostedEndpoint, false);
   assert.equal(product.agentIntegration.networkListener, false);
   assert.equal(product.agentIntegration.tools.length, 14);
   assert.equal(product.documentation.performanceBenchmarks, 'https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md');
