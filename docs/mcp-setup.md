@@ -56,7 +56,7 @@ In your workspace .vscode/mcp.json, add:
 
 ## Remote-capable MCP: Streamable HTTP
 
-The optional HTTP adapter is `mcp-http-server.mjs`. It wraps the existing stdio MCP process, so both transports expose the same tool definitions and approval flow.
+The optional HTTP adapter is `mcp-http-server.mjs`. It wraps the existing stdio MCP process, so both transports expose the same tool definitions and approval flow. Concurrent HTTP clients can reuse their own JSON-RPC request IDs safely; the adapter assigns unique internal IDs while forwarding requests.
 
 ### Start the endpoint
 
