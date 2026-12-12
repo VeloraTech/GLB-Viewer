@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Privacy Notice | GLB Viewer</title>
-  <meta name="description" content="Read how GLB Viewer handles local GLB and glTF files, browser demo resources, analytics, Windows file associations, and third-party services." />
+  <meta name="description" content="Read how GLB Viewer handles local GLB and glTF files, browser demo resources, aggregate analytics, Windows file associations, and third-party services." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://veloratech.github.io/GLB-Viewer/privacy.html" />
   <meta property="og:type" content="article" />
@@ -47,6 +47,7 @@
         <a href="index.html#features">Features</a>
         <a href="index.html#demo">Live viewer</a>
         <a href="index.html#roadmap">Roadmap</a>
+        <a href="ANALYTICS_SETUP.md">Analytics setup</a>
         <a href="privacy.html" aria-current="page">Privacy</a>
       </div>
       <a href="https://github.com/VeloraTech/GLB-Viewer/releases/latest" class="nav-cta">View release <span aria-hidden="true">↗</span></a>
@@ -61,7 +62,7 @@
       <span class="kicker">GLB VIEWER / PRIVACY</span>
       <h1>Your models are yours.<br><em>Your files stay local.</em></h1>
       <p class="privacy-lede">GLB Viewer is built to open and inspect 3D files without asking you to send those files to us. This page explains what happens on your device, what the website loads, and where the boundaries are.</p>
-      <div class="privacy-meta"><span>Plain-language privacy notice</span><span>Last updated: 11 November 2026</span></div>
+      <div class="privacy-meta"><span>Plain-language privacy notice</span><span>Last updated: 11 December 2026</span></div>
     </section>
 
     <section class="privacy-callout" aria-label="Privacy principle">
@@ -108,9 +109,8 @@
         <section id="analytics">
           <span class="privacy-number">03 / ANALYTICS</span>
           <h2>What the current site measures.</h2>
-          <p>The landing page currently includes the Plausible Analytics script, configured with the site domain <code>glb-viewer.pages.dev</code>. The site also contains a small event-tracking placeholder that currently writes event labels to the browser console; it does not send those custom events to an analytics endpoint.</p>
-          <p>Because the configured Plausible domain may not match the address from which you are visiting the site, analytics may not record visits to every deployment. We do not use the current custom event placeholder to collect model names, model contents, file sizes, thumbnails or file paths.</p>
-          <p>For details about how Plausible handles analytics data, read <a href="https://plausible.io/data-policy" target="_blank" rel="noopener">Plausible's data policy</a>. The provider's policy applies to its own processing.</p>
+          <p>GLB Viewer uses GoatCounter at <code>coachlogic.goatcounter.com</code> for aggregate page visits and broad product-interaction counts. The site sends page views and fixed event names such as demo opens, download clicks and FAQ interactions. It does not send model names, model contents, file sizes, thumbnails, local file paths, persistent identifiers or browser fingerprints. GoatCounter's documented unique-visit calculation temporarily uses the site ID, IP address and User-Agent in memory for up to eight hours; raw IP and User-Agent values are not stored in its database. Individual pageview storage should remain disabled. Heatmaps and session replay are intentionally excluded. See <a href="https://www.goatcounter.com/help/sessions" target="_blank" rel="noopener">GoatCounter's session documentation</a>.</p>
+          <p>The event adapter reports generic counts for download clicks, platform-option clicks, demo opens, file-picker interactions, export clicks, FAQ searches/filters/opens and GitHub outbound clicks. These event names are fixed; search text and selected model/file information are never sent. Event counts are sent without session deduplication. The GoatCounter dashboard should be configured to avoid individual pageview storage and unnecessary screen-width or location collection.</p>
         </section>
 
         <section id="permissions">
@@ -123,8 +123,8 @@
         <section id="third-parties">
           <span class="privacy-number">05 / EXTERNAL SERVICES</span>
           <h2>Services outside the viewer.</h2>
-          <p>The website links to GitHub for source code, releases, issues and community discussions. The landing page also loads Three.js modules from jsDelivr and includes the Plausible script described above. When your browser contacts these providers, their own privacy terms and technical logs apply.</p>
-          <p>GLB Viewer does not control the independent data practices of GitHub, jsDelivr, Plausible, your browser, your operating system or your network provider. Review their policies if you want details about their processing.</p>
+          <p>The website links to GitHub for source code, releases, issues and community discussions. The landing page loads Three.js modules from jsDelivr and the GoatCounter counting script from its hosted service. When your browser contacts these providers, their own privacy terms and technical logs apply.</p>
+          <p>GLB Viewer does not control the independent data practices of GitHub, jsDelivr, GoatCounter, your browser, your operating system or your network provider. Review their policies if you want details about their processing.</p>
         </section>
 
         <section id="retention">
@@ -299,5 +299,7 @@
     }
 
     init();
-  </script></body>
+  </script>
+  <script src="analytics.js" defer></script>
+</body>
 </html>
