@@ -59,13 +59,15 @@ Adjust the path if you chose a custom installation directory. Other MCP clients 
 2. Load the model you want the agent to work with.
 3. Start/reconnect the MCP server from your AI client.
 4. Ask the agent to inspect the scene. It can use read-only tools without a viewer prompt.
-5. When the agent wants to select objects, change the view, edit transforms, change visibility, rename, undo/redo or export, GLB Viewer displays an approval prompt. Approve or reject it in the viewer.
+5. Inspection, screenshots, object selection, camera presets and viewport shading do not require approval. When the agent wants to change model state (transforms, visibility, rename), undo/redo, or export, GLB Viewer displays an approval prompt. Approve or reject it in the viewer.
 
 ## Available tools
 
 - get_viewer_status
 - get_scene_summary
 - list_scene_objects
+- get_object_details
+- capture_screenshot
 - select_scene_object
 - set_camera_preset
 - set_shading_mode
