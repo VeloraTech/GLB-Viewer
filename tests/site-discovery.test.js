@@ -83,6 +83,21 @@ test('local agent interface is explicitly local and validates transform values',
   assert.match(api[1], /demo-export-glb/);
 });
 
+test('NativeRelay readiness stays separate from adaptive renderer updates', () => {
+  assert.equal(product.adaptiveRendering.dynamicNativeRelayResourcePolling, false);
+  assert.equal(product.adaptiveRendering.balancedPixelRatioCap, 2);
+  assert.equal(product.adaptiveRendering.conservativePixelRatioCap, 1.25);
+  assert.equal(product.adaptiveRendering.degradeConfirmations, 2);
+  assert.equal(product.adaptiveRendering.recoveryConfirmations, 4);
+  const integration = read('docs/integrations/native-relay/README.md');
+  assert.match(integration, /metric_availability/);
+  assert.match(integration, /initializing/);
+  assert.match(integration, /does not poll the dynamic resource-watch stream/);
+  assert.match(integration, /drawing-buffer resolution/);
+  assert.match(read('docs/performance-benchmarks.md'), /actual renderer pixel ratio/);
+  assert.match(read('docs/llms-full.txt'), /NativeRelay's optional static/);
+});
+
 test('favicon is reused as the social preview', () => {
   assert.match(html, /og:image" content="https:\/\/veloratech\.github\.io\/GLB-Viewer\/favicon\.svg"/);
   assert.match(html, /twitter:image" content="https:\/\/veloratech\.github\.io\/GLB-Viewer\/favicon\.svg"/);
