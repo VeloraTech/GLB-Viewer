@@ -14,7 +14,7 @@ test('hero animation cancels its pending frame when hidden or outside the viewpo
   assert.match(homepage, /function stopHero\(\)[\s\S]*?cancelAnimationFrame\(heroFrame\)/);
   assert.match(homepage, /if \(heroVisible\) startHero\(\);\s*else stopHero\(\)/);
   assert.match(homepage, /if \(document\.hidden\)\s*\{\s*stopHero\(\)/);
-  assert.match(homepage, /else if \(heroVisible && heroStarted && !reducedMotion\)\s*\{\s*startHero\(\)/);
+  assert.match(homepage, /else if \(heroVisible && !reducedMotion\)\s*\{\s*startHero\(\)/);
 });
 
 test('hero animation does not schedule duplicate animation-frame loops', () => {
