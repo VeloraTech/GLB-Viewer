@@ -2,9 +2,9 @@ name: Windows Installer
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/discovery-performance-agent-layer]
   push:
-    branches: [main]
+    branches: [main, feat/remote-mcp-transport]
     tags: ['v*']
   workflow_dispatch:
     inputs:
@@ -56,6 +56,8 @@ jobs:
           "tag=v$version" >> $env:GITHUB_OUTPUT
       - name: Validate browser demo tools
         run: node tests/test-demo-tools.js
+      - name: Test authenticated Streamable HTTP MCP transport
+        run: node tests/mcp-http-server.test.js
       - name: Build Windows launcher
         run: rustc launcher.rs -O -o launcher.exe
       - name: Test Windows launcher lifecycle and Open With behavior
@@ -80,11 +82,13 @@ jobs:
             "launcher.exe",
             "viewer.html",
             "mcp-server.mjs",
+            "mcp-http-server.mjs",
             "sample/ring.glb",
             "three/build/three.module.js",
             "three/examples/jsm/loaders/GLTFLoader.js",
             "src/editor/ViewerShell.js",
             "src/core/ResourceDisposer.js",
+            "src/core/RenderLoopLifecycle.js",
             "scripts/update-viewer.ps1"
           )
           foreach ($relative in $requiredFiles) {

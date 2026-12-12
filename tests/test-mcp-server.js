@@ -64,6 +64,41 @@ for (const [index,match] of moduleScripts.entries()) {
 console.log('PASS: local MCP stdio initialization, tools/list, tool manifest, loopback security and desktop viewer module syntax checks');
 
 
+async function testStaleSessionDescriptor() {
+  const sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-viewer-stale-session-'));
+  const probe = http.createServer();
+  try {
+    await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
+    const stalePort = probe.address().port;
+    await new Promise(resolve => probe.close(resolve));
+    fs.writeFileSync(path.join(sessionDir, 'stale.json'), JSON.stringify({
+      port: stalePort,
+      token: crypto.randomBytes(32).toString('hex'),
+      pid: 999999
+    }));
+    const input = [
+      {jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25'}},
+      {jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'get_viewer_status',arguments:{}}}
+    ].map(message => JSON.stringify(message)).join('\n') + '\n';
+    const result = spawnSync(process.execPath, [server], {
+      encoding:'utf8',
+      input,
+      timeout:5000,
+      env:{...process.env,GLB_VIEWER_SESSION_DIR:sessionDir}
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const messages = result.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
+    assert.equal(messages[0].id, 1);
+    assert.equal(messages[1].id, 2);
+    assert.equal(messages[1].result.isError, true);
+    assert.match(messages[1].result.content[0].text, /No active GLB Viewer desktop session/);
+    console.log('PASS: MCP server rejects stale session descriptors whose local viewer heartbeat is gone');
+  } finally {
+    try { probe.close(); } catch {}
+    fs.rmSync(sessionDir, {recursive:true,force:true});
+  }
+}
+
 async function testToolCallEndToEnd() {
   const sessionDir=fs.mkdtempSync(path.join(os.tmpdir(),'glb-viewer-mcp-test-'));
   const token=crypto.randomBytes(32).toString('hex');
@@ -145,7 +180,7 @@ async function testToolCallEndToEnd() {
     fs.rmSync(sessionDir,{recursive:true,force:true});
   }
 }
-testToolCallEndToEnd().catch(error=>{
+Promise.resolve().then(testStaleSessionDescriptor).then(testToolCallEndToEnd).catch(error=>{
   console.error(error.stack||error.message);
   process.exitCode=1;
 });

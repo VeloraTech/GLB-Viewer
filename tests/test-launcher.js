@@ -102,6 +102,15 @@ function rawGet(port, requestTarget) {
         if (denied.status === 403) pass('MCP bridge rejects unauthenticated requests');
         else fail('MCP bridge rejects unauthenticated requests', 'HTTP ' + denied.status);
         const headers = {'X-GLB-Agent-Token':session.token};
+        const staleToken = await request(port, 'GET', '/__agent/next', {'X-GLB-Agent-Token':'0'.repeat(64)});
+        if (staleToken.status === 403) pass('MCP bridge rejects stale or incorrect session tokens');
+        else fail('MCP bridge rejects stale or incorrect session tokens', 'HTTP ' + staleToken.status);
+        const wrongHost = await request(port, 'GET', '/__agent/next', {...headers, Host:'attacker.example'});
+        if (wrongHost.status === 403) pass('MCP bridge rejects unapproved Host headers');
+        else fail('MCP bridge rejects unapproved Host headers', 'HTTP ' + wrongHost.status);
+        const wrongOrigin = await request(port, 'GET', '/__agent/next', {...headers, Origin:'http://attacker.example'});
+        if (wrongOrigin.status === 403) pass('MCP bridge rejects unapproved browser origins');
+        else fail('MCP bridge rejects unapproved browser origins', 'HTTP ' + wrongOrigin.status);
         const emptyQueue = await request(port, 'GET', '/__agent/next', headers);
         if (emptyQueue.status === 204) pass('authenticated MCP poll returns an empty queue cleanly');
         else fail('authenticated MCP poll returns an empty queue cleanly', 'HTTP ' + emptyQueue.status);
@@ -136,6 +145,7 @@ function rawGet(port, requestTarget) {
       else fail('installed viewer serves the local Three.js runtime', `HTTP ${threeRuntime.status}, ${threeRuntime.body.length} bytes`);
       const requiredAssets = [
         '/mcp-server.mjs',
+        '/mcp-http-server.mjs',
         '/three/examples/jsm/loaders/GLTFLoader.js',
         '/three/examples/jsm/controls/OrbitControls.js',
         '/three/examples/jsm/controls/TransformControls.js',
@@ -143,6 +153,8 @@ function rawGet(port, requestTarget) {
         '/three/examples/jsm/exporters/GLTFExporter.js',
         '/src/core/ResourceDisposer.js',
         '/src/core/PerformanceMonitor.js',
+        '/src/core/RenderLoopLifecycle.js',
+        '/src/core/AdaptiveRendererController.js',
         '/src/editor/EditorStateStore.js',
         '/src/editor/ToolRegistry.js',
         '/src/editor/WorkspaceManager.js',
@@ -152,6 +164,8 @@ function rawGet(port, requestTarget) {
         '/src/editor/OrbitPreview.js',
         '/src/editor/ViewportWorkspace.js',
         '/src/editor/MultiObjectTransform.js',
+        '/src/editor/MaterialSlots.js',
+        '/src/editor/ZoomLevel.js',
         '/src/core/HardwareProviders.js',
         '/src/core/AdaptiveQualityPolicy.js',
         '/src/core/ModelInspector.js',

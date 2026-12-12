@@ -75,7 +75,7 @@
     {
       "category": "AI agents & MCP",
       "question": "Does GLB Viewer support MCP or AI agents?",
-      "answer": "Yes. The Windows desktop viewer includes a local stdio MCP server for compatible AI clients. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer. MCP access is local to the same Windows user session; the server does not expose a remote endpoint."
+      "answer": "Yes. The Windows desktop viewer includes a local stdio MCP server and an optional Streamable HTTP adapter for compatible AI clients. The HTTP adapter is off by default, binds to loopback, and requires a strong bearer token. Remote access should use a private authenticated HTTPS tunnel; GLB Viewer does not provide a centrally hosted public MCP endpoint. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer."
     },
     {
       "category": "Performance & troubleshooting",

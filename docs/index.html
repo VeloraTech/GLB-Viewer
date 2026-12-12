@@ -83,7 +83,7 @@
           {"@type":"Question","name":"Why does Windows SmartScreen warn about the installer?","acceptedAnswer":{"@type":"Answer","text":"The current Windows installer is not digitally signed, so Windows may show an unfamiliar-app warning. Download it only from the official GitHub Releases page, review the source and packaging scripts, and install only if you trust the project."}},
           {"@type":"Question","name":"Why is my large GLB file slow or not opening?","acceptedAnswer":{"@type":"Answer","text":"3D rendering depends on model geometry, texture dimensions, available memory, browser limits and GPU support. Try a recent Chrome or Edge release, close other GPU-heavy tabs, and test a smaller or optimized copy. Very large scenes may exceed a device's available resources."}},
           {"@type":"Question","name":"What can I do if the 3D preview is blank?","acceptedAnswer":{"@type":"Answer","text":"Check that WebGL is enabled and your browser and graphics drivers are current. Try Chrome or Edge, reload the page, and test a known-good .glb file. If the problem continues, report your operating system, browser version and reproduction steps on GitHub—do not attach private model files."}},
-          {"@type":"Question","name":"Does GLB Viewer support MCP or AI agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. The Windows desktop viewer includes a local stdio MCP server for compatible AI clients. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer. MCP access is local to the same Windows user session; the server does not expose a remote endpoint."}},
+          {"@type":"Question","name":"Does GLB Viewer support MCP or AI agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. The Windows desktop viewer includes a local stdio MCP server and an optional Streamable HTTP adapter for compatible AI clients. The HTTP adapter is off by default, binds to loopback, and requires a strong bearer token. Remote access should use a private authenticated HTTPS tunnel; GLB Viewer does not provide a centrally hosted public MCP endpoint. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer."}},
           {"@type":"Question","name":"Does adaptive rendering require NativeRelay?","acceptedAnswer":{"@type":"Answer","text":"No. GLB Viewer still works without NativeRelay and uses browser WebGL capabilities plus measured frame times. NativeRelay is an optional extra signal for the Windows desktop workflow. Until NativeRelay publishes a release containing its hardware CLI, this optional integration requires a source build from the NativeRelay main branch; the published v0.4.0 package does not include the hardware command."}}
 
         ]
@@ -124,8 +124,8 @@
         <div>Loading sample model…</div>
       </div>
       <div class="hero-error" id="hero-error">
-        <h3>Sample model failed to load</h3>
-        <p>The 3D demo could not be displayed. You can still download and use the viewer locally.</p>
+        <h3>3D preview unavailable</h3>
+        <p>The decorative preview could not be initialized. You can still download and use the viewer locally.</p>
       </div>
       <div class="hero-content">
         <span class="hero-eyebrow"><span class="status-dot"></span> A focused tool for 3D files</span>
@@ -304,7 +304,7 @@
           </details>
           <details class="faq-item" data-faq-category="AI agents & MCP">
             <summary><span class="faq-number">15</span><span class="faq-question">Does GLB Viewer support MCP or AI agents?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>Yes. The Windows desktop viewer includes a local stdio MCP server for compatible AI clients. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer. MCP access is local to the same Windows user session; the server does not expose a remote endpoint.</p></div>
+            <div class="faq-answer"><p>Yes. The Windows desktop viewer includes a local stdio MCP server and an optional Streamable HTTP adapter for compatible AI clients. The HTTP adapter is off by default, binds to loopback, and requires a strong bearer token. Remote access should use a private authenticated HTTPS tunnel; GLB Viewer does not provide a centrally hosted public MCP endpoint. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer.</p></div>
           </details>
           <details class="faq-item" data-faq-category="Performance & troubleshooting">
             <summary><span class="faq-number">16</span><span class="faq-question">Does adaptive rendering require NativeRelay?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
@@ -419,8 +419,8 @@
   <script type="module" src="script.js"></script>
 
   <script type="module">
-    import * as THREE from 'three';
-    
+    let THREE = null;
+
 
     const hero = document.getElementById('hero');
     const container = document.getElementById('hero-3d');
@@ -435,6 +435,8 @@
     let scrollX = 0;
     let lastFrameTime = 0;
     let autoRotation = 0;
+    let heroInitPromise = null;
+    let heroInitialized = false;
 
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -443,57 +445,80 @@
       return clamp(window.scrollY / scrollable, 0, 1);
     }
 
-    function init() {
-      scene = new THREE.Scene();
-      scene.background = null;
+    async function init() {
+      if (heroInitPromise) return heroInitPromise;
+      heroInitPromise = (async () => {
+        try {
+          const threeModule = await import('three');
+          THREE = threeModule;
+          // If the hero left the viewport or the tab was hidden while the
+          // module was loading, defer WebGL setup until it becomes relevant.
+          if (document.hidden || !heroVisible) {
+            heroStarted = false;
+            heroInitPromise = null;
+            return;
+          }
+          scene = new THREE.Scene();
+          scene.background = null;
 
-      camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 100);
-      camera.position.set(0, 0, 4);
+          camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 100);
+          camera.position.set(0, 0, 4);
 
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: 'high-performance'
-      });
-      renderer.setClearColor(0x000000, 0);
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.toneMapping = THREE.ReinhardToneMapping;
-      container.appendChild(renderer.domElement);
+          renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance'
+          });
+          renderer.setClearColor(0x000000, 0);
+          renderer.setSize(container.clientWidth, container.clientHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          renderer.toneMapping = THREE.ReinhardToneMapping;
+          container.appendChild(renderer.domElement);
 
-      const ambient = new THREE.AmbientLight(0xffffff, 0.65);
-      scene.add(ambient);
+          const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+          scene.add(ambient);
 
-      const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      keyLight.position.set(3, 5, 4);
-      scene.add(keyLight);
+          const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+          keyLight.position.set(3, 5, 4);
+          scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0x8ba8ff, 0.7);
-      fillLight.position.set(-4, 1, -3);
-      scene.add(fillLight);
+          const fillLight = new THREE.DirectionalLight(0x8ba8ff, 0.7);
+          fillLight.position.set(-4, 1, -3);
+          scene.add(fillLight);
 
-      // Build the hero's sample ring locally. This avoids a fragile third-party
-      // binary request, so the decorative preview is available even offline.
-      const ringGeometry = new THREE.TorusGeometry(0.92, 0.29, 48, 160);
-      const ringMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xd7d8d1,
-        metalness: 0.42,
-        roughness: 0.22,
-        iridescence: 0.92,
-        iridescenceIOR: 1.32,
-        iridescenceThicknessRange: [120, 620],
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.14
-      });
-      model = new THREE.Mesh(ringGeometry, ringMaterial);
-      model.rotation.set(0.38, 0.18, -0.22);
-      model.position.x = -5.5;
-      scene.add(model);
-      loading.classList.add('hidden');
+          // Build the hero's sample ring locally. This avoids a fragile third-party
+          // binary request, so the decorative preview is available even offline.
+          const ringGeometry = new THREE.TorusGeometry(0.92, 0.29, 48, 160);
+          const ringMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0xd7d8d1,
+            metalness: 0.42,
+            roughness: 0.22,
+            iridescence: 0.92,
+            iridescenceIOR: 1.32,
+            iridescenceThicknessRange: [120, 620],
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.14
+          });
+          model = new THREE.Mesh(ringGeometry, ringMaterial);
+          model.rotation.set(0.38, 0.18, -0.22);
+          model.position.x = -5.5;
+          scene.add(model);
+          loading.classList.add('hidden');
 
-      window.addEventListener('resize', onResize, { passive: true });
-      window.addEventListener('scroll', updateScrollTarget, { passive: true });
-      updateScrollTarget();
+          window.addEventListener('resize', onResize, { passive: true });
+          window.addEventListener('scroll', updateScrollTarget, { passive: true });
+          updateScrollTarget();
+          heroInitialized = true;
+          if (!document.hidden && heroVisible) startHero();
+        } catch (error) {
+          console.error('GLB Viewer hero preview could not initialize:', error);
+          loading.classList.add('hidden');
+          errorEl.style.display = 'block';
+          heroStarted = false;
+          heroInitPromise = null;
+        }
+      })();
+      return heroInitPromise;
     }
 
     function updateScrollTarget() {
@@ -515,13 +540,20 @@
     let heroStarted = false;
     let heroVisible = true;
     let heroFrame = 0;
+    function stopHero() {
+      if (heroFrame) cancelAnimationFrame(heroFrame);
+      heroFrame = 0;
+      lastFrameTime = 0;
+    }
     function startHero() {
       if (reducedMotion) return;
       if (!heroStarted) {
         heroStarted = true;
-        init();
+        errorEl.style.display = 'none';
+        loading.classList.remove('hidden');
+        void init();
       }
-      if (document.hidden || !heroVisible || heroFrame) return;
+      if (!heroInitialized || document.hidden || !heroVisible || heroFrame) return;
       heroFrame = requestAnimationFrame(animate);
     }
     function animate(timestamp = 0) {
@@ -541,11 +573,16 @@
       const heroObserver = new IntersectionObserver(entries => {
         heroVisible = entries.some(entry => entry.isIntersecting);
         if (heroVisible) startHero();
+        else stopHero();
       }, { rootMargin: '100px' });
       heroObserver.observe(container);
     } else startHero();
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && heroVisible && heroStarted && !reducedMotion) { lastFrameTime = 0; startHero(); }
+      if (document.hidden) {
+        stopHero();
+      } else if (heroVisible && !reducedMotion) {
+        startHero();
+      }
     });
     if (reducedMotion) {
       const loading = document.getElementById('hero-loading');

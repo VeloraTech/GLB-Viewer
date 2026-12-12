@@ -4,6 +4,17 @@ This file records the notable changes in **every published GitHub release tag**.
 
 Unreleased work is not listed as a published release. There is no published `v1.0.5` release in the repository's release history; the next published tag after `v1.0.4` is `v1.0.6`.
 
+## Unreleased
+
+- Added an optional authenticated Streamable HTTP MCP transport alongside the existing local stdio server. Remote access requires explicit startup and a private authenticated HTTPS tunnel; the model and viewer session remain local.
+- Added Host and CORS allowlists, bearer-token authentication, request-size limits, no-store responses, and per-request ID isolation for concurrent HTTP MCP clients.
+- Deferred GLTFExporter loading until an explicit export request.
+- Defers the homepage hero's Three.js import until the hero approaches the viewport, and cancels its animation frame while offscreen or the tab is hidden.
+- Pauses the desktop animation-frame loop while its tab is hidden and resumes with a fresh clock delta when visible.
+- Completed the Windows staged-update and launcher dependency manifests for all direct viewer imports, and stage both MCP transports for existing installations; added regression checks so new imports cannot be omitted silently.
+- Added integration and lifecycle tests for the HTTP MCP transport and render-loop visibility handling.
+
+
 ## [v1.0.15] — 2026-11-28
 
 **Feature and fix: viewport controls, editable materials, and expanded live demo**

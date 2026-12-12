@@ -1,6 +1,6 @@
 # GLB Viewer MCP integration
 
-Status: local stdio MCP server implemented for the Windows desktop viewer.
+Status: local stdio MCP server plus an optional authenticated Streamable HTTP adapter implemented for the Windows desktop viewer.
 
 ## What it enables
 
@@ -16,7 +16,7 @@ A compatible MCP client can connect to a running GLB Viewer desktop session and:
 - Undo and redo scene edits.
 - Export an edited GLB copy through the viewer's normal download flow.
 
-The MCP server is a small Node.js script using only Node built-ins. It implements MCP over stdio; it does not require an npm install or a cloud service. Node.js 18.17 or newer is required on the machine running the MCP host.
+The MCP server is a small Node.js script using only Node built-ins. Stdio is the default transport. The optional `mcp-http-server.mjs` adapter wraps that same process and exposes Streamable HTTP when explicitly started. No npm install or GLB Viewer cloud service is required. Node.js 18.17 or newer is required on the machine running the MCP host.
 
 ## Setup
 
@@ -30,10 +30,12 @@ The server discovers the active viewer session through a per-session descriptor 
 
 ## Security boundaries
 
-- The launcher binds only to 127.0.0.1 on an ephemeral port. No LAN or public listener is opened.
+- The desktop launcher's viewer bridge binds only to 127.0.0.1 on an ephemeral port.
+- The optional HTTP MCP adapter is disabled unless explicitly started; it binds to 127.0.0.1 by default and requires a bearer token of at least 32 characters.
+- Remote MCP clients must connect through a private authenticated HTTPS tunnel with exact Host and CORS allowlists. GLB Viewer does not operate a centrally hosted public MCP endpoint.
 - Every MCP bridge request requires the session token and the expected loopback Host header. Browser requests must also have the matching Origin.
 - The token is injected only into the locally served viewer page; it is not placed in the URL, analytics, or logs.
-- The MCP server uses stdio with its host. It does not expose an HTTP MCP endpoint.
+- The default MCP server uses stdio with its host. The optional HTTP adapter proxies to that same server, preserving the same tool list and viewer approval flow.
 - Inspection, screenshot capture and view-only navigation/shading do not prompt. Model-state changes, history operations and exports require approval in the viewer window.
 - Object transforms, visibility and rename use the editor command history and can be undone.
 - Export produces a new edited GLB download; it does not overwrite the source file.
@@ -67,7 +69,8 @@ The MCP process reads and writes JSON-RPC messages over stdin/stdout. It discove
 
 ## Limitations
 
-- This first MCP integration targets the Windows desktop viewer, not the public browser demo.
+- MCP integration targets the Windows desktop viewer, not the public browser demo.
+- The optional HTTP adapter is not a hosted service; remote use requires the user to operate a private authenticated HTTPS tunnel.
 - Node.js 18.17+ must be available to the MCP host.
 - The MCP host must run under the same Windows user account as GLB Viewer so it can read the local session descriptor.
 - If multiple viewer windows are open, the MCP server selects the most recently launched reachable session.

@@ -93,7 +93,15 @@
   },
   "agentIntegration": {
     "platform": "Windows desktop viewer",
-    "transport": "local stdio MCP",
+    "transport": "local stdio MCP with optional Streamable HTTP",
+    "optionalHttpTransport": {
+      "available": true,
+      "enabledByDefault": false,
+      "bindAddressDefault": "127.0.0.1",
+      "authentication": "Bearer token (minimum 32 characters)",
+      "remoteAccess": "Private authenticated HTTPS tunnel",
+      "publicHostedEndpoint": false
+    },
     "nodeRequirement": "Node.js 18.17 or newer",
     "tools": [
       "get_viewer_status",

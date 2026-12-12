@@ -5,10 +5,19 @@
   "transport": {
     "available": [
       "same-page-javascript",
-      "local-stdio-mcp"
+      "local-stdio-mcp",
+      "optional-streamable-http-mcp"
     ],
     "planned": [],
-    "networkListener": false
+    "networkListener": false,
+    "optionalNetworkListener": {
+      "available": true,
+      "enabledByDefault": false,
+      "bindAddressDefault": "127.0.0.1",
+      "requiresBearerToken": true,
+      "remoteAccessRequiresPrivateHttpsTunnel": true,
+      "publicHostedEndpoint": false
+    }
   },
   "permissions": {
     "readOnlyByDefault": true,
