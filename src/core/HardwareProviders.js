@@ -1,6 +1,14 @@
 /** Independent local hardware signal providers. NativeRelay is optional. */
+
+// NativeRelay owns the canonical contract ID. Accept the former GLB Viewer ID
+// only as a compatibility path for older installed NativeRelay builds.
+const HARDWARE_PROFILE_CONTRACT_IDS = new Set([
+  'nativerelay.hardware-profile',
+  'glb-viewer.hardware-profile'
+]);
+
 export class NativeRelayHardwareProvider {
-  constructor({ endpoint = '/__hardware/profile', fetchImpl = globalThis.fetch, timeoutMs = 1800 } = {}) {
+  constructor({ endpoint = '/__hardware/profile', fetchImpl = globalThis.fetch, timeoutMs = 4500 } = {}) {
     this.endpoint = endpoint; this.fetchImpl = fetchImpl; this.timeoutMs = timeoutMs;
   }
   async getProfile() {
@@ -47,10 +55,25 @@ export class BrowserCapabilityProvider {
 function finiteOrNull(value) { return Number.isFinite(value) ? value : null; }
 function browserUnavailable(reason) { return { available: false, status: reason, webgl: null }; }
 function unavailable(reason) { return { available: false, status: reason, profile: null }; }
+
 export function isHardwareProfile(value) {
-  return Boolean(value && typeof value === 'object' &&
-    value.metadata?.contract_id === 'glb-viewer.hardware-profile' &&
-    typeof value.metadata.contract_version === 'string' &&
+  const metadata = value?.metadata;
+  if (!value || typeof value !== 'object' || !metadata || typeof metadata !== 'object') return false;
+  if (!HARDWARE_PROFILE_CONTRACT_IDS.has(metadata.contract_id)) return false;
+
+  // NativeRelay versions the public profile contract separately from the
+  // resource-snapshot schema. Accept compatible 1.x contract revisions, but
+  // do not silently consume an unknown major or snapshot schema.
+  const version = typeof metadata.contract_version === 'string'
+    ? metadata.contract_version.match(/^(\d+)\.(\d+)\.(\d+)$/)
+    : null;
+  const isLegacyContract = metadata.contract_id === 'glb-viewer.hardware-profile';
+  if (!version || Number(version[1]) !== 1) return false;
+  if (metadata.schema_version !== 1 && !(isLegacyContract && metadata.schema_version === undefined)) return false;
+
+  return Boolean(
     value.cpu && typeof value.cpu === 'object' &&
-    value.memory && typeof value.memory === 'object' && Array.isArray(value.gpus));
+    value.memory && typeof value.memory === 'object' &&
+    Array.isArray(value.gpus)
+  );
 }
