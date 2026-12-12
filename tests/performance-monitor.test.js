@@ -34,3 +34,27 @@ test('stores scene complexity without requiring Three.js', () => {
   monitor.setSceneStats({ triangles: 120, vertices: 80, meshes: 3 });
   assert.deepEqual(monitor.snapshot().scene, { triangles: 120, vertices: 80, meshes: 3 });
 });
+
+test('load history records model byte size without retaining file contents', () => {
+  const monitor = new PerformanceMonitor({ loadHistoryLimit: 2 });
+  monitor.recordLoad({ fileName: 'small.glb', fileSizeBytes: 1024, durationMs: 12.345, status: 'success' });
+  monitor.recordLoad({ fileName: 'large.glb', fileSizeBytes: 512 * 1024 * 1024, durationMs: 4200.456, status: 'success' });
+  monitor.recordLoad({ fileName: 'latest.glb', fileSizeBytes: 2048, durationMs: 20, status: 'failed' });
+
+  const loads = monitor.snapshot().recentLoads;
+  assert.equal(loads.length, 2);
+  assert.deepEqual(loads.map(load => load.fileName), ['large.glb', 'latest.glb']);
+  assert.equal(loads[0].fileSizeBytes, 512 * 1024 * 1024);
+  assert.equal(loads[0].durationMs, 4200.46);
+  assert.equal(loads[1].status, 'failed');
+  assert.ok(loads.every(load => !Object.hasOwn(load, 'fileBytes')));
+});
+
+test('missing or invalid file size remains unknown', () => {
+  const monitor = new PerformanceMonitor();
+  monitor.recordLoad({ fileName: 'unknown-size.glb', durationMs: 5, status: 'success' });
+  monitor.recordLoad({ fileName: 'invalid.glb', fileSizeBytes: 10, durationMs: -1, status: 'success' });
+  const loads = monitor.snapshot().recentLoads;
+  assert.equal(loads.length, 1);
+  assert.equal(loads[0].fileSizeBytes, null);
+});
