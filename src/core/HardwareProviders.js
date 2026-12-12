@@ -67,7 +67,9 @@ export function isHardwareProfile(value) {
   const version = typeof metadata.contract_version === 'string'
     ? metadata.contract_version.match(/^(\d+)\.(\d+)\.(\d+)$/)
     : null;
-  if (!version || Number(version[1]) !== 1 || metadata.schema_version !== 1) return false;
+  const isLegacyContract = metadata.contract_id === 'glb-viewer.hardware-profile';
+  if (!version || Number(version[1]) !== 1) return false;
+  if (metadata.schema_version !== 1 && !(isLegacyContract && metadata.schema_version === undefined)) return false;
 
   return Boolean(
     value.cpu && typeof value.cpu === 'object' &&
