@@ -137,3 +137,19 @@ test('available memory can inform the recommendation while null readings stay ne
   assert.equal(result.signals.memoryPressure, 0.063);
   assert.deepEqual(result.reasons, ['low_available_system_memory']);
 });
+
+test('rejects incompatible NativeRelay contract majors and profile schema versions', () => {
+  const incompatibleMajor = hardwareProfile();
+  incompatibleMajor.metadata.contract_version = '2.0.0';
+  assert.equal(isHardwareProfile(incompatibleMajor), false);
+
+  const incompatibleSchema = hardwareProfile();
+  incompatibleSchema.metadata.schema_version = 2;
+  assert.equal(isHardwareProfile(incompatibleSchema), false);
+});
+
+test('accepts additive compatible NativeRelay 1.x contract revisions', () => {
+  const compatible = hardwareProfile();
+  compatible.metadata.contract_version = '1.2.3';
+  assert.equal(isHardwareProfile(compatible), true);
+});
