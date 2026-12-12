@@ -1,4 +1,12 @@
 /** Independent local hardware signal providers. NativeRelay is optional. */
+
+// NativeRelay owns the canonical contract ID. Accept the former GLB Viewer ID
+// only as a compatibility path for older installed NativeRelay builds.
+const HARDWARE_PROFILE_CONTRACT_IDS = new Set([
+  'nativerelay.hardware-profile',
+  'glb-viewer.hardware-profile'
+]);
+
 export class NativeRelayHardwareProvider {
   constructor({ endpoint = '/__hardware/profile', fetchImpl = globalThis.fetch, timeoutMs = 1800 } = {}) {
     this.endpoint = endpoint; this.fetchImpl = fetchImpl; this.timeoutMs = timeoutMs;
@@ -47,10 +55,14 @@ export class BrowserCapabilityProvider {
 function finiteOrNull(value) { return Number.isFinite(value) ? value : null; }
 function browserUnavailable(reason) { return { available: false, status: reason, webgl: null }; }
 function unavailable(reason) { return { available: false, status: reason, profile: null }; }
+
 export function isHardwareProfile(value) {
+  const metadata = value?.metadata;
   return Boolean(value && typeof value === 'object' &&
-    value.metadata?.contract_id === 'glb-viewer.hardware-profile' &&
-    typeof value.metadata.contract_version === 'string' &&
+    metadata && typeof metadata === 'object' &&
+    HARDWARE_PROFILE_CONTRACT_IDS.has(metadata.contract_id) &&
+    typeof metadata.contract_version === 'string' &&
     value.cpu && typeof value.cpu === 'object' &&
-    value.memory && typeof value.memory === 'object' && Array.isArray(value.gpus));
+    value.memory && typeof value.memory === 'object' &&
+    Array.isArray(value.gpus));
 }
