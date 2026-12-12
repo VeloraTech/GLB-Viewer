@@ -8,8 +8,9 @@ A compatible MCP client can connect to a running GLB Viewer desktop session and:
 - Check viewer status and whether a model is loaded.
 - Read aggregate scene statistics.
 - List scene objects with transient IDs, names, types, visibility and parent relationships.
-- Select an object.
-- Change camera presets and viewport shading.
+- Inspect an individual object's transform, geometry counts and material properties.
+- Capture a bounded JPEG viewport screenshot, returned as an MCP image only when requested.
+- Select an object and change camera presets or viewport shading without changing model data.
 - Change object position, rotation and scale.
 - Show or hide objects and rename them.
 - Undo and redo scene edits.
@@ -23,7 +24,7 @@ The MCP server is a small Node.js script using only Node built-ins. It implement
 2. Install Node.js 18.17 or newer if it is not already installed.
 3. Add the MCP server to your MCP client using the configuration in [mcp-setup.md](mcp-setup.md).
 4. Start GLB Viewer and open a model.
-5. Connect the MCP client. Read-only tools can run immediately. Any tool that changes selection, camera, shading, model state, history or exports a file asks for confirmation in the GLB Viewer window.
+5. Connect the MCP client. Inspection, screenshots and view-only navigation/shading run without a prompt. Operations that change model state, history or export a file require confirmation in the GLB Viewer window.
 
 The server discovers the active viewer session through a per-session descriptor under %LOCALAPPDATA%\GLBViewer\mcp-sessions. The launcher creates a cryptographically random 256-bit token for each session and removes the descriptor on normal shutdown. The MCP server communicates with the desktop viewer over loopback only.
 
@@ -36,7 +37,7 @@ The server discovers the active viewer session through a per-session descriptor 
 - Read-only tools do not prompt. Every tool that changes viewer or model state asks for approval in the viewer window.
 - Object transforms, visibility and rename use the editor command history and can be undone.
 - Export produces a new edited GLB download; it does not overwrite the source file.
-- Model bytes, local paths, file names, geometry buffers and thumbnails are not sent to the MCP server. The server receives only tool arguments and the limited scene information returned by the viewer.
+- Original model bytes, local paths, file names, geometry buffers and texture bytes are not sent to the MCP server. A bounded viewport screenshot is returned to the requesting MCP client only when the capture tool is explicitly called; the app does not persist or upload it to a GLB Viewer service.
 - The browser website demo still has its own experimental same-page API; this MCP server targets the installed Windows desktop viewer.
 
 ## Tool reference
@@ -46,9 +47,11 @@ The server discovers the active viewer session through a per-session descriptor 
 | get_viewer_status | Read-only | Check viewer and model state |
 | get_scene_summary | Read-only | Aggregate geometry/material counts |
 | list_scene_objects | Read-only | Read object hierarchy |
-| select_scene_object | Approval | Select an object |
-| set_camera_preset | Approval | Front/back/left/right/top/bottom |
-| set_shading_mode | Approval | Material/wireframe/normal |
+| get_object_details | Read-only | Read one object's transform, geometry counts and material properties |
+| capture_screenshot | Read-only | Return a bounded JPEG viewport image |
+| select_scene_object | View-only | Select an object; no model edit |
+| set_camera_preset | View-only | Front/back/left/right/top/bottom |
+| set_shading_mode | View-only | Material/wireframe/normal; no material edit |
 | set_object_transform | Approval | Position/rotation/scale; undoable |
 | set_object_visibility | Approval | Show/hide; undoable |
 | rename_scene_object | Approval | Rename; undoable |
