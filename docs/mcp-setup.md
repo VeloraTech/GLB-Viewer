@@ -79,6 +79,9 @@ if (Test-Path -LiteralPath $activeFile) {
   if (Test-Path -LiteralPath $stagedAdapter) { $adapter = $stagedAdapter }
 }
 if (-not (Test-Path -LiteralPath $adapter)) { throw 'Remote MCP adapter not found. Install or update GLB Viewer first.' }
+# For browser/tunnel access, set the exact external host and browser origin before starting:
+# $env:GLB_VIEWER_MCP_ALLOWED_HOSTS = 'viewer.example.com'
+# $env:GLB_VIEWER_MCP_ALLOWED_ORIGINS = 'https://agent.example.com'
 node $adapter
 ~~~
 
