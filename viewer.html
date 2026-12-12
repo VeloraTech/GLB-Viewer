@@ -1560,6 +1560,61 @@ window.glbViewerAgent = Object.freeze({
     });
     return items;
   },
+  getObjectDetails(identifier) {
+    if(!currentModel)throw new Error('No model is loaded.');
+    const object=sceneStore.getObject(identifier);
+    if(!object||object.userData?.editorHelper)throw new Error('Unknown scene object ID.');
+    const geometry=object.geometry;
+    const materials=(Array.isArray(object.material)?object.material:[object.material]).filter(Boolean);
+    return {
+      id:object.uuid,name:object.name||object.type||'Object',type:object.type,
+      visible:Boolean(object.visible),isMesh:Boolean(object.isMesh),
+      parentId:object.parent&&object.parent!==scene?object.parent.uuid:null,
+      position:object.position.toArray(),
+      rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z,order:object.rotation.order},
+      scale:object.scale.toArray(),
+      geometry:geometry?{
+        type:geometry.type||'BufferGeometry',
+        vertices:geometry.attributes?.position?.count||0,
+        indices:geometry.index?.count||0,
+        groups:geometry.groups?.length||0
+      }:null,
+      materials:materials.map(material=>({
+        name:material.name||'',type:material.type||'Material',
+        color:material.color?.isColor?'#'+material.color.getHexString():null,
+        opacity:Number.isFinite(material.opacity)?material.opacity:null,
+        transparent:Boolean(material.transparent),
+        metalness:Number.isFinite(material.metalness)?material.metalness:null,
+        roughness:Number.isFinite(material.roughness)?material.roughness:null,
+        textureSlots:Object.keys(material).filter(key=>material[key]?.isTexture)
+      }))
+    };
+  },
+  captureScreenshot() {
+    if(!currentModel)throw new Error('No model is loaded.');
+    renderer.render(scene,activeCamera);
+    const source=renderer.domElement;
+    if(!source?.width||!source?.height)throw new Error('The viewport is not ready for a screenshot.');
+    const baseScale=Math.min(1,1280/source.width,720/source.height);
+    const canvas=document.createElement('canvas');
+    const context=canvas.getContext('2d');
+    if(!context)throw new Error('Could not create a screenshot canvas.');
+    for(const reduction of [1,0.85,0.7,0.55]) {
+      canvas.width=Math.max(1,Math.round(source.width*baseScale*reduction));
+      canvas.height=Math.max(1,Math.round(source.height*baseScale*reduction));
+      context.drawImage(source,0,0,canvas.width,canvas.height);
+      for(const quality of [0.82,0.72,0.62,0.5]) {
+        const dataUrl=canvas.toDataURL('image/jpeg',quality);
+        if(dataUrl.length<=2_800_000) {
+          return {
+            mimeType:'image/jpeg',data:dataUrl.slice(dataUrl.indexOf(',')+1),
+            width:canvas.width,height:canvas.height
+          };
+        }
+      }
+    }
+    throw new Error('The screenshot could not be compressed below the local MCP transfer limit.');
+  },
   selectSceneObject(identifier) {
     if(!currentModel)throw new Error('No model is loaded.');
     const object=sceneStore.getObject(identifier);
@@ -1631,9 +1686,13 @@ window.glbViewerAgent = Object.freeze({
 (() => {
   const token=window.__GLB_VIEWER_AGENT_TOKEN__;
   if(typeof token!=='string'||token.length!==64)return;
-  const readOnlyTools=new Set(['get_viewer_status','get_scene_summary','list_scene_objects']);
+  const approvalFreeTools=new Set([
+    'get_viewer_status','get_scene_summary','list_scene_objects','get_object_details','capture_screenshot',
+    'select_scene_object','set_camera_preset','set_shading_mode'
+  ]);
   const methodByTool={
     get_viewer_status:'getStatus',get_scene_summary:'getSceneSummary',list_scene_objects:'listSceneObjects',
+    get_object_details:'getObjectDetails',capture_screenshot:'captureScreenshot',
     select_scene_object:'selectSceneObject',set_camera_preset:'setCameraPreset',set_shading_mode:'setShadingMode',
     set_object_transform:'setObjectTransform',set_object_visibility:'setObjectVisibility',
     rename_scene_object:'renameSceneObject',undo_last_change:'undoLastChange',
@@ -1662,7 +1721,7 @@ window.glbViewerAgent = Object.freeze({
       const {tool,arguments:args={}}=command.payload||{};
       const method=methodByTool[tool];
       if(!method||typeof window.glbViewerAgent[method]!=='function')throw new Error('Unsupported MCP tool.');
-      if(!readOnlyTools.has(tool)) {
+      if(!approvalFreeTools.has(tool)) {
         const detail=JSON.stringify(args);
         const preview=detail.length>360?detail.slice(0,357)+'...':detail;
         const approved=window.confirm('GLB Viewer MCP approval\n\nAn AI agent requests permission to '+descriptions[tool]+'.\n\n'+preview+'\n\nAllow this action?');
@@ -1673,6 +1732,8 @@ window.glbViewerAgent = Object.freeze({
         case 'get_viewer_status': result=window.glbViewerAgent.getStatus(); break;
         case 'get_scene_summary': result=window.glbViewerAgent.getSceneSummary(); break;
         case 'list_scene_objects': result=window.glbViewerAgent.listSceneObjects(); break;
+        case 'get_object_details': result=window.glbViewerAgent.getObjectDetails(args.object_id); break;
+        case 'capture_screenshot': result=window.glbViewerAgent.captureScreenshot(); break;
         case 'select_scene_object': result=window.glbViewerAgent.selectSceneObject(args.object_id); break;
         case 'set_camera_preset': result=window.glbViewerAgent.setCameraPreset(args.preset); break;
         case 'set_shading_mode': result=window.glbViewerAgent.setShadingMode(args.mode); break;
