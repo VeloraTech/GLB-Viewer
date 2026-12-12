@@ -419,7 +419,7 @@
   <script type="module" src="script.js"></script>
 
   <script type="module">
-    import * as THREE from 'three';
+    let THREE = null;
     
 
     const hero = document.getElementById('hero');
@@ -435,6 +435,8 @@
     let scrollX = 0;
     let lastFrameTime = 0;
     let autoRotation = 0;
+    let heroInitPromise = null;
+    let heroInitialized = false;
 
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -443,8 +445,20 @@
       return clamp(window.scrollY / scrollable, 0, 1);
     }
 
-    function init() {
-      scene = new THREE.Scene();
+    async function init() {
+      if (heroInitPromise) return heroInitPromise;
+      heroInitPromise = (async () => {
+        try {
+          const threeModule = await import('three');
+          THREE = threeModule;
+          // If the hero left the viewport or the tab was hidden while the
+          // module was loading, defer WebGL setup until it becomes relevant.
+          if (document.hidden || !heroVisible) {
+            heroStarted = false;
+            heroInitPromise = null;
+            return;
+          }
+          scene = new THREE.Scene();
       scene.background = null;
 
       camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 100);
@@ -491,9 +505,20 @@
       scene.add(model);
       loading.classList.add('hidden');
 
-      window.addEventListener('resize', onResize, { passive: true });
-      window.addEventListener('scroll', updateScrollTarget, { passive: true });
-      updateScrollTarget();
+          window.addEventListener('resize', onResize, { passive: true });
+          window.addEventListener('scroll', updateScrollTarget, { passive: true });
+          updateScrollTarget();
+          heroInitialized = true;
+          if (!document.hidden && heroVisible) startHero();
+        } catch (error) {
+          console.error('GLB Viewer hero preview could not initialize:', error);
+          loading.classList.add('hidden');
+          errorEl.style.display = 'block';
+          heroStarted = false;
+          heroInitPromise = null;
+        }
+      })();
+      return heroInitPromise;
     }
 
     function updateScrollTarget() {
@@ -524,9 +549,9 @@
       if (reducedMotion) return;
       if (!heroStarted) {
         heroStarted = true;
-        init();
+        void init();
       }
-      if (document.hidden || !heroVisible || heroFrame) return;
+      if (!heroInitialized || document.hidden || !heroVisible || heroFrame) return;
       heroFrame = requestAnimationFrame(animate);
     }
     function animate(timestamp = 0) {
