@@ -1,6 +1,6 @@
 {
   "name": "GLB Viewer FAQ",
-  "version": "1.0.15",
+  "version": "1.0.16",
   "questions": [
     {
       "category": "Getting started",
@@ -71,6 +71,11 @@
       "category": "Performance & troubleshooting",
       "question": "What can I do if the 3D preview is blank?",
       "answer": "Check that WebGL is enabled and your browser and graphics drivers are current. Try Chrome or Edge, reload the page, and test a known-good .glb file. If the problem continues, report your operating system, browser version and reproduction steps on GitHub—do not attach private model files."
+    },
+    {
+      "category": "AI agents & MCP",
+      "question": "Does GLB Viewer support MCP or AI agents?",
+      "answer": "Yes. The Windows desktop viewer includes a local stdio MCP server for compatible AI clients. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer. MCP access is local to the same Windows user session; the server does not expose a remote endpoint."
     }
   ]
 }
