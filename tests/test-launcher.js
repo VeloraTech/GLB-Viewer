@@ -130,6 +130,7 @@ function rawGet(port, requestTarget) {
       if (threeRuntime.status === 200 && threeRuntime.body.length > 100000) pass('installed viewer serves the local Three.js runtime');
       else fail('installed viewer serves the local Three.js runtime', `HTTP ${threeRuntime.status}, ${threeRuntime.body.length} bytes`);
       const requiredAssets = [
+        '/mcp-server.mjs',
         '/three/examples/jsm/loaders/GLTFLoader.js',
         '/three/examples/jsm/controls/OrbitControls.js',
         '/three/examples/jsm/controls/TransformControls.js',
