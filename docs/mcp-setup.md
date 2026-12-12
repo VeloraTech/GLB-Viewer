@@ -63,7 +63,11 @@ The optional HTTP adapter is `mcp-http-server.mjs`. It wraps the existing stdio 
 In PowerShell:
 
 ~~~powershell
-$env:GLB_VIEWER_MCP_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 32
+$rng.GetBytes($bytes)
+$env:GLB_VIEWER_MCP_TOKEN = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
+$rng.Dispose()
 $env:GLB_VIEWER_MCP_HOST = '127.0.0.1'
 $env:GLB_VIEWER_MCP_PORT = '8765'
 node 'C:\Program Files\GLB Viewer\mcp-http-server.mjs'
