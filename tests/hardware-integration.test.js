@@ -2,7 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NativeRelayHardwareProvider, BrowserCapabilityProvider, isHardwareProfile } from '../src/core/HardwareProviders.js';
 import { evaluateAdaptiveQuality } from '../src/core/AdaptiveQualityPolicy.js';
-const profile = { metadata: { contract_id: 'glb-viewer.hardware-profile', contract_version: '1.0.0' }, cpu: { logical_count: 4 }, memory: { total_bytes: 8_000_000_000, available_bytes: 4_000_000_000 }, gpus: [], power: { source: 'ac', battery: { present: false, charge_percent: null } } };
+const profile = {
+  metadata: {
+    contract_id: 'nativerelay.hardware-profile',
+    contract_version: '1.0.0',
+    schema_version: 1,
+    provider: 'NativeRelay'
+  },
+  cpu: { logical_count: 4, availability: 'available' },
+  memory: { total_bytes: 8_000_000_000, available_bytes: 4_000_000_000, availability: 'available' },
+  gpus: [],
+  power: {
+    source: 'ac',
+    availability: 'available',
+    battery: { present: false, charge_percent: null, availability: 'not_applicable' }
+  }
+};
 const noMeasurements = { frame: { sampleCount: 0, p95FrameMs: null } };
 test('accepts versioned NativeRelay profile contract', () => { assert.equal(isHardwareProfile(profile), true); assert.equal(isHardwareProfile({ ...profile, metadata: {} }), false); });
 test('NativeRelay failure is isolated', async () => { const r = await new NativeRelayHardwareProvider({ fetchImpl: async () => { throw Error('offline'); } }).getProfile(); assert.equal(r.available, false); assert.equal(r.profile, null); });
@@ -23,5 +38,5 @@ test('browser provider treats individual parameter exceptions as unknown', () =>
 });
 test('all providers unavailable selects conservative defaults without fabricated metrics', () => { const d = evaluateAdaptiveQuality({ nativeRelay: { available: false }, browser: { available: false }, performance: noMeasurements }); assert.equal(d.level, 'conservative'); assert.equal(d.signals.memoryPressure, null); assert.deepEqual(d.reasons, ['no_capability_signals_available']); });
 test('low memory pressure independently recommends conservative quality', () => { const p = structuredClone(profile); p.memory.available_bytes = 500_000_000; const d = evaluateAdaptiveQuality({ nativeRelay: { available: true, profile: p }, browser: { available: false }, performance: noMeasurements }); assert.equal(d.level, 'conservative'); assert.ok(d.reasons.includes('low_available_system_memory')); });
-test('unknown memory and battery readings do not become zero', () => { const p = structuredClone(profile); p.memory.available_bytes = null; p.power.battery = { present: true, charge_percent: null }; const d = evaluateAdaptiveQuality({ nativeRelay: { available: true, profile: p }, browser: { available: false }, performance: noMeasurements }); assert.equal(d.level, 'balanced'); assert.equal(d.signals.memoryPressure, null); });
+test('unknown memory and battery readings do not become zero', () => { const p = structuredClone(profile); p.memory.available_bytes = null; p.power.battery = { present: true, charge_percent: null, availability: 'available' }; const d = evaluateAdaptiveQuality({ nativeRelay: { available: true, profile: p }, browser: { available: false }, performance: noMeasurements }); assert.equal(d.level, 'balanced'); assert.equal(d.signals.memoryPressure, null); });
 test('measured slow frame time independently recommends conservative quality', () => { const d = evaluateAdaptiveQuality({ nativeRelay: { available: false }, browser: { available: false }, performance: { frame: { sampleCount: 30, p95FrameMs: 40 } } }); assert.equal(d.level, 'conservative'); assert.ok(d.reasons.includes('measured_slow_frame_time')); });
