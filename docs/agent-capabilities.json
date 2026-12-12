@@ -2,11 +2,11 @@
   "schemaVersion": "1.2",
   "product": "GLB Viewer",
   "status": "local-stdio-mcp",
-      "optional-streamable-http-mcp",
   "transport": {
     "available": [
       "same-page-javascript",
-      "local-stdio-mcp"
+      "local-stdio-mcp",
+      "optional-streamable-http-mcp"
     ],
     "planned": [],
     "networkListener": false,
