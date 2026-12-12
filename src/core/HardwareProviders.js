@@ -58,11 +58,20 @@ function unavailable(reason) { return { available: false, status: reason, profil
 
 export function isHardwareProfile(value) {
   const metadata = value?.metadata;
-  return Boolean(value && typeof value === 'object' &&
-    metadata && typeof metadata === 'object' &&
-    HARDWARE_PROFILE_CONTRACT_IDS.has(metadata.contract_id) &&
-    typeof metadata.contract_version === 'string' &&
+  if (!value || typeof value !== 'object' || !metadata || typeof metadata !== 'object') return false;
+  if (!HARDWARE_PROFILE_CONTRACT_IDS.has(metadata.contract_id)) return false;
+
+  // NativeRelay versions the public profile contract separately from the
+  // resource-snapshot schema. Accept compatible 1.x contract revisions, but
+  // do not silently consume an unknown major or snapshot schema.
+  const version = typeof metadata.contract_version === 'string'
+    ? metadata.contract_version.match(/^(\\d+)\\.(\\d+)\\.(\\d+)$/)
+    : null;
+  if (!version || Number(version[1]) !== 1 || metadata.schema_version !== 1) return false;
+
+  return Boolean(
     value.cpu && typeof value.cpu === 'object' &&
     value.memory && typeof value.memory === 'object' &&
-    Array.isArray(value.gpus));
+    Array.isArray(value.gpus)
+  );
 }
