@@ -33,3 +33,8 @@ test('the launcher validates every direct local module imported by viewer.html',
     assert.ok(required.has(asset), 'launcher does not validate viewer dependency: ' + asset);
   }
 });
+
+test('both MCP transports are staged for existing auto-updated installations', () => {
+  assert.match(updater, /^\s*'mcp-server\.mjs',?\s*$/m);
+  assert.match(updater, /^\s*'mcp-http-server\.mjs',?\s*$/m);
+});
