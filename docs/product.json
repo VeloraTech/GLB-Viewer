@@ -1,0 +1,142 @@
+{
+  "name": "GLB Viewer",
+  "version": "1.0.16",
+  "publisher": "VeloraTech",
+  "website": "https://veloratech.github.io/GLB-Viewer/",
+  "repository": "https://github.com/VeloraTech/GLB-Viewer",
+  "releases": "https://github.com/VeloraTech/GLB-Viewer/releases",
+  "license": "MIT",
+  "price": "Free; no subscription or account required",
+  "formats": {
+    "input": [
+      ".glb",
+      ".gltf"
+    ],
+    "export": [
+      ".glb"
+    ]
+  },
+  "platforms": {
+    "windows": {
+      "browser": true,
+      "desktopWorkflow": true,
+      "openWith": true,
+      "architecture": "64-bit Windows launcher; selected files are served through a loopback-only local HTTP server"
+    },
+    "android": {
+      "browser": true,
+      "nativeApp": false
+    },
+    "macos": {
+      "browser": true,
+      "nativeApp": false
+    },
+    "linux": {
+      "browser": true,
+      "nativeApp": false
+    },
+    "ios": {
+      "supported": false
+    }
+  },
+  "browserRequirements": "Modern Chrome or Edge with WebGL support; performance depends on device graphics, memory and model complexity.",
+  "privacy": {
+    "modelFilesUploaded": false,
+    "accountsRequired": false,
+    "cloudModelStorage": false,
+    "analytics": "GoatCounter aggregate page views and generic interaction events; no model data, filenames, paths, sizes, search text, persistent identifiers or fingerprints. Unique-visit estimates temporarily process IP and User-Agent in memory."
+  },
+  "browserViewer": {
+    "features": [
+      "Open local GLB and glTF files",
+      "Orbit, pan and zoom",
+      "Perspective and orthographic camera",
+      "Camera presets",
+      "Material, wireframe and normals shading",
+      "Object selection",
+      "Transforms",
+      "Lighting and material appearance controls",
+      "Mesh statistics",
+      "Export edited GLB copy"
+    ],
+    "limitations": [
+      "Requires website and web rendering resources",
+      "Subset of Windows desktop editor",
+      "Not an offline native app"
+    ]
+  },
+  "windowsDesktop": {
+    "features": [
+      "Windows Open With integration for .glb",
+      "Start menu launcher",
+      "Bundled viewer and Three.js runtime",
+      "Scene editing and GLB export",
+      "Command search",
+      "Diagnostics",
+      "Undo and redo",
+      "NativeRelay-informed adaptive render resolution (optional local hardware profile)"
+    ],
+    "limitations": [
+      "64-bit Windows installer only",
+      "Installer currently unsigned",
+      "No native macOS or Linux app"
+    ]
+  },
+  "documentation": {
+    "platformSupport": "https://github.com/VeloraTech/GLB-Viewer/blob/main/PLATFORM_SUPPORT.md",
+    "privacy": "https://veloratech.github.io/GLB-Viewer/privacy.html",
+    "faq": "https://veloratech.github.io/GLB-Viewer/faq.json",
+    "agentApi": "https://veloratech.github.io/GLB-Viewer/agent-api.md",
+    "mcpSetup": "https://veloratech.github.io/GLB-Viewer/mcp-setup.md",
+    "performanceBenchmarks": "https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md",
+    "llmsFull": "https://veloratech.github.io/GLB-Viewer/llms-full.txt"
+  },
+  "agentIntegration": {
+    "platform": "Windows desktop viewer",
+    "transport": "local stdio MCP with optional Streamable HTTP",
+    "optionalHttpTransport": {
+      "available": true,
+      "enabledByDefault": false,
+      "bindAddressDefault": "127.0.0.1",
+      "authentication": "Bearer token (minimum 32 characters)",
+      "remoteAccess": "Private authenticated HTTPS tunnel",
+      "publicHostedEndpoint": false
+    },
+    "nodeRequirement": "Node.js 18.17 or newer",
+    "tools": [
+      "get_viewer_status",
+      "get_scene_summary",
+      "list_scene_objects",
+      "get_object_details",
+      "capture_screenshot",
+      "select_scene_object",
+      "set_camera_preset",
+      "set_shading_mode",
+      "set_object_transform",
+      "set_object_visibility",
+      "rename_scene_object",
+      "undo_last_change",
+      "redo_last_change",
+      "export_glb_copy"
+    ],
+    "readOnlyByDefault": true,
+    "mutationsRequireViewerConfirmation": true,
+    "networkListener": false,
+    "modelBytesTransmitted": false,
+    "screenshotsReturnedOnlyOnExplicitRequest": true
+  },
+  "adaptiveRendering": {
+    "signals": [
+      "optional NativeRelay static hardware profile",
+      "browser WebGL capabilities",
+      "rolling measured frame times"
+    ],
+    "balancedPixelRatioCap": 2,
+    "conservativePixelRatioCap": 1.25,
+    "degradeConfirmations": 2,
+    "recoveryConfirmations": 4,
+    "dynamicNativeRelayResourcePolling": false,
+    "changesModelData": false,
+    "nativeRelayBuildRequirement": "NativeRelay main source build required until a release containing the hardware CLI is published; PyPI v0.4.0 does not include the hardware command"
+  }
+}
