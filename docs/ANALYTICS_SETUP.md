@@ -19,8 +19,8 @@ The loader is included by the homepage, privacy notice and guide pages. It sends
 
 GoatCounter's documented unique-visit calculation temporarily uses the site ID, IP address and User-Agent in memory for up to eight hours; raw IP and User-Agent values are not stored in its database. This is the tradeoff behind its unique-visit estimates. If you require zero transient IP/User-Agent processing, disable session-based unique-visit calculation and rely on aggregate page counts instead.
 
-## Events currently intended
-The event adapter reports generic counts for direct Windows download clicks, platform-option clicks, demo opens, file-picker interactions, export-button clicks, FAQ search/filter/open interactions and GitHub outbound clicks. It does not include selected file names, paths, file sizes, model content, thumbnails, scene data, query text, persistent visitor identifiers or fingerprints. Events are sent as events without session deduplication.
+## Events currently sent
+The active event adapter reports generic counts for direct Windows download clicks, platform-option clicks, demo opens, file-picker interactions, export-button clicks, FAQ search/filter/open interactions and GitHub outbound clicks. It does not include selected file names, paths, file sizes, model content, thumbnails, scene data, query text, persistent visitor identifiers or fingerprints. Events are sent as events without session deduplication.
 
 ## What to monitor
 - Aggregate visits and unique-visit estimates.
