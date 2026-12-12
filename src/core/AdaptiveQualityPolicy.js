@@ -7,19 +7,24 @@ export function evaluateAdaptiveQuality({ nativeRelay, browser, performance } = 
   let level = 'conservative';
   const profile = nativeRelay?.available ? nativeRelay.profile : null;
   const memory = profile?.memory;
-  const memoryAvailability = memory?.availability;
-  const memoryIsUsable = memoryAvailability === 'available' || memoryAvailability === 'estimated';
+  const legacyProfile = profile?.metadata?.contract_id === 'glb-viewer.hardware-profile';
+  const isUsable = (availability, hasValue) =>
+    availability === 'available' || availability === 'estimated' ||
+    (legacyProfile && availability === undefined && hasValue);
+  const memoryIsUsable = isUsable(memory?.availability, Number.isFinite(memory?.total_bytes) && memory.total_bytes > 0);
   const availableBytes = memoryIsUsable && Number.isFinite(memory?.available_bytes) ? memory.available_bytes : null;
   const memoryTotal = memoryIsUsable && Number.isFinite(memory?.total_bytes) && memory.total_bytes > 0 ? memory.total_bytes : null;
   const memoryPressure = availableBytes !== null && memoryTotal !== null
     ? availableBytes / memoryTotal
     : null;
 
-  const cpuIsUsable = ['available', 'estimated'].includes(profile?.cpu?.availability) &&
-    Number.isFinite(profile?.cpu?.logical_count) && profile.cpu.logical_count > 0;
+  const cpuIsUsable = isUsable(
+    profile?.cpu?.availability,
+    Number.isFinite(profile?.cpu?.logical_count) && profile.cpu.logical_count > 0
+  );
   const memoryIsUsableSignal = memoryIsUsable && memoryTotal !== null;
   const gpuIsUsable = Array.isArray(profile?.gpus) &&
-    profile.gpus.some(gpu => ['available', 'estimated'].includes(gpu?.availability) && typeof gpu.model === 'string' && gpu.model.length > 0);
+    profile.gpus.some(gpu => isUsable(gpu?.availability, typeof gpu?.model === 'string' && gpu.model.length > 0));
   const hasNativeRelaySignal = Boolean(nativeRelay?.available && (cpuIsUsable || memoryIsUsableSignal || gpuIsUsable));
   const hasCapabilitySignal = Boolean(hasNativeRelaySignal || browser?.available ||
     (Number.isFinite(performance?.frame?.p95FrameMs) && performance.frame.sampleCount >= 30));
@@ -38,9 +43,13 @@ export function evaluateAdaptiveQuality({ nativeRelay, browser, performance } = 
   }
 
   const power = profile?.power;
-  const battery = power?.availability === 'available' && power?.battery?.availability === 'available'
-    ? power.battery
-    : null;
+  const battery = isUsable(
+    power?.availability,
+    power?.battery && typeof power.battery === 'object'
+  ) && isUsable(
+    power?.battery?.availability,
+    power?.battery?.present === true
+  ) ? power.battery : null;
   if (battery?.present === true && battery.charge_percent !== null &&
       Number.isFinite(battery.charge_percent) && battery.charge_percent <= 15 &&
       power?.source === 'battery') {
