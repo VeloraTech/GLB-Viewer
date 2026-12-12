@@ -79,6 +79,8 @@ The desktop viewer is designed to read the file you explicitly open on your comp
 
 Read the full [Privacy Notice](docs/privacy.html). See [Analytics setup](docs/ANALYTICS_SETUP.md) for privacy-conscious aggregate measurement and [MCP integration](docs/mcp-setup.md) to connect an AI client to the Windows desktop viewer.
 
+See [Performance measurement and large-model validation](docs/performance-benchmarks.md) for local diagnostics and a repeatable large-GLB test protocol.
+
 ## Project details
 
 - **Rendering:** Three.js
