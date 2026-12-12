@@ -88,6 +88,9 @@ test('search landing pages and machine-readable product references are published
   assert.equal(product.license, 'MIT');
   assert.equal(product.platforms.windows.openWith, true);
   assert.equal(product.platforms.macos.nativeApp, false);
+  assert.equal(product.agentIntegration.transport, 'local stdio MCP');
+  assert.equal(product.agentIntegration.networkListener, false);
+  assert.match(sitemap, /mcp-setup\.md/);
   assert.match(sitemap, /guides\/open-glb-files-online\.html/);
   assert.match(sitemap, /guides\/open-glb-files-windows\.html/);
   assert.match(sitemap, /guides\/glb-vs-gltf\.html/);
