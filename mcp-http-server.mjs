@@ -191,9 +191,6 @@ if (process.argv.includes('--self-test')) {
 
   server.listen(PORT, HOST, () => {
     process.stdout.write('GLB Viewer private local MCP listening at http://' + HOST + ':' + PORT + '/mcp\n');
-    if (HOST !== '127.0.0.1' && HOST !== '::1' && HOST !== 'localhost') {
-      process.stderr.write('WARNING: MCP is bound to a non-loopback interface. Use a private authenticated tunnel; never expose this port directly to the internet.\n');
-    }
   });
 
   function shutdown() {
