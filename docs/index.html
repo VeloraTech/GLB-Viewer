@@ -124,8 +124,8 @@
         <div>Loading sample model…</div>
       </div>
       <div class="hero-error" id="hero-error">
-        <h3>Sample model failed to load</h3>
-        <p>The 3D demo could not be displayed. You can still download and use the viewer locally.</p>
+        <h3>3D preview unavailable</h3>
+        <p>The decorative preview could not be initialized. You can still download and use the viewer locally.</p>
       </div>
       <div class="hero-content">
         <span class="hero-eyebrow"><span class="status-dot"></span> A focused tool for 3D files</span>
@@ -420,7 +420,7 @@
 
   <script type="module">
     let THREE = null;
-    
+
 
     const hero = document.getElementById('hero');
     const container = document.getElementById('hero-3d');
@@ -460,10 +460,10 @@
           }
           scene = new THREE.Scene();
           scene.background = null;
-    
+
           camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 100);
           camera.position.set(0, 0, 4);
-    
+
           renderer = new THREE.WebGLRenderer({
             antialias: true,
             alpha: true,
@@ -474,18 +474,18 @@
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
           renderer.toneMapping = THREE.ReinhardToneMapping;
           container.appendChild(renderer.domElement);
-    
+
           const ambient = new THREE.AmbientLight(0xffffff, 0.65);
           scene.add(ambient);
-    
+
           const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
           keyLight.position.set(3, 5, 4);
           scene.add(keyLight);
-    
+
           const fillLight = new THREE.DirectionalLight(0x8ba8ff, 0.7);
           fillLight.position.set(-4, 1, -3);
           scene.add(fillLight);
-    
+
           // Build the hero's sample ring locally. This avoids a fragile third-party
           // binary request, so the decorative preview is available even offline.
           const ringGeometry = new THREE.TorusGeometry(0.92, 0.29, 48, 160);
@@ -549,6 +549,8 @@
       if (reducedMotion) return;
       if (!heroStarted) {
         heroStarted = true;
+        errorEl.style.display = 'none';
+        loading.classList.remove('hidden');
         void init();
       }
       if (!heroInitialized || document.hidden || !heroVisible || heroFrame) return;
