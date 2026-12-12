@@ -178,6 +178,8 @@ fn validate_installation(root: &Path) -> io::Result<()> {
         "three/examples/jsm/environments/RoomEnvironment.js",
         "three/examples/jsm/exporters/GLTFExporter.js",
         "src/editor/ViewerShell.js",
+        "src/editor/EditorStateStore.js",
+        "src/editor/ToolRegistry.js",
         "src/editor/WorkspaceManager.js",
         "src/editor/ViewportInteraction.js",
         "src/editor/SceneRuntime.js",
