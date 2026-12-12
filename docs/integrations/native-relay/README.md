@@ -16,9 +16,24 @@ NativeRelay is the owner of the hardware contract. GLB Viewer consumes the platf
 
 The launcher bounds NativeRelay execution to four seconds and stdout to one MiB. The browser request has a separate short timeout. The launcher starts the executable directly, without shell interpolation.
 
+## Required NativeRelay build
+
+**Important version boundary:** the current NativeRelay repository `main` branch contains the hardware API and `hardware` CLI command, but the published `v0.4.0` tag / PyPI package does not. I checked both CLI versions: `v0.4.0` has no `hardware` subcommand; current `main` does. Installing the PyPI `nativerelay==0.4.0` package alone therefore will not enable this GLB Viewer integration.
+
+Until NativeRelay publishes a release containing the hardware API, build/install the current repository source (Python 3.11+):
+
+```powershell
+git clone https://github.com/VeloraTech/NativeRelay.git
+cd NativeRelay
+python -m pip install --no-build-isolation --force-reinstall .
+nativerelay hardware --json
+```
+
+The final command should print a JSON object whose metadata contract ID is `nativerelay.hardware-profile`. If it reports an invalid command, the installed executable is still the older build. The GLB Viewer launcher degrades cleanly to browser WebGL and measured frame-time signals when NativeRelay is absent or incompatible.
+
 ## Install and configure
 
-Install NativeRelay using its [official project instructions](https://github.com/VeloraTech/NativeRelay) and make its executable available on the launcher's `PATH`. The default executable name is `nativerelay`.
+After installing a source build that includes the hardware command, make its executable available on the launcher's `PATH`. The default executable name is `nativerelay`.
 
 If it is not on `PATH`, set `NATIVERELAY_EXE` to the full executable path in the environment inherited by GLB Viewer. For example, in PowerShell before launching:
 
