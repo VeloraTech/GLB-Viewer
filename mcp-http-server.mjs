@@ -70,7 +70,7 @@ if (process.argv.includes('--self-test')) {
   function sendRpc(message) {
     const hasId = Object.prototype.hasOwnProperty.call(message, 'id');
     if (!hasId) {
-      child.stdin.write(JSON.stringify(message) + '\\n');
+      child.stdin.write(JSON.stringify(message) + '\n');
       return Promise.resolve(null);
     }
     // Each HTTP caller gets an isolated JSON-RPC ID namespace even though all
@@ -88,7 +88,7 @@ if (process.argv.includes('--self-test')) {
         reject,
         timer
       });
-      child.stdin.write(JSON.stringify(forwarded) + '\\n', error => {
+      child.stdin.write(JSON.stringify(forwarded) + '\n', error => {
         if (!error) return;
         clearTimeout(timer);
         pending.delete(internalId);
