@@ -23,7 +23,7 @@ test('hero animation does not schedule duplicate animation-frame loops', () => {
 });
 
 test('homepage hero module is syntactically valid after lazy initialization changes', () => {
-  const modules = [...homepage.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+  const modules = [...homepage.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
   assert.ok(modules.length > 0);
   for (const [index, match] of modules.entries()) {
     const result = spawnSync(process.execPath, ['--input-type=module', '--check'], {
