@@ -83,7 +83,8 @@
           {"@type":"Question","name":"Why does Windows SmartScreen warn about the installer?","acceptedAnswer":{"@type":"Answer","text":"The current Windows installer is not digitally signed, so Windows may show an unfamiliar-app warning. Download it only from the official GitHub Releases page, review the source and packaging scripts, and install only if you trust the project."}},
           {"@type":"Question","name":"Why is my large GLB file slow or not opening?","acceptedAnswer":{"@type":"Answer","text":"3D rendering depends on model geometry, texture dimensions, available memory, browser limits and GPU support. Try a recent Chrome or Edge release, close other GPU-heavy tabs, and test a smaller or optimized copy. Very large scenes may exceed a device's available resources."}},
           {"@type":"Question","name":"What can I do if the 3D preview is blank?","acceptedAnswer":{"@type":"Answer","text":"Check that WebGL is enabled and your browser and graphics drivers are current. Try Chrome or Edge, reload the page, and test a known-good .glb file. If the problem continues, report your operating system, browser version and reproduction steps on GitHub—do not attach private model files."}},
-          {"@type":"Question","name":"Does GLB Viewer support MCP or AI agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. The Windows desktop viewer includes a local stdio MCP server for compatible AI clients. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer. MCP access is local to the same Windows user session; the server does not expose a remote endpoint."}}
+          {"@type":"Question","name":"Does GLB Viewer support MCP or AI agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. The Windows desktop viewer includes a local stdio MCP server for compatible AI clients. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer. MCP access is local to the same Windows user session; the server does not expose a remote endpoint."}},
+          {"@type":"Question","name":"Does adaptive rendering require NativeRelay?","acceptedAnswer":{"@type":"Answer","text":"No. GLB Viewer still works without NativeRelay and uses browser WebGL capabilities plus measured frame times. NativeRelay is an optional extra signal for the Windows desktop workflow. Until NativeRelay publishes a release containing its hardware CLI, this optional integration requires a source build from the NativeRelay main branch; the published v0.4.0 package does not include the hardware command."}}
 
         ]
       }
@@ -243,7 +244,7 @@
               <button type="button" class="faq-filter" data-faq-filter="Windows setup">Windows setup</button>
               <button type="button" class="faq-filter" data-faq-filter="Performance & troubleshooting">Performance & troubleshooting</button>
             </div>
-            <p class="faq-count" id="faq-count" aria-live="polite">15 answers</p>
+            <p class="faq-count" id="faq-count" aria-live="polite">16 answers</p>
           </div>
           <details class="faq-item" data-faq-category="Getting started">
             <summary><span class="faq-number">01</span><span class="faq-question">How do I open a GLB file online?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
@@ -304,6 +305,10 @@
           <details class="faq-item" data-faq-category="AI agents & MCP">
             <summary><span class="faq-number">15</span><span class="faq-question">Does GLB Viewer support MCP or AI agents?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
             <div class="faq-answer"><p>Yes. The Windows desktop viewer includes a local stdio MCP server for compatible AI clients. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer. MCP access is local to the same Windows user session; the server does not expose a remote endpoint.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Performance & troubleshooting">
+            <summary><span class="faq-number">16</span><span class="faq-question">Does adaptive rendering require NativeRelay?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>No. GLB Viewer still works without NativeRelay and uses browser WebGL capabilities plus measured frame times. NativeRelay is an optional extra signal for the Windows desktop workflow. Until NativeRelay publishes a release containing its hardware CLI, this optional integration requires a source build from the NativeRelay main branch; the published v0.4.0 package does not include the hardware command.</p></div>
           </details>
           <p class="faq-empty" hidden>No matching answers. <a href="https://github.com/VeloraTech/GLB-Viewer/issues" target="_blank" rel="noopener">Ask the project on GitHub</a>.</p>
         </div>
