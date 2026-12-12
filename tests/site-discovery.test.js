@@ -97,6 +97,11 @@ test('search landing pages and machine-readable product references are published
   assert.equal(product.platforms.macos.nativeApp, false);
   assert.equal(product.agentIntegration.transport, 'local stdio MCP');
   assert.equal(product.agentIntegration.networkListener, false);
+  assert.equal(product.agentIntegration.tools.length, 14);
+  assert.equal(product.documentation.performanceBenchmarks, 'https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md');
+  assert.match(read('docs/llms-full.txt'), /14 tools/);
+  assert.doesNotMatch(read('docs/llms-full.txt'), /12 tools/);
+  assert.match(read('docs/llms-full.txt'), /Performance diagnostics and large-model validation/);
   assert.match(sitemap, /mcp-setup\.md/);
   assert.match(sitemap, /guides\/open-glb-files-online\.html/);
   assert.match(sitemap, /guides\/open-glb-files-windows\.html/);
