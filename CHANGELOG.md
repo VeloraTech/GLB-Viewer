@@ -10,7 +10,7 @@ Unreleased work is not listed as a published release. There is no published `v1.
 - Added Host and CORS allowlists, bearer-token authentication, request-size limits, and no-store responses to the HTTP MCP adapter.
 - Deferred GLTFExporter loading until an explicit export request.
 - Paused the desktop animation-frame loop while its tab is hidden and resumes with a fresh clock delta when visible.
-- Completed the Windows staged-update and launcher dependency manifests for all direct viewer imports; added regression checks so new imports cannot be omitted silently.
+- Completed the Windows staged-update and launcher dependency manifests for all direct viewer imports, and stage both MCP transports for existing installations; added regression checks so new imports cannot be omitted silently.
 - Added integration and lifecycle tests for the HTTP MCP transport and render-loop visibility handling.
 
 
