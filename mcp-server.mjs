@@ -101,7 +101,7 @@ async function handle(message) {
       protocolVersion:params.protocolVersion || PROTOCOL_VERSION,
       capabilities:{tools:{listChanged:false}},
       serverInfo:{name:'glb-viewer',version:'0.1.0'},
-      instructions:'Connects only to a running local GLB Viewer desktop session. Scene reads stay local. Every operation that changes the viewer or model requires approval in the GLB Viewer window.'
+      instructions:'Connects only to a running local GLB Viewer desktop session. Inspection and viewport-only controls do not edit model data. Operations that change model state, history or exports require approval in the GLB Viewer window. Viewport screenshots are returned only when explicitly requested.'
     }});
     return;
   }
