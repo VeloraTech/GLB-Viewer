@@ -96,6 +96,8 @@
       "get_viewer_status",
       "get_scene_summary",
       "list_scene_objects",
+      "get_object_details",
+      "capture_screenshot",
       "select_scene_object",
       "set_camera_preset",
       "set_shading_mode",
@@ -109,6 +111,7 @@
     "readOnlyByDefault": true,
     "mutationsRequireViewerConfirmation": true,
     "networkListener": false,
-    "modelBytesTransmitted": false
+    "modelBytesTransmitted": false,
+    "screenshotsReturnedOnlyOnExplicitRequest": true
   }
 }
