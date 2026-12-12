@@ -10,6 +10,9 @@
 - Connect MCP-compatible AI clients to the Windows desktop viewer through a local stdio MCP server; inspection and on-demand viewport screenshots are available without approval, while model edits and exports require viewer approval.
 - Process selected models locally; GLB Viewer does not upload model files to its application servers.
 
+## NativeRelay installation
+- NativeRelay integration currently requires a source build from its `main` branch: the published `v0.4.0` package does not include the `hardware` CLI command yet.
+
 ## Adaptive rendering
 - On Windows, the renderer uses NativeRelay's static hardware profile (when available), WebGL capabilities and measured frame times to adjust render resolution conservatively; it does not poll NativeRelay's dynamic resource stream.
 
