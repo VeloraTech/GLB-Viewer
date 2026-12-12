@@ -84,6 +84,8 @@ try {
   Write-UpdateLog "Update available: $installedCommit -> $commitSha."
   $assets = @(
     'viewer.html',
+    'mcp-server.mjs',
+    'mcp-http-server.mjs',
     'sample/ring.glb',
     'src/editor/ViewerShell.js',
     'src/editor/EditorStateStore.js',
