@@ -65,7 +65,7 @@ export function isHardwareProfile(value) {
   // resource-snapshot schema. Accept compatible 1.x contract revisions, but
   // do not silently consume an unknown major or snapshot schema.
   const version = typeof metadata.contract_version === 'string'
-    ? metadata.contract_version.match(/^(\\d+)\\.(\\d+)\\.(\\d+)$/)
+    ? metadata.contract_version.match(/^(\d+)\.(\d+)\.(\d+)$/)
     : null;
   if (!version || Number(version[1]) !== 1 || metadata.schema_version !== 1) return false;
 
