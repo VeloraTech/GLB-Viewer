@@ -88,6 +88,7 @@ jobs:
             "three/examples/jsm/loaders/GLTFLoader.js",
             "src/editor/ViewerShell.js",
             "src/core/ResourceDisposer.js",
+            "src/core/RenderLoopLifecycle.js",
             "scripts/update-viewer.ps1"
           )
           foreach ($relative in $requiredFiles) {
