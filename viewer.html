@@ -1856,8 +1856,16 @@ document.getElementById('file-picker-btn').addEventListener('click', () => {
 });
 document.getElementById('diagnostics-btn').addEventListener('click', () => {
   const gl = renderer.getContext();
+  const navigation = performance.getEntriesByType('navigation')[0] || null;
+  const firstContentfulPaint = performance.getEntriesByName('first-contentful-paint')[0] || null;
   const diagnostics = {
     ...performanceMonitor.snapshot(),
+    startup: {
+      domInteractiveMs: navigation?.domInteractive ?? null,
+      domContentLoadedMs: navigation?.domContentLoadedEventEnd ?? null,
+      loadEventMs: navigation?.loadEventEnd ?? null,
+      firstContentfulPaintMs: firstContentfulPaint?.startTime ?? null
+    },
     adaptiveQuality: state.adaptiveQuality,
     hardwareAvailability: {
       nativeRelay: state.hardwareSignals?.nativeRelay?.status || 'unavailable',
