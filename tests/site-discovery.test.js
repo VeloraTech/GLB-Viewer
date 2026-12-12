@@ -60,7 +60,7 @@ test('browser demo lazily imports 3D dependencies and decorative hero resumes sa
   assert.match(html, /heroFrame = requestAnimationFrame\(animate\)/);
   assert.match(html, /!heroVisible \|\| heroFrame/);
   assert.match(html, /prefers-reduced-motion: reduce/);
-  const heroInit = html.match(/function init\(\) \{([\s\S]*?)\n    function updateScrollTarget/);
+  const heroInit = html.match(/async function init\(\) \{([\s\S]*?)\n    function updateScrollTarget/);
   assert.ok(heroInit);
   assert.doesNotMatch(heroInit[1], /\banimate\(\)/, 'hero init must not start a duplicate animation loop');
   assert.equal((html.match(/function animate\(/g) || []).length, 1);
