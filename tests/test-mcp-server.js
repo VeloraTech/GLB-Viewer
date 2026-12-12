@@ -116,7 +116,7 @@ async function testToolCallEndToEnd() {
     assert.deepEqual(JSON.parse(response.result.content[0].text),{running:true,modelLoaded:false});
     assert.equal(capturedCommand?.payload?.tool,'get_viewer_status');
     assert.equal(capturedCommand?.payload?.arguments && Object.keys(capturedCommand.payload.arguments).length,0);
-    child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'capture_screenshot',arguments:{}}})+'\\n');
+    child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'capture_screenshot',arguments:{}}})+'\n');
     const screenshot=await waitFor(3);
     assert.equal(screenshot.result.isError,false);
     assert.equal(screenshot.result.content[0].type,'image');
