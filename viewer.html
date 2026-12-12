@@ -1844,7 +1844,7 @@ document.getElementById('export-glb-btn').addEventListener('click', async () => 
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        const base = (state.fileName || 'model').replace(/\\.glb$/i, '');
+        const base = (state.fileName || 'model').replace(/\.glb$/i, '');
         link.download = base + '-edited.glb';
         document.body.appendChild(link);
         link.click();
