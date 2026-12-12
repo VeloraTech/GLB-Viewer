@@ -128,6 +128,7 @@
     "degradeConfirmations": 2,
     "recoveryConfirmations": 4,
     "dynamicNativeRelayResourcePolling": false,
-    "changesModelData": false
+    "changesModelData": false,
+    "nativeRelayBuildRequirement": "NativeRelay main source build required until a release containing the hardware CLI is published; PyPI v0.4.0 does not include the hardware command"
   }
 }
