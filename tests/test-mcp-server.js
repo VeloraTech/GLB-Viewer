@@ -13,10 +13,10 @@ const manifest = spawnSync(process.execPath, [server, '--self-test'], { encoding
 assert.equal(manifest.status, 0, manifest.stderr);
 const parsed = JSON.parse(manifest.stdout);
 assert.equal(parsed.server, 'glb-viewer');
-assert.equal(parsed.toolCount, 12);
+assert.equal(parsed.toolCount, 14);
 assert.equal(new Set(parsed.tools).size, parsed.toolCount);
 for (const name of [
-  'get_viewer_status','get_scene_summary','list_scene_objects','select_scene_object',
+  'get_viewer_status','get_scene_summary','list_scene_objects','get_object_details','capture_screenshot','select_scene_object',
   'set_camera_preset','set_shading_mode','set_object_transform','set_object_visibility',
   'rename_scene_object','undo_last_change','redo_last_change','export_glb_copy'
 ]) assert.ok(parsed.tools.includes(name), 'missing MCP tool: '+name);
@@ -25,6 +25,8 @@ assert.match(source, /tools\/list/);
 assert.match(source, /tools\/call/);
 assert.match(source, /X-GLB-Agent-Token/);
 assert.match(source, /127\.0\.0\.1/);
+assert.match(source, /type:'image'/);
+assert.match(source, /capture_screenshot/);
 assert.doesNotMatch(source, /https?:\/\/[^'"]+\/mcp/);
 const protocol = spawnSync(process.execPath, [server], {
   encoding:'utf8',
@@ -35,7 +37,7 @@ assert.equal(protocol.status, 0, protocol.stderr);
 const messages=protocol.stdout.trim().split(/\r?\n/).map(line=>JSON.parse(line));
 assert.equal(messages[0].result.serverInfo.name,'glb-viewer');
 assert.equal(messages[0].result.capabilities.tools.listChanged,false);
-assert.equal(messages[1].result.tools.length,12);
+assert.equal(messages[1].result.tools.length,14);
 const viewerHtml=fs.readFileSync(path.join(root,'viewer.html'),'utf8');
 const moduleScripts=[...viewerHtml.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
 assert.ok(moduleScripts.length>0,'desktop viewer module script exists');
@@ -62,7 +64,11 @@ async function testToolCallEndToEnd() {
       req.on('end',()=>{
         if(req.headers['x-glb-agent-token']!==token){res.writeHead(403);res.end();return;}
         capturedCommand={id:req.headers['x-glb-agent-request-id'],payload:JSON.parse(body)};
-        results.set(capturedCommand.id,JSON.stringify({ok:true,result:{running:true,modelLoaded:false}}));
+        const tool=capturedCommand.payload.tool;
+        const result=tool==='capture_screenshot'
+          ? {mimeType:'image/jpeg',data:Buffer.from('fake-jpeg').toString('base64'),width:320,height:180}
+          : {running:true,modelLoaded:false};
+        results.set(capturedCommand.id,JSON.stringify({ok:true,result}));
         res.writeHead(202,{'Content-Type':'application/json'});res.end('{"accepted":true}');
       });
       return;
@@ -110,7 +116,15 @@ async function testToolCallEndToEnd() {
     assert.deepEqual(JSON.parse(response.result.content[0].text),{running:true,modelLoaded:false});
     assert.equal(capturedCommand?.payload?.tool,'get_viewer_status');
     assert.equal(capturedCommand?.payload?.arguments && Object.keys(capturedCommand.payload.arguments).length,0);
-    console.log('PASS: MCP tools/call discovers the active local session, authenticates, forwards a tool request and returns the viewer result');
+    child.stdin.write(JSON.stringify({jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'capture_screenshot',arguments:{}}})+'\\n');
+    const screenshot=await waitFor(3);
+    assert.equal(screenshot.result.isError,false);
+    assert.equal(screenshot.result.content[0].type,'image');
+    assert.equal(screenshot.result.content[0].mimeType,'image/jpeg');
+    assert.equal(screenshot.result.content[0].data,Buffer.from('fake-jpeg').toString('base64'));
+    assert.match(screenshot.result.content[1].text,/320×180/);
+    assert.equal(capturedCommand?.payload?.tool,'capture_screenshot');
+    console.log('PASS: MCP screenshot tool returns an image content block over the authenticated local bridge');
   } finally {
     child?.kill();
     await new Promise(resolve=>bridge.close(resolve));
