@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "product": "GLB Viewer",
   "status": "local-stdio-mcp",
   "transport": {
@@ -15,12 +15,15 @@
     "openLocalFilesRequiresUserAction": true,
     "mutationsRequireViewerConfirmation": true,
     "exportRequiresViewerConfirmation": true,
-    "modelBytesLeaveDevice": false
+    "modelBytesLeaveDevice": false,
+    "screenshotsReturnedOnlyOnExplicitRequest": true
   },
   "tools": [
     "get_viewer_status",
     "get_scene_summary",
     "list_scene_objects",
+    "get_object_details",
+    "capture_screenshot",
     "select_scene_object",
     "set_camera_preset",
     "set_shading_mode",
@@ -34,6 +37,7 @@
   "limitations": [
     "MCP integration targets the Windows desktop viewer",
     "Node.js 18.17 or newer is required by the MCP host",
-    "Mutations require confirmation in the viewer"
+    "Mutations require confirmation in the viewer",
+    "Viewport screenshots are returned only on explicit MCP requests as compressed JPEG images."
   ]
 }
