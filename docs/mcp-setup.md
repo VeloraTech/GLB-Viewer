@@ -88,6 +88,7 @@ Do not publish the bearer token in a public repository, webpage, prompt, or shar
 For a tunnel, also set `GLB_VIEWER_MCP_ALLOWED_HOSTS` to the exact external hostname (without scheme or path). This protects against DNS-rebinding Host headers. Example:
 
 ~~~powershell
+$env:GLB_VIEWER_MCP_ALLOWED_HOSTS = 'viewer.example.com'
 $env:GLB_VIEWER_MCP_ALLOWED_ORIGINS = 'https://agent.example.com'
 ~~~
 
