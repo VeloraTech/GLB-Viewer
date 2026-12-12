@@ -13,6 +13,7 @@ const SESSION_IDLE_TIMEOUT: Duration = Duration::from_secs(180);
 const TEST_IDLE_TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_AGENT_COMMAND_BODY: usize = 64 * 1024;
 const MAX_AGENT_RESULT_BODY: usize = 3 * 1024 * 1024;
+const MAX_NATIVE_RELAY_PROFILE_BYTES: usize = 1024 * 1024;
 
 struct AgentCommand { request_id: String, payload: String }
 struct AgentBridge {
@@ -169,6 +170,7 @@ fn validate_installation(root: &Path) -> io::Result<()> {
     let required = [
         "viewer.html",
         "mcp-server.mjs",
+        "mcp-http-server.mjs",
         "sample/ring.glb",
         "three/build/three.module.js",
         "three/examples/jsm/loaders/GLTFLoader.js",
@@ -177,6 +179,8 @@ fn validate_installation(root: &Path) -> io::Result<()> {
         "three/examples/jsm/environments/RoomEnvironment.js",
         "three/examples/jsm/exporters/GLTFExporter.js",
         "src/editor/ViewerShell.js",
+        "src/editor/EditorStateStore.js",
+        "src/editor/ToolRegistry.js",
         "src/editor/WorkspaceManager.js",
         "src/editor/ViewportInteraction.js",
         "src/editor/SceneRuntime.js",
@@ -184,10 +188,14 @@ fn validate_installation(root: &Path) -> io::Result<()> {
         "src/editor/OrbitPreview.js",
         "src/editor/ViewportWorkspace.js",
         "src/editor/MultiObjectTransform.js",
+        "src/editor/MaterialSlots.js",
+        "src/editor/ZoomLevel.js",
         "src/core/ResourceDisposer.js",
         "src/core/PerformanceMonitor.js",
+        "src/core/RenderLoopLifecycle.js",
         "src/core/HardwareProviders.js",
         "src/core/AdaptiveQualityPolicy.js",
+        "src/core/AdaptiveRendererController.js",
         "src/core/ModelInspector.js",
         "src/core/SceneStore.js",
         "src/core/CommandHistory.js",
@@ -537,21 +545,43 @@ fn collect_native_hardware_profile() -> Result<Vec<u8>, String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn().map_err(|_| "could_not_start".to_string())?;
+    let stdout = child.stdout.take().ok_or_else(|| "read_failed".to_string())?;
+    // Drain stdout concurrently but retain at most the configured limit plus
+    // one byte. This enforces the memory bound while the child is running,
+    // rather than checking the size only after wait_with_output has allocated it.
+    let output_reader = thread::spawn(move || {
+        let mut output = Vec::new();
+        let _ = stdout.take((MAX_NATIVE_RELAY_PROFILE_BYTES + 1) as u64).read_to_end(&mut output);
+        output
+    });
     let deadline = Instant::now() + Duration::from_secs(4);
     loop {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => {
-                let output = child.wait_with_output().map_err(|_| "read_failed".to_string())?;
-                if output.stdout.len() > 1024 * 1024 { return Err("profile_too_large".to_string()); }
-                let text = String::from_utf8_lossy(&output.stdout);
+                let output = output_reader.join().map_err(|_| "read_failed".to_string())?;
+                if output.len() > MAX_NATIVE_RELAY_PROFILE_BYTES { return Err("profile_too_large".to_string()); }
+                let text = String::from_utf8_lossy(&output);
                 let text = text.trim();
                 if !text.starts_with('{') || !text.ends_with('}') { return Err("invalid_profile_json".to_string()); }
                 return Ok(text.as_bytes().to_vec());
             }
-            Ok(Some(_)) => return Err("hardware_command_failed".to_string()),
+            Ok(Some(_)) => {
+                let _ = output_reader.join();
+                return Err("hardware_command_failed".to_string());
+            }
             Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(40)),
-            Ok(None) => { let _ = child.kill(); let _ = child.wait(); return Err("hardware_command_timeout".to_string()); }
-            Err(_) => return Err("process_wait_failed".to_string()),
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = output_reader.join();
+                return Err("hardware_command_timeout".to_string());
+            }
+            Err(_) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                let _ = output_reader.join();
+                return Err("process_wait_failed".to_string());
+            }
         }
     }
 }

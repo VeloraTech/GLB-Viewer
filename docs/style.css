@@ -731,3 +731,24 @@ body > main, body > footer, body > .privacy-main, body > .privacy-footer {
   .demo-zoom-controls { right:58px; bottom:8px; gap:4px; padding:5px 6px; }
   .demo-zoom-controls button { width:25px; height:25px; }
 }
+
+
+/* Searchable FAQ: keeps every answer in the document for accessibility and search indexing. */
+.faq-tools { display:grid; gap:12px; margin-bottom:18px; padding:18px; border:1px solid var(--line); border-radius:16px; background:rgba(255,255,255,.48); }
+.faq-search-label { color:var(--ink-soft); font-size:.76rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.faq-search { width:100%; min-height:48px; padding:0 15px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; }
+.faq-search:focus-visible,.faq-filter:focus-visible { outline:2px solid var(--accent-dark); outline-offset:3px; }
+.faq-categories { display:flex; flex-wrap:wrap; gap:7px; }
+.faq-filter { padding:8px 11px; border:1px solid var(--line); border-radius:999px; background:transparent; color:var(--ink-soft); font:inherit; font-size:.75rem; font-weight:600; line-height:1.2; cursor:pointer; }
+.faq-filter.is-active { border-color:var(--ink); background:var(--ink); color:#fff; }
+.faq-count { margin:0; color:var(--ink-soft); font-size:.76rem; }
+.faq-empty { padding:24px; color:var(--ink-soft); text-align:center; }
+.faq-item[hidden] { display:none; }
+@media (prefers-reduced-motion: reduce) { .faq-filter { transition:none; } }
+
+.demo-poster { position:absolute; inset:0; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; color:#dce2dc; background:radial-gradient(ellipse at 50% 42%,#29332f 0%,#171b1c 62%,#111318 100%); transition:opacity .25s ease; pointer-events:none; }
+.demo-poster svg { width:min(46%,300px); max-height:70%; filter:drop-shadow(0 18px 24px rgba(0,0,0,.24)); }
+.demo-poster span { margin-top:-8px; font-size:.85rem; font-weight:650; letter-spacing:.04em; }
+.demo-poster small { color:#aab4ad; font-size:.7rem; }
+.demo-viewport.is-ready .demo-poster { opacity:0; }
+@media (prefers-reduced-motion: reduce) { .demo-poster { transition:none; } }

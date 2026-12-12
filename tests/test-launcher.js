@@ -145,6 +145,7 @@ function rawGet(port, requestTarget) {
       else fail('installed viewer serves the local Three.js runtime', `HTTP ${threeRuntime.status}, ${threeRuntime.body.length} bytes`);
       const requiredAssets = [
         '/mcp-server.mjs',
+        '/mcp-http-server.mjs',
         '/three/examples/jsm/loaders/GLTFLoader.js',
         '/three/examples/jsm/controls/OrbitControls.js',
         '/three/examples/jsm/controls/TransformControls.js',
@@ -152,6 +153,8 @@ function rawGet(port, requestTarget) {
         '/three/examples/jsm/exporters/GLTFExporter.js',
         '/src/core/ResourceDisposer.js',
         '/src/core/PerformanceMonitor.js',
+        '/src/core/RenderLoopLifecycle.js',
+        '/src/core/AdaptiveRendererController.js',
         '/src/editor/EditorStateStore.js',
         '/src/editor/ToolRegistry.js',
         '/src/editor/WorkspaceManager.js',
@@ -161,6 +164,8 @@ function rawGet(port, requestTarget) {
         '/src/editor/OrbitPreview.js',
         '/src/editor/ViewportWorkspace.js',
         '/src/editor/MultiObjectTransform.js',
+        '/src/editor/MaterialSlots.js',
+        '/src/editor/ZoomLevel.js',
         '/src/core/HardwareProviders.js',
         '/src/core/AdaptiveQualityPolicy.js',
         '/src/core/ModelInspector.js',

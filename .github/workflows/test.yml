@@ -2,9 +2,9 @@ name: GLB Viewer Tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/discovery-performance-agent-layer]
   push:
-    branches: [main]
+    branches: [main, feat/remote-mcp-transport]
 
 jobs:
   windows-launcher:

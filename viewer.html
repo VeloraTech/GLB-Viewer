@@ -299,14 +299,15 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { disposeObjectResources } from './src/core/ResourceDisposer.js';
 import { PerformanceMonitor } from './src/core/PerformanceMonitor.js';
+import { RenderLoopLifecycle } from './src/core/RenderLoopLifecycle.js';
 import { NativeRelayHardwareProvider, BrowserCapabilityProvider } from './src/core/HardwareProviders.js';
 import { evaluateAdaptiveQuality } from './src/core/AdaptiveQualityPolicy.js';
+import { AdaptiveRendererController } from './src/core/AdaptiveRendererController.js';
 import { inspectModel } from './src/core/ModelInspector.js';
 import { SceneStore } from './src/core/SceneStore.js';
 import { CommandHistory } from './src/core/CommandHistory.js';
@@ -339,6 +340,7 @@ const state = {
   lastModelUrl: null,
   hardwareSignals: null,
   adaptiveQuality: null,
+  appliedAdaptiveQuality: null,
 };
 
 // ---------- IndexedDB persistence ----------
@@ -446,25 +448,31 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const nativeRelayProvider = new NativeRelayHardwareProvider();
 const browserCapabilityProvider = new BrowserCapabilityProvider();
 const browserCapabilities = browserCapabilityProvider.getCapabilities({ renderer });
+const adaptiveRenderer = new AdaptiveRendererController(renderer);
 state.hardwareSignals = { nativeRelay: { available: false, status: 'pending' }, browser: browserCapabilities };
+
+function refreshAdaptiveQuality({ immediate = false } = {}) {
+  state.adaptiveQuality = evaluateAdaptiveQuality({
+    nativeRelay: state.hardwareSignals?.nativeRelay,
+    browser: browserCapabilities,
+    performance: performanceMonitor.snapshot()
+  });
+  state.appliedAdaptiveQuality = adaptiveRenderer.update(state.adaptiveQuality, { immediate });
+}
+
+refreshAdaptiveQuality({ immediate: true });
+
 async function initializeHardwareSignals() {
   try {
-    const nativeRelay = await nativeRelayProvider.getProfile();
-    state.hardwareSignals.nativeRelay = nativeRelay;
-    state.adaptiveQuality = evaluateAdaptiveQuality({
-      nativeRelay,
-      browser: browserCapabilities,
-      performance: performanceMonitor.snapshot()
-    });
+    state.hardwareSignals.nativeRelay = await nativeRelayProvider.getProfile();
+    // The static hardware profile can safely inform the initial renderer
+    // resolution. Dynamic interval-based resource snapshots are not polled.
+    refreshAdaptiveQuality({ immediate: true });
   } catch (error) {
     // NativeRelay is an optional enhancement; its failure must never prevent
     // the viewer, bundled sample, or workspace tools from starting.
     state.hardwareSignals.nativeRelay = { available: false, status: 'provider_unavailable' };
-    state.adaptiveQuality = evaluateAdaptiveQuality({
-      nativeRelay: state.hardwareSignals.nativeRelay,
-      browser: browserCapabilities,
-      performance: performanceMonitor.snapshot()
-    });
+    refreshAdaptiveQuality({ immediate: true });
     console.warn('[GLB Viewer] Optional native hardware profile unavailable:', error);
   }
 }
@@ -1243,7 +1251,7 @@ function loadModelFromUrl(url, fileName, fileSize, blob) {
     (gltf) => {
       // A slower earlier request must never replace a newer user selection.
       if (requestId !== loadRequestId) {
-        performanceMonitor.recordLoad({ fileName, durationMs: performance.now() - loadStartedAt, status: 'stale' });
+        performanceMonitor.recordLoad({ fileName, fileSizeBytes: fileSize, durationMs: performance.now() - loadStartedAt, status: 'stale' });
         disposeObjectResources(gltf.scene);
         releaseObjectUrl(url);
         return;
@@ -1281,7 +1289,7 @@ function loadModelFromUrl(url, fileName, fileSize, blob) {
       state.vertices = stats.vertices;
       state.meshes = stats.meshes;
       performanceMonitor.setSceneStats(stats);
-      performanceMonitor.recordLoad({ fileName, durationMs: performance.now() - loadStartedAt, status: 'success' });
+      performanceMonitor.recordLoad({ fileName, fileSizeBytes: fileSize, durationMs: performance.now() - loadStartedAt, status: 'success' });
       updateInfoChip();
       updateInspection();
 
@@ -1303,7 +1311,7 @@ function loadModelFromUrl(url, fileName, fileSize, blob) {
     (err) => {
       releaseObjectUrl(url);
       if (requestId !== loadRequestId) return;
-      performanceMonitor.recordLoad({ fileName, durationMs: performance.now() - loadStartedAt, status: 'failed' });
+      performanceMonitor.recordLoad({ fileName, fileSizeBytes: fileSize, durationMs: performance.now() - loadStartedAt, status: 'failed' });
       console.error(err);
       showError('It may be corrupt or not a valid GLB.');
       showLoading(false);
@@ -1806,107 +1814,59 @@ window.addEventListener('keydown', (event) => {
   else applyHistoryAction('undo');
 });
 
-document.getElementById('export-glb-btn').addEventListener('click',()=>{
-  if(!currentModel){window.alert('Open a model before exporting.');return;}
-  const exportButton=document.getElementById('export-glb-btn');
-  if(exportButton.disabled)return;
-  exportButton.disabled=true;
-  const exportRevision=dirtyRevision;
-  const exporter=new GLTFExporter();
-  const displayMode=viewportWorkspace.mode;
-  // Export the source materials, not temporary viewport-only shading.
-  if(displayMode!=='material'){
-    viewportWorkspace.restoreMaterials(currentModel);
-    viewportWorkspace.mode='material';
+document.getElementById('export-glb-btn').addEventListener('click', async () => {
+  if (!currentModel) { window.alert('Open a model before exporting.'); return; }
+  const exportButton = document.getElementById('export-glb-btn');
+  if (exportButton.disabled) return;
+  exportButton.disabled = true;
+  const exportRevision = dirtyRevision;
+  let restoreDisplayMode = () => { exportButton.disabled = false; };
+
+  try {
+    // GLTFExporter is only needed for explicit exports; keep it out of startup.
+    const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+    const exporter = new GLTFExporter();
+    const displayMode = viewportWorkspace.mode;
+
+    // Export the source materials, not temporary viewport-only shading.
+    if (displayMode !== 'material') {
+      viewportWorkspace.restoreMaterials(currentModel);
+      viewportWorkspace.mode = 'material';
+    }
+    restoreDisplayMode = () => {
+      if (displayMode !== 'material') viewportWorkspace.setShading(displayMode);
+      exportButton.disabled = false;
+    };
+
+    exporter.parse(currentModel, (result) => {
+      try {
+        const blob = new Blob([result], { type: 'model/gltf-binary' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const base = (state.fileName || 'model').replace(/\.glb$/i, '');
+        link.download = base + '-edited.glb';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        if (dirtyRevision === exportRevision) { isDirty = false; document.title = 'GLB Viewer'; }
+      } catch (error) {
+        console.error(error);
+        window.alert('The GLB was generated but could not be downloaded.');
+      } finally {
+        restoreDisplayMode();
+      }
+    }, (error) => {
+      console.error(error);
+      restoreDisplayMode();
+      window.alert('Export failed. See the developer console for details.');
+    }, { binary: true, onlyVisible: false, animations: currentAnimations });
+  } catch (error) {
+    console.error(error);
+    restoreDisplayMode();
+    window.alert('Export could not be initialized. See the developer console for details.');
   }
-  const restoreDisplayMode=()=>{
-    if(displayMode!=='material')viewportWorkspace.setShading(displayMode);
-    exportButton.disabled=false;
-  };
-  exporter.parse(currentModel,(result)=>{
-    try{
-      const blob=new Blob([result],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob);
-      const link=document.createElement('a');link.href=url;
-      const base=(state.fileName||'model').replace(/\.glb$/i,'');link.download=base+'-edited.glb';
-      document.body.appendChild(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1500);
-      if(dirtyRevision===exportRevision){isDirty=false;document.title='GLB Viewer';}
-    }catch(error){console.error(error);window.alert('The GLB was generated but could not be downloaded.');}
-    finally{restoreDisplayMode();}
-  },(error)=>{
-    console.error(error);restoreDisplayMode();
-    window.alert('Export failed. See the developer console for details.');
-  },{binary:true,onlyVisible:false,animations:currentAnimations});
-});
-
-document.getElementById('undo-btn').addEventListener('click', () => applyHistoryAction('undo'));
-document.getElementById('redo-btn').addEventListener('click', () => applyHistoryAction('redo'));
-
-document.getElementById('transform-form').addEventListener('submit',event=>{
-  event.preventDefault();const active=sceneStore.getSelection();if(!active)return;const form=event.currentTarget,n=name=>Number(form.elements[name].value);
-  const target={position:new THREE.Vector3(n('x'),n('y'),n('z')),rotation:new THREE.Euler(THREE.MathUtils.degToRad(n('rx')),THREE.MathUtils.degToRad(n('ry')),THREE.MathUtils.degToRad(n('rz')),active.rotation.order),scale:new THREE.Vector3(n('sx'),n('sy'),n('sz'))};
-  let objects=[...selectedIds].map(id=>sceneStore.getObject(id)).filter(o=>o&&!lockedObjectIds.has(o.uuid));if(!objects.includes(active)&&!lockedObjectIds.has(active.uuid))objects.push(active);if(!objects.length)return;
-  const selectedSet=new Set(objects);objects=objects.filter(object=>{for(let parent=object.parent;parent;parent=parent.parent)if(selectedSet.has(parent))return false;return true;});
-  const snapshots=objects.map(object=>({object,position:object.position.clone(),rotation:object.rotation.clone(),scale:object.scale.clone()}));
-  const dp=target.position.clone().sub(active.position),dr=[target.rotation.x-active.rotation.x,target.rotation.y-active.rotation.y,target.rotation.z-active.rotation.z],ds=target.scale.clone().sub(active.scale);
-  const restore=()=>snapshots.forEach(v=>{v.object.position.copy(v.position);v.object.rotation.copy(v.rotation);v.object.scale.copy(v.scale);v.object.updateMatrixWorld(true);});
-  const apply=()=>snapshots.forEach(v=>{v.object.position.copy(v.position).add(dp);v.object.rotation.set(v.rotation.x+dr[0],v.rotation.y+dr[1],v.rotation.z+dr[2],v.rotation.order);v.object.scale.copy(v.scale).add(ds);v.object.updateMatrixWorld(true);});
-  commandHistory.execute({do:apply,undo:restore});syncModelLighting();markDirty();updateHistoryControls();updateSelectionPanel();
-});
-document.getElementById('reset-transform-btn').addEventListener('click',()=>{
-  const objects=[...selectedIds].map(id=>sceneStore.getObject(id)).filter(o=>o&&!lockedObjectIds.has(o.uuid));if(!objects.length)return;
-  const before=objects.map(object=>({object,position:object.position.clone(),rotation:object.rotation.clone(),scale:object.scale.clone()}));
-  commandHistory.execute({do:()=>objects.forEach(o=>{o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrixWorld(true);}),undo:()=>before.forEach(v=>{v.object.position.copy(v.position);v.object.rotation.copy(v.rotation);v.object.scale.copy(v.scale);v.object.updateMatrixWorld(true);})});
-  syncModelLighting();markDirty();updateHistoryControls();updateSelectionPanel();
-});
-
-updateSelectionPanel();
-updateHistoryControls();
-restoreEditorPreferences();
-
-window.addEventListener('beforeunload',(event)=>{if(!isDirty)return;event.preventDefault();event.returnValue='';});
-window.addEventListener('keydown', (event) => {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
-  const activeTag = document.activeElement?.tagName;
-  if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
-  const key = event.key.toLowerCase();
-  if (key !== 'z' && key !== 'y') return;
-  event.preventDefault();
-  if (key === 'y' || (key === 'z' && event.shiftKey)) applyHistoryAction('redo');
-  else applyHistoryAction('undo');
-});
-
-document.getElementById('export-glb-btn').addEventListener('click',()=>{
-  if(!currentModel){window.alert('Open a model before exporting.');return;}
-  const exportButton=document.getElementById('export-glb-btn');
-  if(exportButton.disabled)return;
-  exportButton.disabled=true;
-  const exportRevision=dirtyRevision;
-  const exporter=new GLTFExporter();
-  const displayMode=viewportWorkspace.mode;
-  // Export the source materials, not temporary viewport-only shading.
-  if(displayMode!=='material'){
-    viewportWorkspace.restoreMaterials(currentModel);
-    viewportWorkspace.mode='material';
-  }
-  const restoreDisplayMode=()=>{
-    if(displayMode!=='material')viewportWorkspace.setShading(displayMode);
-    exportButton.disabled=false;
-  };
-  exporter.parse(currentModel,(result)=>{
-    try{
-      const blob=new Blob([result],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob);
-      const link=document.createElement('a');link.href=url;
-      const base=(state.fileName||'model').replace(/\.glb$/i,'');link.download=base+'-edited.glb';
-      document.body.appendChild(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1500);
-      if(dirtyRevision===exportRevision){isDirty=false;document.title='GLB Viewer';}
-    }catch(error){console.error(error);window.alert('The GLB was generated but could not be downloaded.');}
-    finally{restoreDisplayMode();}
-  },(error)=>{
-    console.error(error);restoreDisplayMode();
-    window.alert('Export failed. See the developer console for details.');
-  },{binary:true,onlyVisible:false,animations:currentAnimations});
 });
 
 // ---------- Drag and drop ----------
@@ -1926,8 +1886,24 @@ document.getElementById('file-picker-btn').addEventListener('click', () => {
 });
 document.getElementById('diagnostics-btn').addEventListener('click', () => {
   const gl = renderer.getContext();
+  const navigation = performance.getEntriesByType('navigation')[0] || null;
+  const firstContentfulPaint = performance.getEntriesByName('first-contentful-paint')[0] || null;
   const diagnostics = {
     ...performanceMonitor.snapshot(),
+    startup: {
+      domInteractiveMs: navigation?.domInteractive ?? null,
+      domContentLoadedMs: navigation?.domContentLoadedEventEnd ?? null,
+      loadEventMs: navigation?.loadEventEnd ?? null,
+      firstContentfulPaintMs: firstContentfulPaint?.startTime ?? null
+    },
+    adaptiveQuality: state.adaptiveQuality,
+    appliedAdaptiveQuality: state.appliedAdaptiveQuality,
+    rendererPixelRatio: renderer.getPixelRatio(),
+    hardwareAvailability: {
+      nativeRelay: state.hardwareSignals?.nativeRelay?.status || 'unavailable',
+      browserWebGL: browserCapabilities?.status || 'unavailable'
+    },
+    memoryMeasurementNotes: 'renderer.info.memory reports live GPU resource counts (geometries/textures), not total process RAM or exact VRAM bytes.',
     runtime: {
       userAgent: navigator.userAgent,
       devicePixelRatio: window.devicePixelRatio || 1,
@@ -1994,17 +1970,36 @@ document.getElementById('try-sample').addEventListener('click', () => {
 });
 
 // ---------- Render loop ----------
-const clock = new THREE.Clock();
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = clock.getDelta();
-  performanceMonitor.recordFrame(dt);
-  if (mixer) mixer.update(dt);
-  controls.update();
-  orbitPreview.update(dt);
-  renderer.render(scene, activeCamera);
-}
-animate();
+let adaptiveQualityFrameCounter = 0;
+const clock = new THREE.Clock(false);
+const renderLoop = new RenderLoopLifecycle({
+  clock,
+  isHidden: () => document.hidden,
+  render(dt) {
+    performanceMonitor.recordFrame(dt);
+    adaptiveQualityFrameCounter++;
+    if (adaptiveQualityFrameCounter >= 30) {
+      adaptiveQualityFrameCounter = 0;
+      refreshAdaptiveQuality();
+    }
+    if (mixer) mixer.update(dt);
+    controls.update();
+    orbitPreview.update(dt);
+    renderer.render(scene, activeCamera);
+  }
+});
+
+// Stop consuming CPU/GPU while this tab is hidden; restart with a fresh clock
+// delta so background time is not applied as one enormous animation step.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    renderLoop.stop();
+  } else {
+    renderLoop.start();
+    refreshAdaptiveQuality({ immediate: true });
+  }
+});
+renderLoop.start();
 
 // ---------- Resize ----------
 window.addEventListener('resize', () => {

@@ -1,7 +1,8 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+// Heavy 3D dependencies are loaded only when the demo approaches the viewport.
+let THREE = null;
+let GLTFLoader = null;
+let OrbitControls = null;
+let demoLoader = null;
 
 (function () {
   // GitHub Releases remains the source of truth for the current Windows installer.
@@ -84,19 +85,62 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     });
   }
 
-  // Privacy-friendly analytics placeholder (anonymous only)
-  function track(eventName, props) {
-    // Placeholder: send to Plausible / Umami. Anonymous only.
-    // Never track file names, file sizes, or models.
-    console.log('[analytics]', eventName, props);
+  // Optional GoatCounter adapter. Inert until the owner adds the documented
+  // site-specific script tag. Never send model metadata, filenames, paths,
+  // persistent IDs, precise location or fingerprints.
+  function track(eventName, props = {}) {
+    const safeEvents = new Set(['download_clicked','platform_options_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','faq_opened','outbound_click']);
+    if (!safeEvents.has(eventName) || !window.goatcounter?.count) return;
+    const category = props.category ? '/' + String(props.category).toLowerCase().replace(/[^a-z0-9-]/g,'-') : '';
+    try { window.goatcounter.count({ path: 'event/' + eventName + category, title: eventName, event: true, no_session: true }); }
+    catch (_) { /* Analytics must never affect the viewer. */ }
   }
 
-  track('page_view', { os: detected });
-
-  // Track download clicks on primary buttons
-  document.querySelectorAll('.btn-primary').forEach((btn) => {
-    btn.addEventListener('click', () => track('download_clicked', { os: detected }));
+  document.querySelectorAll('#dl-btn, .nav-cta, .hero-actions .btn-primary').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const isDirectDownload = btn.href.includes('/releases/latest/download/');
+      track(isDirectDownload ? 'download_clicked' : 'platform_options_clicked', { os: detected });
+    });
   });
+  document.querySelectorAll('a[href*="github.com"]').forEach(link => link.addEventListener('click', () => track('outbound_click')));
+
+  const faqSearch = document.getElementById('faq-search');
+  const faqItems = [...document.querySelectorAll('.faq-item[data-faq-category]')];
+  const faqFilters = [...document.querySelectorAll('[data-faq-filter]')];
+  const faqCount = document.getElementById('faq-count');
+  const faqEmpty = document.querySelector('.faq-empty');
+  let activeFaqCategory = 'all';
+  let faqSearchTracked = false;
+  function filterFaq() {
+    const query = (faqSearch?.value || '').trim().toLowerCase();
+    let visible = 0;
+    faqItems.forEach(item => {
+      const matchesCategory = activeFaqCategory === 'all' || item.dataset.faqCategory === activeFaqCategory;
+      const matchesText = !query || item.textContent.toLowerCase().includes(query);
+      const show = matchesCategory && matchesText;
+      item.hidden = !show;
+      if (show) visible++;
+    });
+    if (faqCount) faqCount.textContent = visible + (visible === 1 ? ' answer' : ' answers');
+    if (faqEmpty) faqEmpty.hidden = visible !== 0;
+  }
+  faqSearch?.addEventListener('input', () => { filterFaq(); if (faqSearch.value.trim() && !faqSearchTracked) { faqSearchTracked = true; track('faq_search'); } });
+  faqFilters.forEach(button => button.addEventListener('click', () => {
+    activeFaqCategory = button.dataset.faqFilter;
+    faqFilters.forEach(item => { const active = item === button; item.classList.toggle('is-active', active); item.setAttribute('aria-pressed', String(active)); });
+    filterFaq(); track('faq_filter', { category: activeFaqCategory });
+  }));
+  faqItems.forEach(item => item.addEventListener('toggle', () => { if (item.open) track('faq_opened', { category: item.dataset.faqCategory }); }));
+
+  const demoSection = document.getElementById('demo');
+  if (demoSection && 'IntersectionObserver' in window) {
+    const demoOpenObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { track('demo_opened'); demoOpenObserver.disconnect(); }
+    }, { threshold: 0.1 });
+    demoOpenObserver.observe(demoSection);
+  }
+  document.getElementById('demo-file-input')?.addEventListener('change', () => track('demo_file_selected'));
+  document.getElementById('demo-export-glb')?.addEventListener('click', () => track('demo_export_clicked'));
 
     // Browser demo: show a lightweight bundled sample first, then replace it with local user files.
     const demoViewport = document.getElementById('demo-viewport');
@@ -125,8 +169,11 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     const demoToolButtons = [...document.querySelectorAll('[data-demo-tool]')];
     let demoFrame = 0;
     let demoResizeObserver = null;
+    let demoVisibilityObserver = null;
+    let demoIsVisible = false;
     let demoInitialized = false;
-    const demoLoader = new GLTFLoader();
+    let demoInitPromise = null;
+    let demoLoadRequestId = 0;
 
     function setDemoStatus(message, hidden = false, busy = true) {
       if (!demoStatus) return;
@@ -156,63 +203,96 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       geometries.forEach((item) => item.dispose());
     }
 
-    function initDemo() {
-      if (!demoViewport || demoInitialized) return;
-      demoInitialized = true;
-      try {
-        demoScene = new THREE.Scene();
-        demoScene.background = new THREE.Color(0x111318);
-        demoCamera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
-        demoCamera.position.set(0, 0, 4);
-        activeDemoCamera = demoCamera;
-        demoRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
-        demoRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-        demoRenderer.outputColorSpace = THREE.SRGBColorSpace;
-        demoViewport.appendChild(demoRenderer.domElement);
-        demoAmbient = new THREE.HemisphereLight(0xffffff, 0x555566, 1.6);
-        demoScene.add(demoAmbient);
-        demoKeyLight = new THREE.DirectionalLight(0xffffff, 2);
-        demoKeyLight.position.set(3, 5, 4);
-        demoScene.add(demoKeyLight);
-        demoGrid = new THREE.GridHelper(10, 20, 0x667080, 0x343b46);
-        demoGrid.visible = false;
-        demoScene.add(demoGrid);
-        demoAxes = new THREE.AxesHelper(1.5);
-        demoAxes.visible = false;
-        demoScene.add(demoAxes);
-        demoControls = new OrbitControls(activeDemoCamera, demoRenderer.domElement);
-        demoControls.addEventListener('change', syncDemoZoomFromControls);
-        demoControls.enableDamping = true;
-        demoControls.dampingFactor = 0.06;
-        demoControls.minDistance = 0.2;
-        demoControls.maxDistance = 100;
-        const resize = () => {
-          if (!demoRenderer || !demoCamera) return;
-          const width = Math.max(demoViewport.clientWidth, 1);
-          const height = Math.max(demoViewport.clientHeight, 1);
-          demoCamera.aspect = width / height;
-          demoCamera.updateProjectionMatrix();
-          if (demoOrthoCamera) syncDemoOrthoFrustum();
-          demoRenderer.setSize(width, height, false);
-        };
-        if ('ResizeObserver' in window) {
-          demoResizeObserver = new ResizeObserver(resize);
-          demoResizeObserver.observe(demoViewport);
-        } else {
-          window.addEventListener('resize', resize, { passive: true });
+    async function initDemo() {
+      if (!demoViewport) return false;
+      if (demoInitialized) return true;
+      if (demoInitPromise) return demoInitPromise;
+      demoInitPromise = (async () => {
+        try {
+          const [threeModule, loaderModule, controlsModule] = await Promise.all([
+            import('three'),
+            import('three/addons/loaders/GLTFLoader.js'),
+            import('three/addons/controls/OrbitControls.js')
+          ]);
+          THREE = threeModule;
+          GLTFLoader = loaderModule.GLTFLoader;
+          OrbitControls = controlsModule.OrbitControls;
+          demoLoader = new GLTFLoader();
+          demoScene = new THREE.Scene();
+          demoScene.background = new THREE.Color(0x111318);
+          demoCamera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
+          demoCamera.position.set(0, 0, 4);
+          activeDemoCamera = demoCamera;
+          demoRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'low-power' });
+          demoRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+          demoRenderer.outputColorSpace = THREE.SRGBColorSpace;
+          demoViewport.appendChild(demoRenderer.domElement);
+          demoAmbient = new THREE.HemisphereLight(0xffffff, 0x555566, 1.6);
+          demoScene.add(demoAmbient);
+          demoKeyLight = new THREE.DirectionalLight(0xffffff, 2);
+          demoKeyLight.position.set(3, 5, 4);
+          demoScene.add(demoKeyLight);
+          demoGrid = new THREE.GridHelper(10, 20, 0x667080, 0x343b46);
+          demoGrid.visible = false;
+          demoScene.add(demoGrid);
+          demoAxes = new THREE.AxesHelper(1.5);
+          demoAxes.visible = false;
+          demoScene.add(demoAxes);
+          demoControls = new OrbitControls(activeDemoCamera, demoRenderer.domElement);
+          demoControls.addEventListener('change', syncDemoZoomFromControls);
+          demoControls.enableDamping = true;
+          demoControls.dampingFactor = 0.06;
+          demoControls.minDistance = 0.2;
+          demoControls.maxDistance = 100;
+          const resize = () => {
+            if (!demoRenderer || !demoCamera) return;
+            const width = Math.max(demoViewport.clientWidth, 1);
+            const height = Math.max(demoViewport.clientHeight, 1);
+            demoCamera.aspect = width / height;
+            demoCamera.updateProjectionMatrix();
+            if (demoOrthoCamera) syncDemoOrthoFrustum();
+            demoRenderer.setSize(width, height, false);
+          };
+          if ('ResizeObserver' in window) {
+            demoResizeObserver = new ResizeObserver(resize);
+            demoResizeObserver.observe(demoViewport);
+          } else {
+            window.addEventListener('resize', resize, { passive: true });
+          }
+          resize();
+          const render = () => {
+            if (!demoIsVisible || document.hidden) { demoFrame = 0; return; }
+            demoFrame = requestAnimationFrame(render);
+            demoControls.update();
+            demoRenderer.render(demoScene, activeDemoCamera);
+          };
+          const startRender = () => {
+            if (demoIsVisible && !document.hidden && !demoFrame) demoFrame = requestAnimationFrame(render);
+          };
+          if ('IntersectionObserver' in window) {
+            demoVisibilityObserver = new IntersectionObserver(entries => {
+              demoIsVisible = entries.some(entry => entry.isIntersecting);
+              if (demoIsVisible) startRender();
+              else if (demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
+            });
+            demoVisibilityObserver.observe(demoViewport);
+          } else { demoIsVisible = true; startRender(); }
+          document.addEventListener('visibilitychange', () => {
+            if (document.hidden && demoFrame) { cancelAnimationFrame(demoFrame); demoFrame = 0; }
+            else startRender();
+          });
+          demoInitialized = true;
+          void loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
+          return true;
+        } catch (error) {
+          demoInitialized = false;
+          console.error('Could not initialize the 3D preview:', error);
+          setDemoStatus('Interactive preview unavailable. You can still choose a GLB or glTF file.', false, false);
+          return false;
         }
-        resize();
-        const render = () => {
-          demoFrame = requestAnimationFrame(render);
-          demoControls.update();
-          demoRenderer.render(demoScene, activeDemoCamera);
-        };
-        render();
-        loadDemoSource('https://raw.githubusercontent.com/VeloraTech/GLB-Viewer/main/sample/ring.glb', 'Loading sample ring…');
-      } catch (error) {
-        console.error('Could not initialize the 3D preview:', error);
-        setDemoStatus('Interactive preview unavailable. You can still choose a GLB or glTF file.', false, false);
-      }
+      })();
+      try { return await demoInitPromise; }
+      finally { demoInitPromise = null; }
     }
 
     function fitDemoModel(model) {
@@ -242,12 +322,14 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       demoControls.update();
     }
 
-    function loadDemoSource(source, loadingText = 'Loading your model…') {
-      if (!demoScene) initDemo();
+    async function loadDemoSource(source, loadingText = 'Loading your model…') {
+      if (!demoScene && !(await initDemo())) return;
       if (!demoScene) return;
+      const requestId = ++demoLoadRequestId;
       setDemoStatus(loadingText);
       demoLoader.load(source, (gltf) => {
         const nextModel = gltf.scene;
+        if (requestId !== demoLoadRequestId) { disposeDemoTree(nextModel); return; }
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
@@ -267,22 +349,26 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
           demoScene.remove(previous);
           disposeDemoTree(previous, previousMaterials);
         }
+        demoViewport.classList.add('is-ready');
         setDemoStatus('', true);
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
       }, undefined, (error) => {
+        if (requestId !== demoLoadRequestId) return;
         console.error('Demo model load failed:', error);
         setDemoStatus('Sample preview could not load. Choose a GLB or glTF file to try the viewer.', false, false);
       });
     }
 
-    function loadDemoModel(file) {
-      if (!demoScene) initDemo();
+    async function loadDemoModel(file) {
+      if (!demoScene && !(await initDemo())) return;
       if (!demoScene) return;
+      const requestId = ++demoLoadRequestId;
       const url = URL.createObjectURL(file);
       setDemoStatus('Loading ' + file.name + '…');
       demoLoader.load(url, (gltf) => {
         URL.revokeObjectURL(url);
         const nextModel = gltf.scene;
+        if (requestId !== demoLoadRequestId) { disposeDemoTree(nextModel); return; }
         demoScene.add(nextModel);
         fitDemoModel(nextModel);
         const previous = demoModel;
@@ -297,6 +383,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
           }
         });
         demoModelName = file.name;
+        demoViewport.classList.add('is-ready');
         document.getElementById('demo-shading-mode').value = 'material';
         if (previous) {
           demoScene.remove(previous);
@@ -306,6 +393,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         if (demoToolPanel && !demoToolPanel.hidden) renderDemoTool(demoToolPanel.dataset.tool || 'scene');
       }, undefined, (error) => {
         URL.revokeObjectURL(url);
+        if (requestId !== demoLoadRequestId) return;
         console.error('Demo model load failed:', error);
         setDemoStatus('Could not load this model. Check that it is a valid GLB or glTF file.', false, false);
       });
@@ -489,6 +577,43 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
       });
       return stats;
     }
+
+    // Experimental, same-page local agent interface. No network transport is opened.
+    // Keep the public surface narrow; never expose file bytes, local paths or thumbnails.
+    window.glbViewerAgent = Object.freeze({
+      getCapabilities() { return { apiVersion:'0.1.0', transport:'same-page', methods:['getStatus','getSceneSummary','listObjects','selectObject','setCameraPreset','setShading','setTransform','exportGlb'] }; },
+      getStatus() { return { ready:demoInitialized, modelLoaded:Boolean(demoModel) }; },
+      getSceneSummary() { return demoModel ? { ...demoStats() } : null; },
+      listObjects() {
+        if (!demoModel) return [];
+        const items=[];
+        demoModel.traverse(node=>{ if(node===demoModel||node.userData?.editorHelper)return; items.push({id:node.uuid,name:node.name||node.type||'Object',type:node.type,visible:node.visible}); });
+        return items;
+      },
+      selectObject(identifier) {
+        if(!demoModel||typeof identifier!=='string')return false;
+        let match=null; demoModel.traverse(node=>{if(!match&&(node.uuid===identifier||node.name===identifier))match=node;});
+        if(!match)return false; demoSelectedMesh=match;
+        if(demoToolPanel&&!demoToolPanel.hidden)renderDemoTool(demoToolPanel.dataset.tool||'objects');
+        return true;
+      },
+      setCameraPreset(preset) { if(!demoModel||!['front','right','top'].includes(preset))return false; demoCameraPreset(preset);return true; },
+      setShading(mode) { if(!demoModel||!['material','wireframe','normal'].includes(mode))return false;setDemoShading(mode);return true; },
+      setTransform(identifier,transform) {
+        if(!demoModel||typeof identifier!=='string'||!transform||typeof transform!=='object')return false;
+        let target=null;demoModel.traverse(node=>{if(!target&&(node.uuid===identifier||node.name===identifier))target=node;});
+        if(!target)return false;
+        for(const field of ['position','rotation','scale'])if(transform[field]!==undefined){
+          const v=transform[field];if(!v||!['x','y','z'].every(k=>Number.isFinite(v[k])&&Math.abs(v[k])<=100000))return false;
+        }
+        if(transform.position)target.position.set(transform.position.x,transform.position.y,transform.position.z);
+        if(transform.rotation)target.rotation.set(transform.rotation.x,transform.rotation.y,transform.rotation.z);
+        if(transform.scale)target.scale.set(transform.scale.x,transform.scale.y,transform.scale.z);
+        target.updateMatrixWorld(true);return true;
+      },
+      exportGlb() { if(!demoModel)return false;document.getElementById('demo-export-glb')?.click();return true; }
+    });
+
     function renderDemoTool(name) {
       if (!demoToolPanel || !demoToolPanelContent) return;
       const labels = { scene:'Scene', objects:'Objects / Outliner', transform:'Transform', lighting:'Lighting', materials:'Materials', inspect:'Inspect', plugins:'Plugins' };
@@ -588,8 +713,16 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     document.getElementById('demo-view-right')?.addEventListener('click',()=>demoCameraPreset('right'));
     document.getElementById('demo-view-top')?.addEventListener('click',()=>demoCameraPreset('top'));
     document.getElementById('demo-shading-mode')?.addEventListener('change',event=>setDemoShading(event.target.value));
-    document.getElementById('demo-export-glb')?.addEventListener('click',()=>{
+    document.getElementById('demo-export-glb')?.addEventListener('click',async()=>{
       if (!demoModel) return;
+      let GLTFExporter;
+      try {
+        ({ GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js'));
+      } catch (error) {
+        console.error('Could not load the GLB exporter:', error);
+        setDemoStatus('Export is unavailable. Check your connection and try again.', false, false);
+        return;
+      }
       const exporter = new GLTFExporter();
       const shading = document.getElementById('demo-shading-mode').value;
       setDemoShading('material');
@@ -646,16 +779,17 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
         const observer = new IntersectionObserver((entries) => {
           if (entries.some((entry) => entry.isIntersecting)) {
             observer.disconnect();
-            initDemo();
+            void initDemo();
           }
         }, { rootMargin: '250px 0px' });
         observer.observe(demoViewport);
       } else {
-        initDemo();
+        void initDemo();
       }
       window.addEventListener('pagehide', () => {
         if (demoFrame) cancelAnimationFrame(demoFrame);
         demoResizeObserver?.disconnect();
+        demoVisibilityObserver?.disconnect();
         demoControls?.dispose();
         if (demoModel) disposeDemoTree(demoModel, demoOriginalMaterials);
         demoTemporaryMaterials.forEach(material=>material.dispose());

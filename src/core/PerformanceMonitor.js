@@ -20,10 +20,11 @@ export class PerformanceMonitor {
     this.frameSampleCount = Math.min(this.frameSampleCount + 1, this.frameSamples.length);
   }
 
-  recordLoad({ fileName, durationMs, status }) {
+  recordLoad({ fileName, fileSizeBytes, durationMs, status }) {
     if (!Number.isFinite(durationMs) || durationMs < 0) return;
     this.loads.push({
       fileName: String(fileName || 'unknown'),
+      fileSizeBytes: Number.isFinite(fileSizeBytes) && fileSizeBytes >= 0 ? Math.round(fileSizeBytes) : null,
       durationMs: Math.round(durationMs * 100) / 100,
       status: String(status || 'unknown'),
       completedAt: new Date().toISOString()

@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Free GLB Viewer for Windows &amp; Browser | Open 3D Models</title>
+  <title>Free GLB Viewer Online &amp; for Windows | Open GLB Files</title>
   <meta name="google-site-verification" content="aw-L6BLWrwIXoxlJjvOuQZ5gl_q_fnS8uEBcs744jQ4" />
-  <meta name="description" content="Free online GLB viewer for Windows, macOS and Linux. Open GLB and glTF 3D models in your browser, rotate, zoom and inspect them privately. Lightweight, local-first and open source." />
+  <meta name="description" content="Open GLB files online for free or use GLB Viewer on Windows. Inspect GLB and glTF models locally, adjust scenes and export GLB copies—without uploading your models." />
   <meta name="keywords" content="GLB viewer, online GLB viewer, free GLB viewer, GLB file viewer, view GLB online, open GLB file, glTF viewer, 3D model viewer, Windows GLB viewer, GLB opener for Windows, browser 3D viewer, private 3D model viewer, lightweight 3D viewer" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#f5f4f0" />
@@ -16,13 +16,16 @@
   <meta property="og:title" content="GLB Viewer — Open 3D Models Without the Heavyweight Workflow" />
   <meta property="og:description" content="Need a quick look at a 3D model? Open a GLB, rotate, zoom and inspect it in a focused viewer. Your model stays on your device." />
   <meta property="og:url" content="https://veloratech.github.io/GLB-Viewer/" />
-  <meta property="og:image" content="https://veloratech.github.io/GLB-Viewer/social-preview.png" />
-  <meta property="og:image:alt" content="GLB Viewer interface showing a 3D model being inspected" />
+  <meta property="og:image" content="https://veloratech.github.io/GLB-Viewer/favicon.svg" />
+  <meta property="og:image:alt" content="GLB Viewer — inspect GLB and glTF models locally" />
+  <meta property="og:image:type" content="image/svg+xml" />
+  <meta property="og:image:width" content="512" />
+  <meta property="og:image:height" content="512" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@VeloraTech" />
   <meta name="twitter:title" content="GLB Viewer — A simpler way to inspect 3D models" />
   <meta name="twitter:description" content="Open a GLB model without launching a heavyweight 3D suite. Rotate, zoom and inspect with a focused, local-first viewer." />
-  <meta name="twitter:image" content="https://veloratech.github.io/GLB-Viewer/social-preview.png" />
+  <meta name="twitter:image" content="https://veloratech.github.io/GLB-Viewer/favicon.svg" />
   <link rel="stylesheet" href="style.css" />
   <script type="application/ld+json">
   {
@@ -43,7 +46,7 @@
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Windows, macOS, Linux (browser viewer); native Open With integration currently available on Windows",
         "browserRequirements": "A modern Chrome or Edge browser with WebGL support",
-        "softwareVersion": "1.0.15",
+        "softwareVersion": "1.0.16",
         "license": "https://github.com/VeloraTech/GLB-Viewer/blob/main/LICENSE",
         "codeRepository": "https://github.com/VeloraTech/GLB-Viewer",
         "url": "https://veloratech.github.io/GLB-Viewer/",
@@ -66,19 +69,29 @@
         "@type": "FAQPage",
         "@id": "https://veloratech.github.io/GLB-Viewer/#faq",
         "mainEntity": [
-          {"@type":"Question","name":"How do I open a GLB file online?","acceptedAnswer":{"@type":"Answer","text":"Open the GLB Viewer live demo, then drag a .glb file into the preview or choose it from your device. The browser reads and renders the selected file locally in the current tab."}},
-          {"@type":"Question","name":"Is this GLB viewer free?","acceptedAnswer":{"@type":"Answer","text":"Yes. GLB Viewer is free and open source under the MIT License. You can use the browser preview or download the Windows desktop workflow without a subscription."}},
-          {"@type":"Question","name":"Does GLB Viewer upload my 3D files?","acceptedAnswer":{"@type":"Answer","text":"No. Files selected for the browser demo are loaded locally by your browser and are not sent to GLB Viewer servers. The website does download its viewer code and the optional sample model."}},
-          {"@type":"Question","name":"Can I view GLB files on Windows?","acceptedAnswer":{"@type":"Answer","text":"Yes. You can use the online browser viewer, or install the Windows desktop workflow to open local GLB files through Windows Open With."}},
-          {"@type":"Question","name":"Can I open glTF files as well as GLB?","acceptedAnswer":{"@type":"Answer","text":"The browser demo accepts .glb and .gltf files. A glTF file that references external textures or binary assets may need those companion files to be available through the same folder or a supported local loading workflow."}},
-          {"@type":"Question","name":"Can this replace Blender?","acceptedAnswer":{"@type":"Answer","text":"No. GLB Viewer now includes focused scene adjustments such as object transforms, lighting, basic material appearance controls, viewport shading, and GLB copy export. It is still not a full 3D production suite: it does not replace Blender for detailed modeling, sculpting, rigging, or animation authoring."}},
-          {"@type":"Question","name":"Which browsers support the online 3D viewer?","acceptedAnswer":{"@type":"Answer","text":"Use a recent Chrome or Edge browser with WebGL enabled. Performance depends on your graphics hardware, browser and the complexity of the 3D model."}}
+          {"@type":"Question","name":"How do I open a GLB file online?","acceptedAnswer":{"@type":"Answer","text":"Open the live browser viewer, scroll to the interactive preview, then drag a .glb file into it or choose the file from your device. The browser reads and renders the selected file in the current tab; it is not uploaded to GLB Viewer servers."}},
+          {"@type":"Question","name":"Is GLB Viewer free?","acceptedAnswer":{"@type":"Answer","text":"Yes. GLB Viewer is free and open source under the MIT License. There is no subscription or account requirement. The Windows installer and browser viewer are free to use."}},
+          {"@type":"Question","name":"What is the difference between the browser viewer and Windows desktop viewer?","acceptedAnswer":{"@type":"Answer","text":"The browser viewer runs from this website and is useful for quick previews on supported browsers across Windows, Android, macOS and Linux. It needs the website's viewer resources and offers a focused subset of editor tools. The Windows desktop workflow installs a launcher, registers a Windows Open With option for .glb files, runs a loopback-only local server for the selected file, and opens the fuller editor in your default browser. Advanced desktop tools such as command search, diagnostics and undo/redo are not all mirrored in the website demo."}},
+          {"@type":"Question","name":"Does GLB Viewer upload my 3D files?","acceptedAnswer":{"@type":"Answer","text":"No. A file you choose is read locally by your browser or the Windows desktop workflow. The product does not send the model, its contents, filename, local path or thumbnail to a GLB Viewer application server. The website itself still downloads page code, rendering resources and the optional sample model."}},
+          {"@type":"Question","name":"Can I use GLB Viewer offline?","acceptedAnswer":{"@type":"Answer","text":"The installed Windows workflow bundles its viewer and Three.js runtime assets and is designed for local use after installation. The website demo is not an offline app: it needs the website and its web resources to load. Browser cache behaviour is controlled by your browser."}},
+          {"@type":"Question","name":"Can I open glTF files as well as GLB?","acceptedAnswer":{"@type":"Answer","text":"The browser demo accepts .glb and .gltf files. A .gltf file can reference separate .bin files or textures; those companion assets must also be available to the loader. GLB is a binary container that commonly packages the model and its resources together."}},
+          {"@type":"Question","name":"Which browsers and devices are supported?","acceptedAnswer":{"@type":"Answer","text":"The browser viewer is intended for modern Chrome or Edge with WebGL support. The project documents browser preview on Android Chrome and browser use on macOS and Linux. Performance depends on device graphics capabilities, available memory and model complexity. Native Open With integration is currently Windows-only."}},
+          {"@type":"Question","name":"Does GLB Viewer have a native Android, macOS or Linux app?","acceptedAnswer":{"@type":"Answer","text":"No. Android, macOS and Linux currently use the browser-based viewer. The installable Windows desktop workflow is the only native file-opening integration currently provided."}},
+          {"@type":"Question","name":"Can I edit a GLB model or export the changes?","acceptedAnswer":{"@type":"Answer","text":"The viewer includes focused scene adjustments such as object transforms, lighting, viewport shading and basic material appearance controls, plus export of an edited GLB copy. It is not a full modelling suite. The website demo exposes a subset of the fuller Windows desktop editor."}},
+          {"@type":"Question","name":"Is GLB Viewer a replacement for Blender?","acceptedAnswer":{"@type":"Answer","text":"No. GLB Viewer is for quick viewing, inspection and focused scene adjustments. It does not replace Blender for detailed modelling, sculpting, rigging, animation authoring or a full production pipeline."}},
+          {"@type":"Question","name":"Does the Windows installer add an Open With option?","acceptedAnswer":{"@type":"Answer","text":"Yes. The 64-bit Windows installer registers GLB Viewer as an Open With option for .glb files and adds a Start menu shortcut. The selected file is served through a local loopback-only server, not uploaded to a remote GLB Viewer server."}},
+          {"@type":"Question","name":"Why does Windows SmartScreen warn about the installer?","acceptedAnswer":{"@type":"Answer","text":"The current Windows installer is not digitally signed, so Windows may show an unfamiliar-app warning. Download it only from the official GitHub Releases page, review the source and packaging scripts, and install only if you trust the project."}},
+          {"@type":"Question","name":"Why is my large GLB file slow or not opening?","acceptedAnswer":{"@type":"Answer","text":"3D rendering depends on model geometry, texture dimensions, available memory, browser limits and GPU support. Try a recent Chrome or Edge release, close other GPU-heavy tabs, and test a smaller or optimized copy. Very large scenes may exceed a device's available resources."}},
+          {"@type":"Question","name":"What can I do if the 3D preview is blank?","acceptedAnswer":{"@type":"Answer","text":"Check that WebGL is enabled and your browser and graphics drivers are current. Try Chrome or Edge, reload the page, and test a known-good .glb file. If the problem continues, report your operating system, browser version and reproduction steps on GitHub—do not attach private model files."}},
+          {"@type":"Question","name":"Does GLB Viewer support MCP or AI agents?","acceptedAnswer":{"@type":"Answer","text":"Yes. The Windows desktop viewer includes a local stdio MCP server and an optional Streamable HTTP adapter for compatible AI clients. The HTTP adapter is off by default, binds to loopback, and requires a strong bearer token. Remote access should use a private authenticated HTTPS tunnel; GLB Viewer does not provide a centrally hosted public MCP endpoint. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer."}},
+          {"@type":"Question","name":"Does adaptive rendering require NativeRelay?","acceptedAnswer":{"@type":"Answer","text":"No. GLB Viewer still works without NativeRelay and uses browser WebGL capabilities plus measured frame times. NativeRelay is an optional extra signal for the Windows desktop workflow. Until NativeRelay publishes a release containing its hardware CLI, this optional integration requires a source build from the NativeRelay main branch; the published v0.4.0 package does not include the hardware command."}}
+
         ]
       }
     ]
   }
   </script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237e8c89' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 12c0 4.714-3.786 8.5-8.5 8.5S5 16.714 5 12 8.786 3.5 13.5 3.5 22 7.286 22 12Z'/%3E%3Cpath d='M12 12L12 3'/%3E%3Cpath d='M12 12L3 12'/%3E%3Cpath d='M12 12L21 12'/%3E%3Cpath d='M12 12L12 21'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
 </head>
 <body>
   <a href="#main" class="skip-link">Skip to main content</a>
@@ -111,13 +124,13 @@
         <div>Loading sample model…</div>
       </div>
       <div class="hero-error" id="hero-error">
-        <h3>Sample model failed to load</h3>
-        <p>The 3D demo could not be displayed. You can still download and use the viewer locally.</p>
+        <h3>3D preview unavailable</h3>
+        <p>The decorative preview could not be initialized. You can still download and use the viewer locally.</p>
       </div>
       <div class="hero-content">
         <span class="hero-eyebrow"><span class="status-dot"></span> A focused tool for 3D files</span>
-        <h1 id="hero-title">Your 3D work deserves a <em>clearer view.</em></h1>
-        <p>Need to check a 3D model without launching a heavyweight 3D suite? Open it in GLB Viewer. Rotate, zoom, and inspect your model in a focused viewer—without sending the file to us.</p>
+        <h1 id="hero-title">Open GLB files.<br><em>See every detail.</em></h1>
+        <p>A free, open-source GLB and glTF viewer for your browser, plus a Windows desktop workflow. Rotate, inspect and make focused scene adjustments. Your model stays on your device.</p>
         <div class="hero-actions">
           <a href="#download" class="btn btn-primary">Get GLB Viewer <span aria-hidden="true">↗</span></a>
           <a href="#demo" class="btn btn-text">Explore the live viewer <span aria-hidden="true">↓</span></a>
@@ -130,7 +143,7 @@
       <div class="section-header">
         <span class="kicker">01 / GET STARTED</span>
         <h2>Small footprint.<br><em>Room to explore.</em></h2>
-        <p>Start with the Windows desktop Open With workflow, or use the browser viewer to try a model. Platform options and setup details are explained below.</p>
+        <p>Choose the browser viewer for quick access across supported devices, or install the Windows desktop workflow for local Open With integration and the fuller editor. They are related experiences, not identical apps.</p>
       </div>
       <div class="download-panel">
         <p id="os-detected" class="os-detected">Detecting your operating system...</p>
@@ -152,10 +165,11 @@
       <div class="section-header">
         <span class="kicker">02 / IN THE BROWSER</span>
         <h2>Bring a model.<br><em>Find its detail.</em></h2>
-        <p>GLB Viewer is a free online 3D model viewer for GLB and glTF files. Try the sample ring below, or choose a model from your device. Switch camera projection and shading, frame the model, select objects, adjust transforms, lighting and material properties, inspect mesh statistics, and export an edited GLB. Models are parsed and rendered in your browser; your selected files are not uploaded to our servers.</p>
+        <p>Use this browser-based GLB viewer to open .glb and .gltf files, rotate, pan and zoom, switch camera projection and shading, select objects, adjust transforms, lighting and material appearance, inspect mesh statistics, and export an edited GLB copy. This is a focused subset of the Windows desktop editor; advanced desktop workflows are not all available here. Selected models are parsed and rendered locally in your browser.</p>
       </div>
       <div class="demo-card" data-reveal>
         <div class="demo-viewport" id="demo-viewport" role="application" aria-label="Interactive GLB and glTF editor preview. Rotate, pan, zoom, switch perspective and orthographic cameras, change shading, inspect objects, transforms, lighting and materials." aria-busy="true">
+          <div class="demo-poster" aria-hidden="true"><svg viewBox="0 0 420 260" focusable="false"><defs><linearGradient id="poster-face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d7cbb2"/><stop offset="1" stop-color="#77857a"/></linearGradient></defs><ellipse cx="210" cy="218" rx="112" ry="16" fill="#77857a" opacity=".22"/><path d="M210 32 330 96 210 164 90 96Z" fill="#d4c6ab" stroke="#a8b3a8" stroke-width="2"/><path d="M90 96 210 164 210 226 90 158Z" fill="#88958a" stroke="#a8b3a8" stroke-width="2"/><path d="M330 96 210 164 210 226 330 158Z" fill="url(#poster-face)" stroke="#a8b3a8" stroke-width="2"/><path d="M210 32 244 50 244 182 210 164Z" fill="#efe4ce" opacity=".65"/><circle cx="210" cy="130" r="38" fill="#c8b797" stroke="#f1e8d7" stroke-width="3"/></svg><span>Interactive 3D preview</span><small>Loads when this section enters view</small></div>
           <div class="demo-viewport-toolbar" role="group" aria-label="Viewport controls">
             <button type="button" id="demo-projection-toggle" title="Switch between perspective and orthographic projection">Perspective</button>
             <button type="button" id="demo-frame-all" title="Frame the complete model">Frame all</button>
@@ -185,21 +199,21 @@
     <section class="section features-section" id="features" data-reveal>
       <div class="section-header">
         <span class="kicker">03 / THE ESSENTIALS</span>
-        <h2>Everything you need.<br><em>Nothing in the way.</em></h2>
-        <p>A simple viewing experience, designed around the model instead of the software.</p>
+        <h2>Browser or desktop.<br><em>Choose your workflow.</em></h2>
+        <p>Both workflows keep model processing on your device. The difference is how you launch them and how much of the editor is available.</p>
       </div>
       <div class="why-grid">
         <div class="why-card" data-reveal>
-          <h3>Right-click to open</h3>
-          <p>Register GLB Viewer once, then right-click any GLB file and choose Open With &gt; GLB Viewer.</p>
+          <h3>Windows desktop workflow</h3>
+          <p>Install once, then open local .glb files from Windows Explorer with Open With. The launcher serves the selected file through a loopback-only local server and opens the fuller editor in your default browser. Windows 64-bit installer; no native macOS or Linux package yet.</p>
         </div>
         <div class="why-card" data-reveal>
-          <h3>Desktop works offline</h3>
-          <p>The desktop viewer uses local Three.js assets. The browser demo loads its viewer engine and sample model from the web.</p>
+          <h3>Browser viewer</h3>
+          <p>Open the website in a supported browser on Windows, Android, macOS or Linux. It needs the site and viewer resources to load; it is not the same offline-oriented desktop installation and does not provide native Open With integration.</p>
         </div>
         <div class="why-card" data-reveal>
-          <h3>Your files never leave your PC</h3>
-          <p>No upload, no tracking of models, no cloud. We track downloads only, never your files.</p>
+          <h3>Local model processing</h3>
+          <p>Selected model files are read and rendered locally. GLB Viewer does not receive your model, its name, path, contents or thumbnail. Website analytics, when enabled, are separate and limited to aggregate site activity.</p>
         </div>
         <div class="why-card" data-reveal>
           <h3>Lightweight</h3>
@@ -217,34 +231,86 @@
           <a class="faq-contact" href="https://github.com/VeloraTech/GLB-Viewer/issues" target="_blank" rel="noopener">Still have a question? Ask on GitHub <span aria-hidden="true">↗</span></a>
         </div>
         <div class="faq-list" aria-label="Frequently asked questions">
-          <details class="faq-item">
+          <div class="faq-tools">
+            <label class="faq-search-label" for="faq-search">Find an answer</label>
+            <input id="faq-search" class="faq-search" type="search" placeholder="Search GLB, privacy, Windows, export…" autocomplete="off" />
+            <div class="faq-categories" role="group" aria-label="Filter questions by topic">
+              <button type="button" class="faq-filter is-active" data-faq-filter="all" aria-pressed="true">All topics</button>
+              <button type="button" class="faq-filter" data-faq-filter="Getting started">Getting started</button>
+              <button type="button" class="faq-filter" data-faq-filter="Desktop vs browser">Desktop vs browser</button>
+              <button type="button" class="faq-filter" data-faq-filter="Privacy & offline use">Privacy & offline use</button>
+              <button type="button" class="faq-filter" data-faq-filter="Formats & compatibility">Formats & compatibility</button>
+              <button type="button" class="faq-filter" data-faq-filter="Editing & export">Editing & export</button>
+              <button type="button" class="faq-filter" data-faq-filter="Windows setup">Windows setup</button>
+              <button type="button" class="faq-filter" data-faq-filter="Performance & troubleshooting">Performance & troubleshooting</button>
+            </div>
+            <p class="faq-count" id="faq-count" aria-live="polite">16 answers</p>
+          </div>
+          <details class="faq-item" data-faq-category="Getting started">
             <summary><span class="faq-number">01</span><span class="faq-question">How do I open a GLB file online?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>Open the GLB Viewer live demo, then drag a .glb file into the preview or choose it from your device. Your browser reads and renders the selected file locally in the current tab.</p></div>
+            <div class="faq-answer"><p>Open the live browser viewer, scroll to the interactive preview, then drag a .glb file into it or choose the file from your device. The browser reads and renders the selected file in the current tab; it is not uploaded to GLB Viewer servers.</p></div>
           </details>
-          <details class="faq-item">
+          <details class="faq-item" data-faq-category="Getting started">
             <summary><span class="faq-number">02</span><span class="faq-question">Is GLB Viewer free?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>Yes. GLB Viewer is free and open source under the MIT License. Use the browser preview or download the Windows desktop workflow without a subscription.</p></div>
+            <div class="faq-answer"><p>Yes. GLB Viewer is free and open source under the MIT License. There is no subscription or account requirement. The Windows installer and browser viewer are free to use.</p></div>
           </details>
-          <details class="faq-item">
-            <summary><span class="faq-number">03</span><span class="faq-question">Does it upload my 3D files?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>No. Files selected for the browser demo are loaded locally by your browser and are not sent to GLB Viewer servers. The website does download its viewer code and the optional sample model.</p></div>
+          <details class="faq-item" data-faq-category="Desktop vs browser">
+            <summary><span class="faq-number">03</span><span class="faq-question">What is the difference between the browser viewer and Windows desktop viewer?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>The browser viewer runs from this website and is useful for quick previews on supported browsers across Windows, Android, macOS and Linux. It needs the website's viewer resources and offers a focused subset of editor tools. The Windows desktop workflow installs a launcher, registers a Windows Open With option for .glb files, runs a loopback-only local server for the selected file, and opens the fuller editor in your default browser. Advanced desktop tools such as command search, diagnostics and undo/redo are not all mirrored in the website demo.</p></div>
           </details>
-          <details class="faq-item">
-            <summary><span class="faq-number">04</span><span class="faq-question">Can I view GLB files on Windows?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>Yes. Use the online browser viewer, or install the Windows desktop workflow to open local GLB files through Windows Open With.</p></div>
+          <details class="faq-item" data-faq-category="Privacy & offline use">
+            <summary><span class="faq-number">04</span><span class="faq-question">Does GLB Viewer upload my 3D files?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>No. A file you choose is read locally by your browser or the Windows desktop workflow. The product does not send the model, its contents, filename, local path or thumbnail to a GLB Viewer application server. The website itself still downloads page code, rendering resources and the optional sample model.</p></div>
           </details>
-          <details class="faq-item">
-            <summary><span class="faq-number">05</span><span class="faq-question">Can I open glTF files too?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>The browser demo accepts .glb and .gltf files. A glTF file that references external textures or binary assets may need those companion files to be available through the same folder or a supported local loading workflow.</p></div>
+          <details class="faq-item" data-faq-category="Privacy & offline use">
+            <summary><span class="faq-number">05</span><span class="faq-question">Can I use GLB Viewer offline?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>The installed Windows workflow bundles its viewer and Three.js runtime assets and is designed for local use after installation. The website demo is not an offline app: it needs the website and its web resources to load. Browser cache behaviour is controlled by your browser.</p></div>
           </details>
-          <details class="faq-item">
-            <summary><span class="faq-number">06</span><span class="faq-question">Is this a replacement for Blender?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>No. GLB Viewer is designed for quick viewing and inspection, including rotate, zoom and pan. It is not a 3D modelling, sculpting, animation-authoring or material-editing replacement for Blender.</p></div>
+          <details class="faq-item" data-faq-category="Formats & compatibility">
+            <summary><span class="faq-number">06</span><span class="faq-question">Can I open glTF files as well as GLB?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>The browser demo accepts .glb and .gltf files. A .gltf file can reference separate .bin files or textures; those companion assets must also be available to the loader. GLB is a binary container that commonly packages the model and its resources together.</p></div>
           </details>
-          <details class="faq-item">
-            <summary><span class="faq-number">07</span><span class="faq-question">Which browsers support the 3D viewer?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
-            <div class="faq-answer"><p>Use a recent Chrome or Edge browser with WebGL enabled. Performance depends on your graphics hardware, browser and the complexity of the 3D model.</p></div>
+          <details class="faq-item" data-faq-category="Formats & compatibility">
+            <summary><span class="faq-number">07</span><span class="faq-question">Which browsers and devices are supported?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>The browser viewer is intended for modern Chrome or Edge with WebGL support. The project documents browser preview on Android Chrome and browser use on macOS and Linux. Performance depends on device graphics capabilities, available memory and model complexity. Native Open With integration is currently Windows-only.</p></div>
           </details>
+          <details class="faq-item" data-faq-category="Formats & compatibility">
+            <summary><span class="faq-number">08</span><span class="faq-question">Does GLB Viewer have a native Android, macOS or Linux app?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>No. Android, macOS and Linux currently use the browser-based viewer. The installable Windows desktop workflow is the only native file-opening integration currently provided.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Editing & export">
+            <summary><span class="faq-number">09</span><span class="faq-question">Can I edit a GLB model or export the changes?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>The viewer includes focused scene adjustments such as object transforms, lighting, viewport shading and basic material appearance controls, plus export of an edited GLB copy. It is not a full modelling suite. The website demo exposes a subset of the fuller Windows desktop editor.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Editing & export">
+            <summary><span class="faq-number">10</span><span class="faq-question">Is GLB Viewer a replacement for Blender?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>No. GLB Viewer is for quick viewing, inspection and focused scene adjustments. It does not replace Blender for detailed modelling, sculpting, rigging, animation authoring or a full production pipeline.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Windows setup">
+            <summary><span class="faq-number">11</span><span class="faq-question">Does the Windows installer add an Open With option?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>Yes. The 64-bit Windows installer registers GLB Viewer as an Open With option for .glb files and adds a Start menu shortcut. The selected file is served through a local loopback-only server, not uploaded to a remote GLB Viewer server.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Windows setup">
+            <summary><span class="faq-number">12</span><span class="faq-question">Why does Windows SmartScreen warn about the installer?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>The current Windows installer is not digitally signed, so Windows may show an unfamiliar-app warning. Download it only from the official GitHub Releases page, review the source and packaging scripts, and install only if you trust the project.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Performance & troubleshooting">
+            <summary><span class="faq-number">13</span><span class="faq-question">Why is my large GLB file slow or not opening?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>3D rendering depends on model geometry, texture dimensions, available memory, browser limits and GPU support. Try a recent Chrome or Edge release, close other GPU-heavy tabs, and test a smaller or optimized copy. Very large scenes may exceed a device's available resources.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Performance & troubleshooting">
+            <summary><span class="faq-number">14</span><span class="faq-question">What can I do if the 3D preview is blank?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>Check that WebGL is enabled and your browser and graphics drivers are current. Try Chrome or Edge, reload the page, and test a known-good .glb file. If the problem continues, report your operating system, browser version and reproduction steps on GitHub—do not attach private model files.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="AI agents & MCP">
+            <summary><span class="faq-number">15</span><span class="faq-question">Does GLB Viewer support MCP or AI agents?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>Yes. The Windows desktop viewer includes a local stdio MCP server and an optional Streamable HTTP adapter for compatible AI clients. The HTTP adapter is off by default, binds to loopback, and requires a strong bearer token. Remote access should use a private authenticated HTTPS tunnel; GLB Viewer does not provide a centrally hosted public MCP endpoint. Agents can inspect scene statistics and object details, request a viewport screenshot, and change view-only controls. Screenshots are returned only when explicitly requested. Changes to model data, undo/redo and exports require approval in the viewer.</p></div>
+          </details>
+          <details class="faq-item" data-faq-category="Performance & troubleshooting">
+            <summary><span class="faq-number">16</span><span class="faq-question">Does adaptive rendering require NativeRelay?</span><span class="faq-toggle" aria-hidden="true"></span></summary>
+            <div class="faq-answer"><p>No. GLB Viewer still works without NativeRelay and uses browser WebGL capabilities plus measured frame times. NativeRelay is an optional extra signal for the Windows desktop workflow. Until NativeRelay publishes a release containing its hardware CLI, this optional integration requires a source build from the NativeRelay main branch; the published v0.4.0 package does not include the hardware command.</p></div>
+          </details>
+          <p class="faq-empty" hidden>No matching answers. <a href="https://github.com/VeloraTech/GLB-Viewer/issues" target="_blank" rel="noopener">Ask the project on GitHub</a>.</p>
         </div>
       </div>
     </section>
@@ -309,6 +375,10 @@
           <li><a href="#features">Features</a></li>
           <li><a href="#roadmap">Roadmap</a></li>
           <li><a href="privacy.html">Privacy</a></li>
+          <li><a href="guides/open-glb-files-online.html">Open GLB online</a></li>
+          <li><a href="guides/open-glb-files-windows.html">GLB on Windows</a></li>
+          <li><a href="guides/glb-vs-gltf.html">GLB vs glTF</a></li>
+          <li><a href="mcp-setup.md">AI agent / MCP setup</a></li>
         </ul>
       </div>
       <div class="footer-col">
@@ -349,8 +419,8 @@
   <script type="module" src="script.js"></script>
 
   <script type="module">
-    import * as THREE from 'three';
-    
+    let THREE = null;
+
 
     const hero = document.getElementById('hero');
     const container = document.getElementById('hero-3d');
@@ -365,6 +435,8 @@
     let scrollX = 0;
     let lastFrameTime = 0;
     let autoRotation = 0;
+    let heroInitPromise = null;
+    let heroInitialized = false;
 
     const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -373,58 +445,80 @@
       return clamp(window.scrollY / scrollable, 0, 1);
     }
 
-    function init() {
-      scene = new THREE.Scene();
-      scene.background = null;
+    async function init() {
+      if (heroInitPromise) return heroInitPromise;
+      heroInitPromise = (async () => {
+        try {
+          const threeModule = await import('three');
+          THREE = threeModule;
+          // If the hero left the viewport or the tab was hidden while the
+          // module was loading, defer WebGL setup until it becomes relevant.
+          if (document.hidden || !heroVisible) {
+            heroStarted = false;
+            heroInitPromise = null;
+            return;
+          }
+          scene = new THREE.Scene();
+          scene.background = null;
 
-      camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 100);
-      camera.position.set(0, 0, 4);
+          camera = new THREE.PerspectiveCamera(45, container.clientWidth / Math.max(container.clientHeight, 1), 0.1, 100);
+          camera.position.set(0, 0, 4);
 
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: 'high-performance'
-      });
-      renderer.setClearColor(0x000000, 0);
-      renderer.setSize(container.clientWidth, container.clientHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      renderer.toneMapping = THREE.ReinhardToneMapping;
-      container.appendChild(renderer.domElement);
+          renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance'
+          });
+          renderer.setClearColor(0x000000, 0);
+          renderer.setSize(container.clientWidth, container.clientHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          renderer.toneMapping = THREE.ReinhardToneMapping;
+          container.appendChild(renderer.domElement);
 
-      const ambient = new THREE.AmbientLight(0xffffff, 0.65);
-      scene.add(ambient);
+          const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+          scene.add(ambient);
 
-      const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      keyLight.position.set(3, 5, 4);
-      scene.add(keyLight);
+          const keyLight = new THREE.DirectionalLight(0xffffff, 1.5);
+          keyLight.position.set(3, 5, 4);
+          scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(0x8ba8ff, 0.7);
-      fillLight.position.set(-4, 1, -3);
-      scene.add(fillLight);
+          const fillLight = new THREE.DirectionalLight(0x8ba8ff, 0.7);
+          fillLight.position.set(-4, 1, -3);
+          scene.add(fillLight);
 
-      // Build the hero's sample ring locally. This avoids a fragile third-party
-      // binary request, so the decorative preview is available even offline.
-      const ringGeometry = new THREE.TorusGeometry(0.92, 0.29, 48, 160);
-      const ringMaterial = new THREE.MeshPhysicalMaterial({
-        color: 0xd7d8d1,
-        metalness: 0.42,
-        roughness: 0.22,
-        iridescence: 0.92,
-        iridescenceIOR: 1.32,
-        iridescenceThicknessRange: [120, 620],
-        clearcoat: 0.9,
-        clearcoatRoughness: 0.14
-      });
-      model = new THREE.Mesh(ringGeometry, ringMaterial);
-      model.rotation.set(0.38, 0.18, -0.22);
-      model.position.x = -5.5;
-      scene.add(model);
-      loading.classList.add('hidden');
+          // Build the hero's sample ring locally. This avoids a fragile third-party
+          // binary request, so the decorative preview is available even offline.
+          const ringGeometry = new THREE.TorusGeometry(0.92, 0.29, 48, 160);
+          const ringMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0xd7d8d1,
+            metalness: 0.42,
+            roughness: 0.22,
+            iridescence: 0.92,
+            iridescenceIOR: 1.32,
+            iridescenceThicknessRange: [120, 620],
+            clearcoat: 0.9,
+            clearcoatRoughness: 0.14
+          });
+          model = new THREE.Mesh(ringGeometry, ringMaterial);
+          model.rotation.set(0.38, 0.18, -0.22);
+          model.position.x = -5.5;
+          scene.add(model);
+          loading.classList.add('hidden');
 
-      window.addEventListener('resize', onResize, { passive: true });
-      window.addEventListener('scroll', updateScrollTarget, { passive: true });
-      updateScrollTarget();
-      animate();
+          window.addEventListener('resize', onResize, { passive: true });
+          window.addEventListener('scroll', updateScrollTarget, { passive: true });
+          updateScrollTarget();
+          heroInitialized = true;
+          if (!document.hidden && heroVisible) startHero();
+        } catch (error) {
+          console.error('GLB Viewer hero preview could not initialize:', error);
+          loading.classList.add('hidden');
+          errorEl.style.display = 'block';
+          heroStarted = false;
+          heroInitPromise = null;
+        }
+      })();
+      return heroInitPromise;
     }
 
     function updateScrollTarget() {
@@ -442,26 +536,60 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
     }
 
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let heroStarted = false;
+    let heroVisible = true;
+    let heroFrame = 0;
+    function stopHero() {
+      if (heroFrame) cancelAnimationFrame(heroFrame);
+      heroFrame = 0;
+      lastFrameTime = 0;
+    }
+    function startHero() {
+      if (reducedMotion) return;
+      if (!heroStarted) {
+        heroStarted = true;
+        errorEl.style.display = 'none';
+        loading.classList.remove('hidden');
+        void init();
+      }
+      if (!heroInitialized || document.hidden || !heroVisible || heroFrame) return;
+      heroFrame = requestAnimationFrame(animate);
+    }
     function animate(timestamp = 0) {
-      requestAnimationFrame(animate);
-
+      heroFrame = 0;
+      if (!heroStarted || document.hidden || !heroVisible) return;
+      heroFrame = requestAnimationFrame(animate);
       const delta = lastFrameTime ? Math.min((timestamp - lastFrameTime) / 1000, 0.05) : 0;
       lastFrameTime = timestamp;
-
       if (model) {
-        // Keep a gentle idle spin, while scroll adds the larger motion.
         autoRotation += delta * 0.16;
         model.rotation.y = autoRotation + targetScrollRotation;
         model.position.x += (scrollX - model.position.x) * 0.045;
       }
-
       if (renderer && scene && camera) renderer.render(scene, camera);
     }
-
-    init();
+    if ('IntersectionObserver' in window) {
+      const heroObserver = new IntersectionObserver(entries => {
+        heroVisible = entries.some(entry => entry.isIntersecting);
+        if (heroVisible) startHero();
+        else stopHero();
+      }, { rootMargin: '100px' });
+      heroObserver.observe(container);
+    } else startHero();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopHero();
+      } else if (heroVisible && !reducedMotion) {
+        startHero();
+      }
+    });
+    if (reducedMotion) {
+      const loading = document.getElementById('hero-loading');
+      if (loading) loading.hidden = true;
+    }
   </script>
 
-  <!-- Plausible analytics placeholder (privacy-friendly, anonymous only) -->
-  <script defer data-domain="glb-viewer.pages.dev" src="https://plausible.io/api/script.js"></script>
+  <script src="analytics.js" defer></script>
 </body>
 </html>

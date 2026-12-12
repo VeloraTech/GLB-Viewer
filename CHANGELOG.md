@@ -1,3 +1,22 @@
+## [v1.0.17] — 2026-12-12
+
+**Feature: NativeRelay-informed adaptive rendering, diagnostics and private MCP improvements**
+
+- Integrates NativeRelay's canonical `nativerelay.hardware-profile` contract through the local Windows launcher using `nativerelay hardware --json`.
+- Adds guarded browser WebGL capability detection and a graceful fallback when NativeRelay is unavailable or incompatible.
+- Adds adaptive rendering that changes drawing-buffer resolution only: balanced DPR cap 2.0, conservative cap 1.25, two conservative confirmations to degrade and four balanced confirmations to recover.
+- Preserves NativeRelay's static-profile vs dynamic-resource distinction. GLB Viewer does not poll the dynamic resource stream; initializing null values are never treated as zero.
+- Adds frame-time, model-load, startup and scene-complexity diagnostics.
+- Pauses the desktop render loop while the document is hidden and resumes with a fresh frame clock.
+- Defers GLTFExporter until export is requested.
+- Includes optional authenticated Streamable HTTP MCP, hard-bound to loopback, alongside private stdio MCP. Both use the same 14-tool allowlist and viewer-side approval boundaries.
+- Updates installer and automatic updater assets for the hardware, adaptive-rendering, diagnostics and MCP modules.
+- Adds regression coverage for NativeRelay contract handling, adaptive quality hysteresis, render-loop lifecycle, MCP authentication, website lazy loading and installer/update asset completeness.
+
+**NativeRelay requirement:** GLB Viewer uses the current NativeRelay source build's `nativerelay hardware --json` command. Published PyPI `nativerelay==0.4.0` does not include that command. If NativeRelay is absent or incompatible, GLB Viewer continues with browser capability and measured frame-time signals.
+
+PRs: [#47](https://github.com/VeloraTech/GLB-Viewer/pull/47), [#48](https://github.com/VeloraTech/GLB-Viewer/pull/48) · [Compare v1.0.16...v1.0.17](https://github.com/VeloraTech/GLB-Viewer/compare/v1.0.16...v1.0.17)
+
 # Changelog
 
 This file records the notable changes in **every published GitHub release tag**. Each entry links to its release, the pull request(s) responsible, and the GitHub compare view. The compare links are the authoritative commit-level history for each release range.
