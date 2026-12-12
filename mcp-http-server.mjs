@@ -4,7 +4,7 @@
 // exposes it over authenticated HTTP without changing the viewer bridge.
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -12,7 +12,7 @@ const PORT = Number.parseInt(process.env.GLB_VIEWER_MCP_PORT || '8765', 10);
 const HOST = process.env.GLB_VIEWER_MCP_HOST || '127.0.0.1';
 const TOKEN = process.env.GLB_VIEWER_MCP_TOKEN || '';
 const MAX_BODY = 1024 * 1024;
-const ALLOWED_ORIGINS = new Set(
+const ALLOWED_HOSTS = new Set(\n  (process.env.GLB_VIEWER_MCP_ALLOWED_HOSTS || `127.0.0.1:${PORT},localhost:${PORT},[::1]:${PORT}`)\n    .split(',').map(value => value.trim().toLowerCase()).filter(Boolean)\n);\nconst ALLOWED_ORIGINS = new Set(
   (process.env.GLB_VIEWER_MCP_ALLOWED_ORIGINS || '')
     .split(',').map(value => value.trim()).filter(Boolean)
 );
