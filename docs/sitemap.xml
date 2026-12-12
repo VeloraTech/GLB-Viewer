@@ -9,4 +9,6 @@
   <url><loc>https://veloratech.github.io/GLB-Viewer/llms-full.txt</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>
   <url><loc>https://veloratech.github.io/GLB-Viewer/product.json</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
   <url><loc>https://veloratech.github.io/GLB-Viewer/agent-capabilities.json</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/agent-api.md</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
+  <url><loc>https://veloratech.github.io/GLB-Viewer/mcp-setup.md</loc><changefreq>monthly</changefreq><priority>0.4</priority></url>
 </urlset>
