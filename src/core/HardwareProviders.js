@@ -8,7 +8,7 @@ const HARDWARE_PROFILE_CONTRACT_IDS = new Set([
 ]);
 
 export class NativeRelayHardwareProvider {
-  constructor({ endpoint = '/__hardware/profile', fetchImpl = globalThis.fetch, timeoutMs = 1800 } = {}) {
+  constructor({ endpoint = '/__hardware/profile', fetchImpl = globalThis.fetch, timeoutMs = 4500 } = {}) {
     this.endpoint = endpoint; this.fetchImpl = fetchImpl; this.timeoutMs = timeoutMs;
   }
   async getProfile() {
