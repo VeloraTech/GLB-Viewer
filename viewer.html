@@ -299,12 +299,12 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { disposeObjectResources } from './src/core/ResourceDisposer.js';
 import { PerformanceMonitor } from './src/core/PerformanceMonitor.js';
+import { RenderLoopLifecycle } from './src/core/RenderLoopLifecycle.js';
 import { NativeRelayHardwareProvider, BrowserCapabilityProvider } from './src/core/HardwareProviders.js';
 import { evaluateAdaptiveQuality } from './src/core/AdaptiveQualityPolicy.js';
 import { AdaptiveRendererController } from './src/core/AdaptiveRendererController.js';
@@ -1814,37 +1814,59 @@ window.addEventListener('keydown', (event) => {
   else applyHistoryAction('undo');
 });
 
-document.getElementById('export-glb-btn').addEventListener('click',()=>{
-  if(!currentModel){window.alert('Open a model before exporting.');return;}
-  const exportButton=document.getElementById('export-glb-btn');
-  if(exportButton.disabled)return;
-  exportButton.disabled=true;
-  const exportRevision=dirtyRevision;
-  const exporter=new GLTFExporter();
-  const displayMode=viewportWorkspace.mode;
-  // Export the source materials, not temporary viewport-only shading.
-  if(displayMode!=='material'){
-    viewportWorkspace.restoreMaterials(currentModel);
-    viewportWorkspace.mode='material';
+document.getElementById('export-glb-btn').addEventListener('click', async () => {
+  if (!currentModel) { window.alert('Open a model before exporting.'); return; }
+  const exportButton = document.getElementById('export-glb-btn');
+  if (exportButton.disabled) return;
+  exportButton.disabled = true;
+  const exportRevision = dirtyRevision;
+  let restoreDisplayMode = () => { exportButton.disabled = false; };
+
+  try {
+    // GLTFExporter is only needed for explicit exports; keep it out of startup.
+    const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
+    const exporter = new GLTFExporter();
+    const displayMode = viewportWorkspace.mode;
+
+    // Export the source materials, not temporary viewport-only shading.
+    if (displayMode !== 'material') {
+      viewportWorkspace.restoreMaterials(currentModel);
+      viewportWorkspace.mode = 'material';
+    }
+    restoreDisplayMode = () => {
+      if (displayMode !== 'material') viewportWorkspace.setShading(displayMode);
+      exportButton.disabled = false;
+    };
+
+    exporter.parse(currentModel, (result) => {
+      try {
+        const blob = new Blob([result], { type: 'model/gltf-binary' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const base = (state.fileName || 'model').replace(/\\.glb$/i, '');
+        link.download = base + '-edited.glb';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        if (dirtyRevision === exportRevision) { isDirty = false; document.title = 'GLB Viewer'; }
+      } catch (error) {
+        console.error(error);
+        window.alert('The GLB was generated but could not be downloaded.');
+      } finally {
+        restoreDisplayMode();
+      }
+    }, (error) => {
+      console.error(error);
+      restoreDisplayMode();
+      window.alert('Export failed. See the developer console for details.');
+    }, { binary: true, onlyVisible: false, animations: currentAnimations });
+  } catch (error) {
+    console.error(error);
+    restoreDisplayMode();
+    window.alert('Export could not be initialized. See the developer console for details.');
   }
-  const restoreDisplayMode=()=>{
-    if(displayMode!=='material')viewportWorkspace.setShading(displayMode);
-    exportButton.disabled=false;
-  };
-  exporter.parse(currentModel,(result)=>{
-    try{
-      const blob=new Blob([result],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob);
-      const link=document.createElement('a');link.href=url;
-      const base=(state.fileName||'model').replace(/\.glb$/i,'');link.download=base+'-edited.glb';
-      document.body.appendChild(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1500);
-      if(dirtyRevision===exportRevision){isDirty=false;document.title='GLB Viewer';}
-    }catch(error){console.error(error);window.alert('The GLB was generated but could not be downloaded.');}
-    finally{restoreDisplayMode();}
-  },(error)=>{
-    console.error(error);restoreDisplayMode();
-    window.alert('Export failed. See the developer console for details.');
-  },{binary:true,onlyVisible:false,animations:currentAnimations});
 });
 
 // ---------- Drag and drop ----------
@@ -1949,22 +1971,35 @@ document.getElementById('try-sample').addEventListener('click', () => {
 
 // ---------- Render loop ----------
 let adaptiveQualityFrameCounter = 0;
-const clock = new THREE.Clock();
-function animate() {
-  requestAnimationFrame(animate);
-  const dt = clock.getDelta();
-  performanceMonitor.recordFrame(dt);
-  adaptiveQualityFrameCounter++;
-  if (adaptiveQualityFrameCounter >= 30) {
-    adaptiveQualityFrameCounter = 0;
-    refreshAdaptiveQuality();
+const clock = new THREE.Clock(false);
+const renderLoop = new RenderLoopLifecycle({
+  clock,
+  isHidden: () => document.hidden,
+  render(dt) {
+    performanceMonitor.recordFrame(dt);
+    adaptiveQualityFrameCounter++;
+    if (adaptiveQualityFrameCounter >= 30) {
+      adaptiveQualityFrameCounter = 0;
+      refreshAdaptiveQuality();
+    }
+    if (mixer) mixer.update(dt);
+    controls.update();
+    orbitPreview.update(dt);
+    renderer.render(scene, activeCamera);
   }
-  if (mixer) mixer.update(dt);
-  controls.update();
-  orbitPreview.update(dt);
-  renderer.render(scene, activeCamera);
-}
-animate();
+});
+
+// Stop consuming CPU/GPU while this tab is hidden; restart with a fresh clock
+// delta so background time is not applied as one enormous animation step.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    renderLoop.stop();
+  } else {
+    renderLoop.start();
+    refreshAdaptiveQuality({ immediate: true });
+  }
+});
+renderLoop.start();
 
 // ---------- Resize ----------
 window.addEventListener('resize', () => {
