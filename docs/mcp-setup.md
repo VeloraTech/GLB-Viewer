@@ -22,7 +22,7 @@ Open `%APPDATA%\\Claude\\claude_desktop_config.json` and add this entry under `m
   "mcpServers": {
     "glb-viewer": {
       "command": "node",
-      "args": ["C:\\\\Program Files\\\\GLB Viewer\\\\mcp-server.mjs"]
+      "args": ["C:\\Program Files\\GLB Viewer\\mcp-server.mjs"]
     }
   }
 }
@@ -42,7 +42,7 @@ Create `.mcp.json` in the root of your workspace:
     "glb-viewer": {
       "type": "stdio",
       "command": "node",
-      "args": ["C:\\\\Program Files\\\\GLB Viewer\\\\mcp-server.mjs"],
+      "args": ["C:\\Program Files\\GLB Viewer\\mcp-server.mjs"],
       "tools": ["*"]
     }
   }
