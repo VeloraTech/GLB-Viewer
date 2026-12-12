@@ -93,6 +93,9 @@ test('NativeRelay readiness stays separate from adaptive renderer updates', () =
   assert.match(integration, /metric_availability/);
   assert.match(integration, /initializing/);
   assert.match(integration, /does not poll or consume the dynamic resource-watch stream/);
+  assert.match(integration, /PyPI/);
+  assert.match(integration, /v0\.4\.0/);
+  assert.match(integration, /source build/);
   assert.match(integration, /drawing-buffer resolution/);
   assert.match(read('docs/performance-benchmarks.md'), /actual renderer pixel ratio/);
   assert.match(read('docs/llms-full.txt'), /NativeRelay's optional static/);
