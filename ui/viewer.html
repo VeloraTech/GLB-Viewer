@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GLB Viewer</title>
+<style>html { background: #111113; color: #e4e4e7; }</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="boot-error" role="alert" hidden style="position:fixed;left:16px;top:16px;max-width:560px;padding:12px 14px;border:1px solid #7f1d1d;border-radius:8px;background:#27181a;color:#fff;font:13px/1.5 system-ui,sans-serif;z-index:100"></div>
+<script>
+  window.__GLB_VIEWER_AGENT_TOKEN__ = "__GLB_VIEWER_AGENT_TOKEN_VALUE__";
+  window.__GLB_VIEWER_TEST_AUTO_APPROVE__ = "__GLB_VIEWER_TEST_AUTO_APPROVE_VALUE__" === "1";
+  addEventListener('error', function (event) {
+    if (window.__GLB_VIEWER_BOOTED__) return;
+    var asset = event.target && (event.target.src || event.target.href);
+    var box = document.getElementById('boot-error');
+    if (!box) return;
+    box.hidden = false;
+    box.textContent = 'GLB Viewer could not start. ' + (asset ? 'Failed to load ' + asset : event.message || '') +
+      ' See %LOCALAPPDATA%\\GLBViewer\\launcher.log.';
+  }, true);
+</script>
+<script type="module" src="./src/main.tsx"></script>
+</body>
+</html>

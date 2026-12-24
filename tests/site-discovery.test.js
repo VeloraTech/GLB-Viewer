@@ -124,9 +124,9 @@ test('search landing pages and machine-readable product references are published
   assert.equal(product.agentIntegration.optionalHttpTransport.enabledByDefault, false);
   assert.equal(product.agentIntegration.optionalHttpTransport.publicHostedEndpoint, false);
   assert.equal(product.agentIntegration.networkListener, false);
-  assert.equal(product.agentIntegration.tools.length, 20);
+  assert.equal(product.agentIntegration.tools.length, 27);
   assert.equal(product.documentation.performanceBenchmarks, 'https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md');
-  assert.match(read('docs/llms-full.txt'), /20 tools/);
+  assert.match(read('docs/llms-full.txt'), /27 tools/);
   assert.doesNotMatch(read('docs/llms-full.txt'), /12 tools/);
   assert.match(read('docs/llms-full.txt'), /Performance diagnostics and large-model validation/);
   assert.match(sitemap, /mcp-setup\.md/);

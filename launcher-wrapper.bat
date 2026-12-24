@@ -20,4 +20,4 @@ if not exist "%LAUNCHER%" (
     exit /b 1
 )
 
-"%LAUNCHER%" "%~1"
+start "" "%LAUNCHER%" "%~1"

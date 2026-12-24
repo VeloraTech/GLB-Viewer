@@ -8,70 +8,58 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const server = path.join(root, 'mcp-server.mjs');
-const source = fs.readFileSync(server, 'utf8');
 const manifest = spawnSync(process.execPath, [server, '--self-test'], { encoding:'utf8' });
 assert.equal(manifest.status, 0, manifest.stderr);
 const parsed = JSON.parse(manifest.stdout);
 assert.equal(parsed.server, 'glb-viewer');
-assert.equal(parsed.toolCount, 20);
+const readOnly = [
+  'get_viewer_status','get_model_summary','list_objects','get_object','list_materials','list_animations','capture_screenshot','get_lighting'
+];
+const viewOnly = [
+  'open_model','capture_animation_frame','control_animation','set_camera','fit_view','set_shading_mode',
+  'set_lighting','reset_lighting','select_object'
+];
+const approvalGated = [
+  'set_object_transform','set_object_visibility','rename_object','duplicate_object','delete_object','set_material',
+  'undo','redo','export_glb','save_lighting_default'
+];
 assert.equal(new Set(parsed.tools).size, parsed.toolCount);
-for (const name of [
-  'get_viewer_status','get_scene_summary','list_scene_objects','get_object_details','capture_screenshot','select_scene_object',
-  'set_camera_preset','set_shading_mode','set_object_transform','set_object_visibility',
-  'rename_scene_object','undo_last_change','redo_last_change','export_glb_copy',
-  'get_animation_summary','list_materials','duplicate_scene_object','delete_scene_object','control_animation','set_material_properties'
-]) assert.ok(parsed.tools.includes(name), 'missing MCP tool: '+name);
-assert.match(source, /readline\.createInterface/);
-assert.match(source, /tools\/list/);
-assert.match(source, /tools\/call/);
-assert.match(source, /X-GLB-Agent-Token/);
-assert.match(source, /127\.0\.0\.1/);
-assert.match(source, /type:'image'/);
-assert.match(source, /capture_screenshot/);
-assert.match(source, /const deadline=Date\.now\(\)\+300000/, 'local export calls allow enough time for large compressed models');
-assert.doesNotMatch(source, /https?:\/\/[^'"]+\/mcp/);
-const protocol = spawnSync(process.execPath, [server], {
-  encoding:'utf8',
-  input: JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25'}})+'\n'+
-        JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/list'})+'\n'
-});
-assert.equal(protocol.status, 0, protocol.stderr);
-const messages=protocol.stdout.trim().split(/\r?\n/).map(line=>JSON.parse(line));
-assert.equal(messages[0].result.serverInfo.name,'glb-viewer');
-assert.equal(messages[0].result.capabilities.tools.listChanged,false);
-assert.equal(messages[1].result.tools.length,20);
-const viewerHtml=fs.readFileSync(path.join(root,'viewer.html'),'utf8');
-assert.match(viewerHtml,/id="duplicate-object-btn"/,'the scene hierarchy exposes object duplication');
-assert.match(viewerHtml,/duplicateSceneObject\(object\.uuid\)/,'the duplicate action uses the shared undoable agent operation');
-assert.match(viewerHtml,/deleteSceneObject\(object\.uuid\)/,'the delete action uses the shared undoable agent operation');
-const approvalSetMatch=viewerHtml.match(/const approvalFreeTools=new Set\(\[([\s\S]*?)\]\);/);
-assert.ok(approvalSetMatch,'viewer defines an explicit approval-free allowlist');
-const approvalFreeTools=[...approvalSetMatch[1].matchAll(/'([^']+)'/g)].map(match=>match[1]);
-assert.deepEqual(approvalFreeTools,[
-  'get_viewer_status','get_scene_summary','list_scene_objects','get_object_details','capture_screenshot',
-  'get_animation_summary','list_materials','control_animation','select_scene_object','set_camera_preset','set_shading_mode'
-]);
-for(const mutation of [
-  'set_object_transform','set_object_visibility','rename_scene_object',
-  'undo_last_change','redo_last_change','export_glb_copy','duplicate_scene_object','delete_scene_object','set_material_properties'
-]) assert.ok(!approvalFreeTools.includes(mutation),'model mutation/history/export must require viewer approval: '+mutation);
-assert.match(viewerHtml,/case 'export_glb_copy': result=await window\.glbViewerAgent\.exportGlbCopy\(args\.compression\); break;/,
-  'MCP export must await the actual viewer export before reporting completion');
-assert.match(viewerHtml,/return runGlbExport\(compression,\{throwOnError:true\}\)/,
-  'MCP export must propagate export failures instead of returning a started-only result');
-assert.match(viewerHtml,/if\(!approvalFreeTools\.has\(tool\)\)[\s\S]*?window\.confirm\(/,
-  'every tool outside the read-only/view-only allowlist must pass through explicit viewer confirmation');
+assert.deepEqual([...parsed.tools].sort(), [...readOnly, ...viewOnly, ...approvalGated].sort());
 
-const moduleScripts=[...viewerHtml.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
-assert.ok(moduleScripts.length>0,'desktop viewer module script exists');
-assert.match(viewerHtml,/new THREE\.Euler\(value\.x,value\.y,value\.z\)/,'MCP rotations must preserve Three.js Euler representation');
-assert.match(viewerHtml,/new THREE\.Vector3\(value\.x,value\.y,value\.z\)/,'MCP position and scale vectors must be Three.js vectors');
-for (const [index,match] of moduleScripts.entries()) {
-  const syntax=spawnSync(process.execPath,['--input-type=module','--check'],{encoding:'utf8',input:match[1]});
-  assert.equal(syntax.status,0,'viewer module '+index+' syntax error: '+syntax.stderr);
+// Anything that changes model data or writes a file must prompt in the viewer.
+const approvalSource = fs.readFileSync(path.join(root, 'ui/src/engine/approvals.js'), 'utf8');
+const prompted = [...approvalSource.matchAll(/^ {2}([a-z_]+):/gm)].map(match => match[1]);
+assert.deepEqual(prompted.sort(), [...approvalGated].sort());
+
+function converse(messages, env) {
+  const result = spawnSync(process.execPath, [server], {
+    encoding:'utf8', timeout:20000,
+    input: messages.map(message => JSON.stringify(message)).join('\n') + '\n',
+    env: { ...process.env, ...env }
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return new Map(result.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line)).map(message => [message.id, message]));
 }
-console.log('PASS: local MCP stdio initialization, tools/list, tool manifest, loopback security and desktop viewer module syntax checks');
-
+const emptySessions = path.join(os.tmpdir(), 'glb-viewer-no-sessions');
+const replies = converse([
+  {jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25'}},
+  {jsonrpc:'2.0',id:2,method:'tools/list'},
+  {jsonrpc:'2.0',id:3,method:'tools/call',params:{name:'open_model',arguments:{path:'relative.glb'}}},
+  {jsonrpc:'2.0',id:4,method:'tools/call',params:{name:'open_model',arguments:{path:path.join(root,'README.md')}}},
+  {jsonrpc:'2.0',id:5,method:'tools/call',params:{name:'set_lighting',arguments:{exposure:9}}},
+  {jsonrpc:'2.0',id:6,method:'tools/call',params:{name:'set_camera',arguments:{nope:1}}}
+], { GLB_VIEWER_SESSION_DIR: emptySessions });
+assert.equal(replies.get(1).result.serverInfo.name, 'glb-viewer');
+assert.equal(replies.get(2).result.tools.length, parsed.toolCount);
+for (const tool of replies.get(2).result.tools) {
+  assert.equal(tool.inputSchema.additionalProperties, false, tool.name);
+  assert.equal(Boolean(tool.annotations.readOnlyHint), readOnly.includes(tool.name), tool.name + ' read-only hint');
+}
+for (const [id, expected] of [[3,/absolute/],[4,/Only \.glb/],[5,/exposure must be between/],[6,/not a known argument/]]) {
+  assert.equal(replies.get(id).result.isError, true);
+  assert.match(replies.get(id).result.content[0].text, expected);
+}
+console.log('PASS: MCP tool manifest, approval boundary and argument validation');
 
 async function testStaleSessionDescriptor() {
   const sessionDir = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-viewer-stale-session-'));
@@ -101,7 +89,8 @@ async function testStaleSessionDescriptor() {
     assert.equal(messages[1].id, 2);
     assert.equal(messages[1].result.isError, true);
     assert.match(messages[1].result.content[0].text, /No active GLB Viewer desktop session/);
-    console.log('PASS: MCP server rejects stale session descriptors whose local viewer heartbeat is gone');
+    assert.equal(fs.existsSync(path.join(sessionDir, 'stale.json')), false, 'the dead descriptor is removed');
+    console.log('PASS: MCP server rejects and removes descriptors of dead launchers');
   } finally {
     try { probe.close(); } catch {}
     fs.rmSync(sessionDir, {recursive:true,force:true});
@@ -114,7 +103,7 @@ async function testToolCallEndToEnd() {
   const results=new Map();
   let capturedCommand=null;
   const bridge=http.createServer((req,res)=>{
-    if(req.method==='GET'&&req.url==='/__heartbeat'){res.writeHead(204);res.end();return;}
+    if(req.method==='GET'&&req.url==='/__agent/status'){res.writeHead(200,{'Content-Type':'application/json'});res.end('{"pageConnected":true}');return;}
     if(req.method==='POST'&&req.url==='/__agent/command'){
       let body='';
       req.setEncoding('utf8');
@@ -131,7 +120,7 @@ async function testToolCallEndToEnd() {
       });
       return;
     }
-    if(req.method==='GET'&&req.url.startsWith('/__agent/result?id=')){
+    if(req.method==='GET'&&req.url.startsWith('/__agent/result?')){
       const id=new URL(req.url,'http://127.0.0.1').searchParams.get('id');
       if(results.has(id)){const value=results.get(id);results.delete(id);res.writeHead(200,{'Content-Type':'application/json'});res.end(value);}
       else{res.writeHead(204);res.end();}

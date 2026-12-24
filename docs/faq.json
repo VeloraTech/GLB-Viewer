@@ -25,7 +25,7 @@
     {
       "category": "Editing & export",
       "question": "Can I edit models, work with animations, or connect an AI agent?",
-      "answer": "The Windows editor supports undoable transforms, visibility, rename, duplicate/delete/reparent hierarchy operations, supported PBR material edits, animation playback, diagnostics and command search. Its local MCP integration exposes 20 tools to compatible AI clients. View-only actions are separate from model changes; edits, undo/redo and exports require confirmation in the viewer. GLB Viewer is a focused editor, not a replacement for Blender."
+      "answer": "The Windows editor supports undoable transforms, visibility, rename, duplicate/delete/reparent hierarchy operations, supported PBR material edits, animation playback, diagnostics and command search. Its local MCP integration exposes 27 tools to compatible AI clients. View-only actions are separate from model changes; edits, undo/redo and exports require confirmation in the viewer. GLB Viewer is a focused editor, not a replacement for Blender."
     }
   ]
 }

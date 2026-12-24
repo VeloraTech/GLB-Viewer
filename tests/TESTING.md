@@ -4,39 +4,23 @@ Critical path tests only. Do not write 100 tests.
 
 ## How to run
 
-### Automated browser editor smoke tests
+1. `npm ci`
+2. `scripts/install-validator.ps1` (once; the Meshopt export tests need it)
+3. `npm test`
+4. `npm run build:launcher` then `npm run test:launcher`
 
-The Windows CI workflow runs the scene-editor smoke page in headless Chromium, including hierarchy duplicate/delete/reparent, undo, and Meshopt worker export. To run it locally:
-
-```powershell
-npm init -y
-npm install --no-save --package-lock=false playwright
-npx playwright install chromium
-node tests/run-browser-smoke.mjs
-```
-
-
-### Tests 1–4 (browser console)
-
-1. Open `viewer.html` in Chrome via the Rust launcher on `localhost:8000` (run `open-glb.bat sample\ring.glb` or `launcher.exe sample\ring.glb`).
-2. Open DevTools Console (F12).
-3. Paste the contents of `tests/test-viewer.js` and press Enter.
-4. Each test logs `PASS` or `FAIL` to the console.
-
-### Test 5 (Node.js)
-
-1. Build the launcher: `rustc launcher.rs -o launcher.exe`
-2. Run: `node tests/test-launcher.js`
+Interactive behaviour (pointer gestures, dialogs) is checked by hand.
 
 ## Release-candidate validation
 
-The v1.1.0 candidate adds dedicated checks for the Meshopt export pipeline, the 20-tool local MCP server, approval boundaries, and packaged Windows behavior.
+The v1.1.0 candidate adds dedicated checks for the Meshopt export pipeline, the local MCP server, approval boundaries, and packaged Windows behavior.
 
 The core test suite includes:
 - `tests/meshopt-export.test.js`: encoder/decoder round-trip, compressed GLB construction, Khronos glTF Validator errors, index/animation stream coverage and compression worker behavior.
-- `tests/test-mcp-server.js`: 20-tool manifest, JSON-RPC initialization, authenticated local bridge, approval allowlist, export completion and timeout behavior.
+- `tests/test-mcp-server.js`: tool manifest, JSON-RPC initialization, authenticated local bridge, approval allowlist, export completion and timeout behavior.
 - `tests/scene-commands.test.js`: undo/redo and world-transform-preserving hierarchy reparenting.
-- `tests/model-format-import.test.js`: OBJ/STL import and geometry export paths.
+- `tests/model-format-runtime.test.js`: OBJ/STL import and geometry export paths.
+- `tests/lighting.test.js`, `tests/pose-drag.test.js`: saved lighting restore and drag-to-pose.
 
 The Windows Installer CI workflow additionally runs the browser scene-editor/Meshopt export smoke test, builds the installer, installs it on the runner, and verifies the packaged launcher and Open With behavior. CI packaging is not a substitute for testing the final installer on a physical Windows device.
 

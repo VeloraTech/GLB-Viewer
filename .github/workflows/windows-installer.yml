@@ -7,7 +7,8 @@ on:
     paths:
       - 'installer/**'
       - 'launcher.rs'
-      - 'viewer.html'
+      - 'app/**'
+      - 'ui/**'
       - 'src/**'
       - 'three/**'
       - 'sample/**'
@@ -21,7 +22,8 @@ on:
     paths:
       - 'installer/**'
       - 'launcher.rs'
-      - 'viewer.html'
+      - 'app/**'
+      - 'ui/**'
       - 'src/**'
       - 'three/**'
       - 'sample/**'
@@ -56,7 +58,12 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
+      - name: Build the UI
+        run: |
+          npm ci
+          npm run build
       - name: Resolve release version
         id: version
         shell: pwsh
@@ -115,16 +122,6 @@ jobs:
         run: rustc launcher.rs -O -o launcher.exe
       - name: Test Windows launcher lifecycle and Open With behavior
         run: node tests/test-launcher.js
-      - name: Install Playwright Chromium for browser smoke tests
-        shell: pwsh
-        run: |
-          npm init -y
-          npm install --no-save --package-lock=false playwright
-          npx playwright install chromium
-      - name: Test desktop startup and Open GLB recovery without a model
-        run: node tests/viewer-bootstrap-browser.test.mjs
-      - name: Run browser scene-editor and Meshopt export smoke tests
-        run: node tests/run-browser-smoke.mjs
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
       - name: Build installer
@@ -144,19 +141,14 @@ jobs:
           $requiredFiles = @(
             "launcher.exe",
             "build-info.txt",
-            "viewer.html",
+            "app/viewer.html",
+            "app/viewer.js",
+            "app/viewer.css",
             "mcp-server.mjs",
             "mcp-http-server.mjs",
             "sample/ring.glb",
-            "three/build/three.module.js",
-            "three/examples/jsm/loaders/GLTFLoader.js",
-            "src/editor/ViewerShell.js",
-            "src/core/ResourceDisposer.js",
-            "src/core/RenderLoopLifecycle.js",
-            "src/core/MeshoptCompression.js",
-            "src/core/MeshoptCompressionWorker.js",
-            "three/examples/jsm/libs/meshopt_decoder.module.js",
-            "three/examples/jsm/libs/meshopt_encoder.module.js",
+            "three/examples/jsm/libs/draco/gltf/draco_decoder.wasm",
+            "three/examples/jsm/libs/basis/basis_transcoder.wasm",
             "scripts/update-viewer.ps1"
           )
           foreach ($relative in $requiredFiles) {

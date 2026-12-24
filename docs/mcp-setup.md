@@ -5,7 +5,7 @@ GLB Viewer provides two **private, local-only** MCP transports for its Windows d
 - **stdio:** recommended for local MCP clients such as Claude Desktop, VS Code and coding agents.
 - **Streamable HTTP:** an optional authenticated endpoint on 127.0.0.1 for local clients that connect by URL.
 
-Neither transport creates a cloud service or uploads model files. The HTTP listener is disabled until explicitly started and cannot bind to a LAN interface. Scene edits, undo/redo and exports still require confirmation in the viewer.
+Neither transport creates a cloud service or uploads model files. The HTTP listener is disabled until explicitly started and cannot bind to a LAN interface. Scene edits, undo/redo, exports and saving a lighting default still require confirmation in the viewer.
 
 ## Requirements
 
@@ -54,7 +54,7 @@ Then:
 1. Open the Chat view and select the **Copilot** harness in the session/harness picker.
 2. Run **Chat: Open Customizations**, open **MCP Servers**, and confirm that `glb-viewer` is listed.
 3. Review and trust the local server when VS Code asks. A stdio MCP server runs a local process with your Windows-user permissions.
-4. Start GLB Viewer, open a model, and ask Copilot to call `get_viewer_status` and `list_scene_objects`.
+4. Start GLB Viewer, open a model, and ask Copilot to call `get_viewer_status` and `list_objects`.
 5. Use the tools panel in the agent session to check which GLB Viewer tools are enabled.
 
 For a user-wide configuration instead of a workspace file, use `%USERPROFILE%\\.copilot\\mcp-config.json` with the same `mcpServers` object.
@@ -83,45 +83,47 @@ Configure the local MCP client with:
 
 The adapter requires a random bearer secret of at least 32 characters, validates Host and configured browser origins, compares tokens in constant time, limits request bodies and disables caching. It binds exclusively to loopback. Do not proxy, tunnel, port-forward or expose this endpoint to another device or the public internet.
 
-## Available tools (20)
+## Available tools (27)
 
 | Tool | Permission | Purpose |
 |---|---|---|
-| `get_viewer_status` | Read-only | Check viewer and model state |
-| `get_scene_summary` | Read-only | Aggregate geometry and material counts |
-| `list_scene_objects` | Read-only | Inspect the scene hierarchy |
-| `get_object_details` | Read-only | Inspect an object's transform, geometry and material properties |
-| `capture_screenshot` | Read-only | Return a bounded viewport screenshot on explicit request |
-| `get_animation_summary` | Read-only | List clips, durations and track names |
-| `list_materials` | Read-only | Inspect unique materials and texture slots |
-| `select_scene_object` | View-only | Select an object |
-| `set_camera_preset` | View-only | Change the camera preset |
-| `set_shading_mode` | View-only | Change viewport shading |
-| `control_animation` | View-only | Select, play, pause, stop, seek and adjust playback |
-| `set_object_transform` | Approval | Change position, rotation or scale; undoable |
-| `set_object_visibility` | Approval | Show or hide an object; undoable |
-| `rename_scene_object` | Approval | Rename an object; undoable |
-| `set_material_properties` | Approval | Edit supported PBR material properties; undoable |
-| `duplicate_scene_object` | Approval | Duplicate an object hierarchy; undoable |
-| `delete_scene_object` | Approval | Delete an object hierarchy; undoable |
-| `undo_last_change` | Approval | Undo the most recent edit |
-| `redo_last_change` | Approval | Redo the most recently undone edit |
-| `export_glb_copy` | Approval | Export a new GLB copy with optional Meshopt compression |
+| `get_viewer_status` | Read-only | Loaded file, loading state, unsaved edits, pending approval |
+| `open_model` | View-only (approval if unsaved edits) | Open a .glb/.gltf/.obj/.stl by path, starting the viewer if needed |
+| `get_model_summary` | Read-only | Geometry, material and clip counts and dimensions |
+| `list_objects` / `get_object` | Read-only | Hierarchy; transform, geometry and materials of one object |
+| `list_materials` | Read-only | Materials and texture slots |
+| `list_animations` | Read-only | Clips, durations and tracks |
+| `capture_screenshot` | Read-only | Viewport JPEG |
+| `capture_animation_frame` | View-only | Seek a clip, then screenshot |
+| `control_animation` | View-only | Select, play, pause, stop, seek, speed, loop |
+| `set_camera` | View-only | Preset view or any azimuth/elevation and zoom |
+| `fit_view` | View-only | Frame an object or the whole model |
+| `set_shading_mode` | View-only | Material, wireframe or normals |
+| `get_lighting` | Read-only | Current, saved-default and built-in lighting |
+| `set_lighting` / `reset_lighting` | View-only, persisted | Change or reset lighting; replies include previous values |
+| `save_lighting_default` | Approval | Make the current lighting the reset target |
+| `select_object` | View-only | Select an object |
+| `set_object_transform` | Approval | Position, rotation (degrees), scale |
+| `set_object_visibility` / `rename_object` | Approval | Show, hide or rename |
+| `duplicate_object` / `delete_object` | Approval | Copy or remove a hierarchy |
+| `set_material` | Approval | Edit PBR material properties |
+| `undo` / `redo` | Approval | Step through edit history |
+| `export_glb` | Approval | Download a GLB copy, optionally Meshopt-compressed |
 
-Read-only inspection, screenshots, selection, camera/shading changes and animation playback do not require approval. Model mutations, material edits, hierarchy changes, undo/redo and exports require explicit approval in the GLB Viewer window. The MCP export call waits for the export workflow to finish before reporting its result.
+All model edits are undoable. Approval prompts appear inside the viewer window and count as denied after four minutes.
 
 ## Security boundaries
 
 - The viewer bridge and optional HTTP MCP endpoint bind only to loopback.
 - Every bridge request requires a cryptographically random per-session token and the expected Host header. Browser requests must also have the matching Origin.
 - The HTTP MCP adapter is opt-in, requires a separate bearer token and cannot be configured to listen on a network interface.
-- No hosted database, cloud relay, public MCP endpoint, arbitrary shell command, arbitrary file access or generic JavaScript execution is provided.
-- Model bytes, local file paths and texture/geometry buffers are not exposed to MCP. A bounded screenshot is returned only when the screenshot tool is explicitly requested.
-- The viewer prompts before model mutations, undo/redo and exports.
+- No hosted database, cloud relay, public MCP endpoint, arbitrary shell command or generic JavaScript execution is provided. File access is limited to opening model files (`.glb`, `.gltf`, `.obj`, `.stl`) and the companion assets beside them.
+- Model bytes and texture/geometry buffers are not exposed to MCP; `get_viewer_status` reports the open file's path. Screenshots are returned only when a capture tool is requested.
+- The viewer prompts before model mutations, undo/redo, exports and saving a lighting default.
 
 ## Troubleshooting
 
-- No active session: start GLB Viewer and keep its viewer window open.
+- No active session: start GLB Viewer and keep its viewer window open, or call `open_model`.
 - Node not found: install Node.js 18.17+ and ensure `node` is on PATH.
 - HTTP 401: verify the bearer token and restart the adapter after rotating it.
 - HTTP 403: verify the Host header and any configured exact browser origin.

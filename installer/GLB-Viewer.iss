@@ -1,6 +1,6 @@
 #define AppName "GLB Viewer"
 #ifndef AppVersion
-  #define AppVersion "1.1.5"
+  #define AppVersion "1.2.0"
 #endif
 #define AppPublisher "VeloraTech"
 
@@ -21,15 +21,19 @@ ArchitecturesInstallIn64BitMode=x64
 PrivilegesRequired=admin
 SetupLogging=yes
 
+; Versions before 1.2.0 shipped loose UI sources that are now bundled in app\.
+[InstallDelete]
+Type: files; Name: "{app}\viewer.html"
+Type: filesandordirs; Name: "{app}\src"
+Type: filesandordirs; Name: "{app}\app"
+
 [Files]
 Source: "..\launcher.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\build-info.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "..\viewer.html"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\mcp-server.mjs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\mcp-http-server.mjs"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\src\editor\*"; DestDir: "{app}\src\editor"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\src\core\*"; DestDir: "{app}\src\core"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\scripts\update-viewer.ps1"; DestDir: "{app}\scripts"; Flags: ignoreversion
 Source: "..\three\*"; DestDir: "{app}\three"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\sample\*"; DestDir: "{app}\sample"; Flags: ignoreversion recursesubdirs createallsubdirs

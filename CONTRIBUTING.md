@@ -18,9 +18,9 @@ git clone https://github.com/VeloraTech/GLB-Viewer.git
 cd GLB-Viewer
 ```
 
-There is no npm install or frontend build step for the current vanilla HTML/CSS/JavaScript application.
+See [Build from source](README.md#build-from-source). The viewer core is `ui/src/engine/`, the React interface is `ui/src/components/`, and `app/` is generated.
 
-- To inspect the standalone viewer, open `viewer.html` in a supported modern browser.
+- To work on the interface, rebuild with `npm run build` and run `launcher.exe`.
 - To test the Windows file-opening workflow, follow [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md) and use the provided launcher scripts.
 - To work on the website, serve the `docs/` directory locally so browser module imports and file selection behave as expected.
 
@@ -39,7 +39,7 @@ Do not claim a platform or browser was tested unless it was actually tested.
 Include:
 - Operating system and version
 - Browser and version (if applicable)
-- Which experience you used: desktop launcher, standalone `viewer.html`, or website demo
+- Which experience you used: desktop launcher, a browser-served build, or website demo
 - Exact steps to reproduce
 - Expected result and actual result
 - Console output or screenshots when useful

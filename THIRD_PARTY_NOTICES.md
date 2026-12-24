@@ -34,8 +34,14 @@ SOFTWARE.
 
 ## Khronos glTF Validator
 
-The offline validation engine is the official Khronos Group `gltf-validator` npm package, pinned to `2.0.0-dev.3.10` and staged by the viewer updater. It is distributed under the Apache License 2.0. The package's `LICENSE` and `NOTICES` files are included in the installed validator bundle.
+The offline validation engine is the official Khronos Group `gltf-validator` npm package, pinned to `2.0.0-dev.3.10` and bundled into `app/`. It is distributed under the Apache License 2.0; its license and notices are shipped as `app/gltf_validator.LICENSE.txt` and `app/gltf_validator.NOTICES.txt`.
 
 - Project: https://github.com/KhronosGroup/glTF-Validator
 - Package: https://www.npmjs.com/package/gltf-validator
 - Package version: 2.0.0-dev.3.10
+
+## Interface libraries (bundled into app/)
+
+- React and React DOM, Radix UI, shadcn/ui components, cmdk, Sonner, tailwind-merge, clsx, Tailwind CSS, tw-animate-css: MIT License.
+- class-variance-authority: Apache License 2.0.
+- Lucide icons: ISC License.

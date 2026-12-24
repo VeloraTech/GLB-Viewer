@@ -1,5 +1,6 @@
 # Build artifacts
-launcher.exe
+launcher*.exe
+node_modules/
 launcher.pdb
 model.glb
 

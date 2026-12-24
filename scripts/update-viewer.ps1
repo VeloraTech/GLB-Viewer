@@ -28,6 +28,19 @@ function Get-ErrorSummary($ErrorRecord) {
   return $message
 }
 
+function Get-GitBlobHash([string]$Path) {
+  $bytes = [System.IO.File]::ReadAllBytes($Path)
+  $header = [System.Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)`0")
+  $sha1 = [System.Security.Cryptography.SHA1]::Create()
+  try {
+    $null = $sha1.TransformBlock($header, 0, $header.Length, $null, 0)
+    $null = $sha1.TransformFinalBlock($bytes, 0, $bytes.Length)
+    return ([System.BitConverter]::ToString($sha1.Hash) -replace '-', '').ToLowerInvariant()
+  } finally {
+    $sha1.Dispose()
+  }
+}
+
 function Invoke-UpdateDownload([string]$Uri, [string]$Destination, [string]$Asset) {
   for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
     if ($UpdateClock.Elapsed.TotalSeconds -ge $MaxUpdateSeconds) {
@@ -39,9 +52,7 @@ function Invoke-UpdateDownload([string]$Uri, [string]$Destination, [string]$Asse
     try {
       Write-UpdateLog "Downloading $Asset (attempt $attempt/$MaxAttempts)."
       Invoke-WebRequest -Uri $Uri -OutFile $Destination -Headers @{ 'User-Agent' = 'GLB-Viewer-Updater' } -TimeoutSec $DownloadTimeoutSec -UseBasicParsing
-      $file = Get-Item -LiteralPath $Destination
-      if ($file.Length -lt 80) { throw "Downloaded asset is unexpectedly small ($($file.Length) bytes)." }
-      Write-UpdateLog "Downloaded $Asset ($($file.Length) bytes)."
+      Write-UpdateLog "Downloaded $Asset ($((Get-Item -LiteralPath $Destination).Length) bytes)."
       return
     } catch {
       $reason = Get-ErrorSummary $_
@@ -93,114 +104,27 @@ try {
   } else {
     Write-UpdateLog "Update available: $installedCommit -> $commitSha."
   }
-  $assets = @(
-    'viewer.html',
-    'mcp-server.mjs',
-    'mcp-http-server.mjs',
-    'sample/ring.glb',
-    'src/editor/ViewerShell.js',
-    'src/editor/EditorStateStore.js',
-    'src/editor/ToolRegistry.js',
-    'src/editor/WorkspaceManager.js',
-    'src/editor/ViewportInteraction.js',
-    'src/editor/SceneRuntime.js',
-    'src/editor/CommandPalette.js',
-    'src/editor/OrbitPreview.js',
-    'src/editor/ViewportWorkspace.js',
-    'src/editor/MultiObjectTransform.js',
-    'src/editor/MaterialSlots.js',
-    'src/editor/ZoomLevel.js',
-    'three/examples/jsm/controls/OrbitControls.js',
-    'three/examples/jsm/controls/TransformControls.js',
-    'three/examples/jsm/environments/RoomEnvironment.js',
-    'three/examples/jsm/loaders/RGBELoader.js',
-    'three/examples/jsm/loaders/GLTFLoader.js',
-    'three/examples/jsm/loaders/OBJLoader.js',
-    'three/examples/jsm/loaders/MTLLoader.js',
-    'three/examples/jsm/loaders/STLLoader.js',
-    'three/examples/jsm/loaders/DRACOLoader.js',
-    'three/examples/jsm/loaders/KTX2Loader.js',
-    'three/examples/jsm/libs/meshopt_decoder.module.js',
-    'three/examples/jsm/libs/meshopt_encoder.module.js',
-    'three/examples/jsm/libs/ktx-parse.module.js',
-    'three/examples/jsm/libs/zstddec.module.js',
-    'three/examples/jsm/utils/WorkerPool.js',
-    'three/examples/jsm/math/ColorSpaces.js',
-    'three/examples/jsm/libs/draco/gltf/draco_decoder.js',
-    'three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js',
-    'three/examples/jsm/libs/draco/gltf/draco_decoder.wasm',
-    'three/examples/jsm/libs/basis/basis_transcoder.js',
-    'three/examples/jsm/libs/basis/basis_transcoder.wasm',
-    'three/examples/jsm/utils/BufferGeometryUtils.js',
-    'three/examples/jsm/exporters/GLTFExporter.js',
-    'three/examples/jsm/exporters/OBJExporter.js',
-    'three/examples/jsm/exporters/STLExporter.js',
-    'src/core/ModelFormatSupport.js',
-    'src/core/ResourceDisposer.js',
-    'src/core/PerformanceMonitor.js',
-    'src/core/RenderLoopLifecycle.js',
-    'src/core/WebGLContextLifecycle.js',
-    'src/core/HardwareProviders.js',
-    'src/core/AdaptiveQualityPolicy.js',
-    'src/core/AdaptiveRendererController.js',
-    'src/core/SceneStore.js',
-    'src/core/CommandHistory.js',
-    'src/core/SceneCommands.js',
-    'src/core/ModelInspector.js',
-    'src/core/AnimationPlayback.js',
-    'src/core/EnvironmentManager.js',
-    'src/core/GltfValidation.js',
-    'src/core/MeshoptCompression.js',
-    'src/core/MeshoptCompressionWorker.js'
-  )
+  # The commit's own tree is the manifest: every file is verified against its git
+  # blob hash, so there is no hand-kept asset list or content heuristic to drift.
+  $tree = Invoke-RestMethod -Uri "https://api.github.com/repos/$Owner/$Repository/git/trees/$($commitSha)?recursive=1" -Headers $headers -TimeoutSec 15
+  if ($tree.truncated) { throw 'GitHub returned a truncated file list.' }
+  $assets = @($tree.tree | Where-Object {
+    $_.type -eq 'blob' -and $_.path -match '^(app/|three/|sample/|mcp-server\.mjs$|mcp-http-server\.mjs$)' -and $_.path -notmatch '(^|/)\.\.(/|$)'
+  })
+  if (-not ($assets | Where-Object { $_.path -eq 'app/viewer.html' })) { throw "Commit $commitSha has no built viewer (app/viewer.html)." }
 
-  $validatorVersion = '2.0.0-dev.3.10'
   $stageRoot = Join-Path $UpdateRoot ('.staging-' + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Force -Path $stageRoot | Out-Null
   try {
-    foreach ($asset in $assets) {
+    foreach ($entry in $assets) {
+      $asset = [string]$entry.path
       $destination = Join-Path $stageRoot $asset
       New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
       $uri = "https://raw.githubusercontent.com/$Owner/$Repository/$commitSha/$asset"
       Invoke-UpdateDownload -Uri $uri -Destination $destination -Asset $asset
-      $content = $null
-      if ($asset -notlike '*.glb' -and $asset -notlike '*.wasm') { $content = [System.IO.File]::ReadAllText($destination) }
-      if ($asset -eq 'viewer.html' -and ($content -notmatch '<!DOCTYPE html>' -or $content -notmatch 'GLB Viewer')) {
-        throw 'Downloaded viewer.html failed its content check.'
-      }
-      if ($asset.EndsWith('.js') -and $asset -ne 'src/editor/ViewerShell.js' -and $asset -notmatch '^three/examples/jsm/libs/(draco|basis)/' -and $content -notmatch 'export ') {
-        throw "Downloaded module failed its content check: $asset"
-      }
+      if ((Get-GitBlobHash $destination) -ne $entry.sha) { throw "Downloaded file does not match the commit: $asset" }
     }
 
-    # Khronos' official validator is distributed as a compiled JS package.
-    # Pin the published version and stage it beside the viewer for offline use.
-    $validatorRoot = Join-Path $stageRoot 'gltf-validator'
-    New-Item -ItemType Directory -Force -Path $validatorRoot | Out-Null
-    foreach ($validatorAsset in @('module.mjs', 'gltf_validator.dart.js', 'LICENSE', 'NOTICES')) {
-      $destination = Join-Path $validatorRoot $validatorAsset
-      $downloaded = $false
-      foreach ($cdn in @('https://cdn.jsdelivr.net/npm', 'https://unpkg.com')) {
-        try {
-          $uri = "$cdn/gltf-validator@$validatorVersion/$validatorAsset"
-          Invoke-UpdateDownload -Uri $uri -Destination $destination -Asset "Khronos Validator $validatorAsset"
-          $downloaded = $true
-          break
-        } catch {
-          Write-UpdateLog "Validator CDN failed for $validatorAsset; trying fallback. $($_.Exception.Message)"
-        }
-      }
-      if (-not $downloaded) { throw "Could not download Khronos Validator asset: $validatorAsset" }
-      $content = [System.IO.File]::ReadAllText($destination)
-      if ($validatorAsset -eq 'module.mjs' -and $content -notmatch 'gltf_validator\.dart\.js') {
-        throw 'The Khronos Validator module entry point failed its content check.'
-      }
-      if ($validatorAsset -eq 'gltf_validator.dart.js' -and (Get-Item -LiteralPath $destination).Length -lt 200000) {
-        throw 'The Khronos Validator runtime is unexpectedly small.'
-      }
-    }
-
-    [System.IO.File]::WriteAllText((Join-Path $validatorRoot 'package.json'), '{"type":"commonjs"}')
     # The launcher only trusts update bundles at least as new as the installed build.
     [System.IO.File]::WriteAllText((Join-Path $stageRoot 'bundle-version.txt'), "$commitSha`n$commitTimestamp`n", [System.Text.Encoding]::ASCII)
 
@@ -209,7 +133,12 @@ try {
     $pointerTemp = Join-Path $UpdateRoot ('active-' + [guid]::NewGuid().ToString('N') + '.tmp')
     [System.IO.File]::WriteAllText($pointerTemp, $commitSha, [System.Text.Encoding]::ASCII)
     Move-Item -LiteralPath $pointerTemp -Destination $ActivePath -Force
-    Write-UpdateLog "Activated viewer bundle $commitSha after downloading all $($assets.Count) assets in $([int]$UpdateClock.Elapsed.TotalSeconds)s."
+    Write-UpdateLog "Activated viewer bundle $commitSha after verifying all $($assets.Count) files in $([int]$UpdateClock.Elapsed.TotalSeconds)s."
+
+    # Keep the new and the previous bundle (a running window may still use it).
+    Get-ChildItem -LiteralPath $UpdateRoot -Directory |
+      Where-Object { $_.Name -match '^[0-9a-f]{40}$' -and $_.Name -ne $commitSha -and $_.Name -ne $installedCommit } |
+      ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
   } finally {
     if (Test-Path -LiteralPath $stageRoot) { Remove-Item -LiteralPath $stageRoot -Recurse -Force }
   }

@@ -62,7 +62,7 @@ function request(port, method, route, headers = {}, body = '') {
 function rawGet(port, requestTarget) {
   return new Promise(resolve => {
     const socket = net.connect(port, '127.0.0.1', () => {
-      socket.write(`GET ${requestTarget} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n`);
+      socket.write(`GET ${requestTarget} HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nConnection: close\r\n\r\n`);
     });
     const chunks = [];
     socket.on('data', chunk => chunks.push(chunk));
@@ -78,6 +78,11 @@ function rawGet(port, requestTarget) {
   if (!fs.existsSync(exe)) { fail('launcher executable exists', 'Build launcher.exe first'); return summary(); }
   if (fs.readFileSync(exe).subarray(0, 2).toString() !== 'MZ') { fail('valid Windows executable', 'Missing PE signature'); return summary(); }
   pass('launcher executable exists');
+  const image = fs.readFileSync(exe);
+  // IMAGE_OPTIONAL_HEADER.Subsystem: 2 is a windowed program, 3 opens a console.
+  const subsystem = image.readUInt16LE(image.readUInt32LE(0x3c) + 24 + 68);
+  if (subsystem === 2) pass('launcher opens no console window');
+  else fail('launcher opens no console window', 'subsystem ' + subsystem);
 
   // Canceling the native file picker must exit cleanly before a server/browser session starts.
   const pickerEnv = { ...process.env, GLB_VIEWER_TEST_CANCEL_FILE_PICKER: '1' };
@@ -134,7 +139,7 @@ function rawGet(port, requestTarget) {
       standaloneSessionFile = path.join(sessionDir, String(port) + '.json');
       let session = null;
       try { session = JSON.parse(fs.readFileSync(standaloneSessionFile, 'utf8')); } catch {}
-      const tokenAssignment = pageHtml.match(/<script>(window\.__GLB_VIEWER_AGENT_TOKEN__\s*=\s*"[^"]*";)<\/script>/);
+      const tokenAssignment = pageHtml.match(/(window\.__GLB_VIEWER_AGENT_TOKEN__\s*=\s*"[^"]*";)/);
       let tokenScriptParses = false;
       if (tokenAssignment) {
         try { new vm.Script(tokenAssignment[1]); tokenScriptParses = true; } catch {}
@@ -191,37 +196,10 @@ function rawGet(port, requestTarget) {
       const requiredAssets = [
         '/mcp-server.mjs',
         '/mcp-http-server.mjs',
-        '/three/examples/jsm/loaders/GLTFLoader.js',
-        '/three/examples/jsm/controls/OrbitControls.js',
-        '/three/examples/jsm/controls/TransformControls.js',
-        '/three/examples/jsm/environments/RoomEnvironment.js',
-        '/three/examples/jsm/exporters/GLTFExporter.js',
-        '/src/core/ResourceDisposer.js',
-        '/src/core/PerformanceMonitor.js',
-        '/src/core/RenderLoopLifecycle.js',
-        '/src/core/WebGLContextLifecycle.js',
-        '/src/core/AdaptiveRendererController.js',
-        '/src/editor/EditorStateStore.js',
-        '/src/editor/ToolRegistry.js',
-        '/src/editor/WorkspaceManager.js',
-        '/src/editor/ViewportInteraction.js',
-        '/src/editor/SceneRuntime.js',
-        '/src/editor/CommandPalette.js',
-        '/src/editor/OrbitPreview.js',
-        '/src/editor/ViewportWorkspace.js',
-        '/src/editor/MultiObjectTransform.js',
-        '/src/editor/MaterialSlots.js',
-        '/src/editor/ZoomLevel.js',
-        '/src/core/HardwareProviders.js',
-        '/src/core/AdaptiveQualityPolicy.js',
-        '/src/core/ModelInspector.js',
-        '/src/core/SceneStore.js',
-        '/src/core/CommandHistory.js',
-        '/src/core/SceneCommands.js',
-        '/src/core/MeshoptCompression.js',
-        '/src/core/MeshoptCompressionWorker.js',
-        '/three/examples/jsm/libs/meshopt_encoder.module.js',
-        '/three/examples/jsm/libs/meshopt_decoder.module.js',
+        '/app/viewer.js',
+        '/app/viewer.css',
+        '/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm',
+        '/three/examples/jsm/libs/basis/basis_transcoder.wasm',
         '/THIRD_PARTY_NOTICES.md'
       ];
       const missingAssets = [];
@@ -229,12 +207,8 @@ function rawGet(port, requestTarget) {
         const response = await get(port, asset);
         if (response.status !== 200 || response.body.length < 80) missingAssets.push(asset + ' (HTTP ' + response.status + ')');
       }
-      if (!missingAssets.length) pass('all local viewer module dependencies are served');
-      else fail('all local viewer module dependencies are served', missingAssets.join(', '));
-
-      const editorShell = await get(port, '/src/editor/ViewerShell.js');
-      if (editorShell.status === 200 && editorShell.body.toString().includes('__GLB_VIEWER_BOOTED__')) pass('installed viewer serves its editor bootstrap');
-      else fail('installed viewer serves its editor bootstrap', `HTTP ${editorShell.status}`);
+      if (!missingAssets.length) pass('the built viewer and its runtime assets are served');
+      else fail('the built viewer and its runtime assets are served', missingAssets.join(', '));
       const missingModel = await get(port, '/__model');
       if (missingModel.status === 404) pass('normal launch does not supply a selected model endpoint');
       else fail('normal launch model endpoint', `HTTP ${missingModel.status}`);
@@ -250,6 +224,9 @@ function rawGet(port, requestTarget) {
     if (standaloneSessionFile) { try { fs.rmSync(standaloneSessionFile, {force:true}); } catch {} }
     try { fs.rmSync(staleLocalAppData, { recursive: true, force: true }); } catch {}
   }
+
+  await testSettingsAndFiles();
+  await testTabLifecycle();
 
   // Open With: the selected model must be served byte-for-byte.
   const child = spawn(exe, [sample], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GLB_VIEWER_TEST: '1' } });
@@ -308,6 +285,118 @@ function rawGet(port, requestTarget) {
   fail('launcher integration test', error.stack || error.message);
   summary();
 });
+
+async function startLauncher(localAppData) {
+  const child = spawn(exe, [], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GLB_VIEWER_TEST: '1', LOCALAPPDATA: localAppData } });
+  const output = { value: '' };
+  child.stdout.on('data', chunk => { output.value += chunk.toString(); });
+  const port = await waitForPort(child, output);
+  if (!port) throw new Error('launcher did not start: ' + output.value);
+  const { token } = JSON.parse(fs.readFileSync(path.join(localAppData, 'GLBViewer', 'mcp-sessions', port + '.json'), 'utf8'));
+  return { child, port, headers: { 'X-GLB-Agent-Token': token } };
+}
+
+async function testSettingsAndFiles() {
+  const localAppData = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-viewer-settings-'));
+  const modelDirectory = path.join(localAppData, 'models with space');
+  fs.mkdirSync(modelDirectory);
+  const model = path.join(modelDirectory, 'ring copy.glb');
+  fs.copyFileSync(sample, model);
+  fs.writeFileSync(path.join(modelDirectory, 'tex ture.png'), 'png');
+  fs.writeFileSync(path.join(modelDirectory, 'secret.txt'), 'secret');
+  let first = null;
+  let second = null;
+  try {
+    first = await startLauncher(localAppData);
+    const put = (key, value, headers = first.headers) => request(first.port, 'PUT', '/__settings/' + key, headers, JSON.stringify(value));
+    const saved = await Promise.all([put('lighting.exposure', 1.35), put('lighting.keyColor', '#ff8800'), put('lights', [{ type: 'point', intensity: 3 }])]);
+    const unauthorised = await put('lighting.exposure', 2, {});
+    const traversal = await put('..%2Fevil', 1);
+    if (saved.every(r => r.status === 204) && unauthorised.status === 403 && traversal.status === 400) pass('settings are written only with the session token and a safe key');
+    else fail('settings are written only with the session token and a safe key', [...saved, unauthorised, traversal].map(r => r.status).join(','));
+
+    const rejected = await request(first.port, 'POST', '/__open', first.headers, path.join(modelDirectory, 'secret.txt'));
+    const relative = await request(first.port, 'POST', '/__open', first.headers, 'sample/ring.glb');
+    const opened = await request(first.port, 'POST', '/__open', first.headers, model);
+    const session = JSON.parse(opened.body.toString() || '{}');
+    if (rejected.status === 400 && relative.status === 400 && session.model?.name === 'ring copy.glb' && session.recent[0]?.path === model) {
+      pass('only absolute model files can be opened, and opening one records it as recent');
+    } else fail('opening files', `${rejected.status}/${relative.status}/${opened.status} ${opened.body}`);
+    const sibling = await get(first.port, '/__model/tex%20ture.png');
+    const outside = await rawGet(first.port, '/__model/%2e%2e/%2e%2e/GLBViewer/recent.txt');
+    const unrelated = await get(first.port, '/__model/secret.txt');
+    if (sibling.status === 200 && outside.status === 404 && unrelated.status === 404) pass('serves companion assets of the opened model and nothing else from disk');
+    else fail('companion assets', `${sibling.status}/${outside.status}/${unrelated.status}`);
+
+    // Accepted sockets must block: a request that arrives late used to be dropped.
+    const late = await new Promise(resolve => {
+      const socket = net.connect(first.port, '127.0.0.1', () => setTimeout(() => socket.write(`GET /__heartbeat HTTP/1.1\r\nHost: 127.0.0.1:${first.port}\r\n\r\n`), 400));
+      let response = '';
+      socket.on('data', chunk => { response += chunk; });
+      socket.on('close', () => resolve(response));
+      socket.on('error', () => resolve(response));
+    });
+    if (late.startsWith('HTTP/1.1 204')) pass('a request sent after the connection settles is still answered');
+    else fail('late request', JSON.stringify(late));
+    const foreignHost = await request(first.port, 'GET', '/viewer.html', { Host: 'attacker.example' });
+    if (foreignHost.status === 403) pass('pages are not served to foreign Host names');
+    else fail('pages are not served to foreign Host names', 'HTTP ' + foreignHost.status);
+
+    first.child.kill();
+    second = await startLauncher(localAppData);
+    const restored = JSON.parse((await request(second.port, 'GET', '/__settings', second.headers)).body.toString());
+    if (second.port !== first.port && restored['lighting.exposure'] === 1.35 && restored['lighting.keyColor'] === '#ff8800' && restored.lights?.[0]?.intensity === 3) {
+      pass('saved settings survive a relaunch on a different port');
+    } else fail('settings persistence', `${first.port}->${second.port} ${JSON.stringify(restored)}`);
+  } catch (error) {
+    fail('settings and file routes', error.stack || error.message);
+  } finally {
+    first?.child.kill();
+    second?.child.kill();
+    try { fs.rmSync(localAppData, { recursive: true, force: true }); } catch {}
+  }
+}
+
+async function testTabLifecycle() {
+  const localAppData = fs.mkdtempSync(path.join(os.tmpdir(), 'glb-viewer-tabs-'));
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  let launcher = null;
+  try {
+    launcher = await startLauncher(localAppData);
+    const { child, port, headers } = launcher;
+    const exited = new Promise(resolve => child.once('exit', resolve));
+    const open = tab => request(port, 'GET', '/__settings', { ...headers, 'X-GLB-Tab': tab });
+    const close = tab => request(port, 'POST', '/__bye', { ...headers, 'X-GLB-Tab': tab });
+    await get(port, '/viewer.html');
+    await open('a');
+    await open('b');
+    await close('a');
+    await wait(6500);
+    if (child.exitCode === null) pass('closing one of two tabs keeps the server running');
+    else fail('closing one of two tabs keeps the server running', 'exited');
+
+    // Reload: goodbye, the page again, then a slow start before its script reports in.
+    await close('b');
+    await get(port, '/viewer.html');
+    await open('b'); // a late write from the closed tab must not count as a new tab
+    await wait(6500);
+    if (child.exitCode === null) pass('a reload that is still loading keeps the server running');
+    else fail('a reload that is still loading keeps the server running', 'exited');
+
+    await open('c');
+    await close('c');
+    const started = Date.now();
+    const code = await Promise.race([exited, wait(9000).then(() => 'still running')]);
+    const session = path.join(localAppData, 'GLBViewer', 'mcp-sessions', port + '.json');
+    if (code === 0 && !fs.existsSync(session)) pass(`closing the last tab stops the server (${Date.now() - started} ms)`);
+    else fail('closing the last tab stops the server', `exit ${code}, session file ${fs.existsSync(session)}`);
+  } catch (error) {
+    fail('tab lifecycle', error.stack || error.message);
+  } finally {
+    launcher?.child.kill();
+    try { fs.rmSync(localAppData, { recursive: true, force: true }); } catch {}
+  }
+}
 
 function summary() {
   const passed = results.filter(Boolean).length;

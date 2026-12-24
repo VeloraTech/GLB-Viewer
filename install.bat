@@ -6,19 +6,15 @@ setlocal enabledelayedexpansion
 
 :: Get the directory where this batch file lives (repo root)
 set "REPO_DIR=%~dp0"
-set "WRAPPER=%REPO_DIR%launcher-wrapper.bat"
+set "LAUNCHER=%REPO_DIR%launcher.exe"
 
-if not exist "%WRAPPER%" (
-    echo ERROR: launcher-wrapper.bat not found at %WRAPPER%
-    pause
-    exit /b 1
-)
-
-if not exist "%REPO_DIR%launcher.exe" (
-    echo WARNING: launcher.exe not found at %REPO_DIR%launcher.exe
+if not exist "%LAUNCHER%" (
+    echo WARNING: launcher.exe not found at %LAUNCHER%
     echo Build it first: rustc launcher.rs -o launcher.exe
     echo.
 )
+
+:: Open With runs launcher.exe itself; a batch file would flash a console window.
 
 :: Generate register.reg by replacing the placeholder with the real path
 set "REG_FILE=%REPO_DIR%register.reg"
@@ -29,7 +25,7 @@ if not exist "%REG_FILE%" (
 )
 
 :: Escape backslashes for the .reg file (double them)
-set "ESCAPED_PATH=%WRAPPER:\=\\%"
+set "ESCAPED_PATH=%LAUNCHER:\=\\%"
 
 (
     echo Windows Registry Editor Version 5.00
@@ -54,7 +50,7 @@ set "ESCAPED_PATH=%WRAPPER:\=\\%"
     echo @="{DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7}"
 ) > "%REG_FILE%"
 
-echo Generated %REG_FILE% with path: %WRAPPER%
+echo Generated %REG_FILE% with path: %LAUNCHER%
 echo.
 
 :: Import into registry
