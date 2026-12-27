@@ -53,6 +53,17 @@ benchmarks; treat them as a baseline, not a performance guarantee.
 - Roughly 999k-triangle model: load about 0.5–0.9 s, render 640×480 about
   105 ms single-threaded (roughly 9 fps).
 
+## Linux smoke test (WSL Ubuntu, 2026-12-27)
+
+User-tested on Ubuntu 24.04.3 under WSL2: **passed**.
+
+- Native GUI launches and renders a GLB model.
+- File chooser opens; GLB/glTF selection and cancellation work.
+- Orbit, pan, zoom, reset, and wireframe controls work.
+
+This confirms the basic Linux GUI workflow under WSL. It is not a native
+Linux desktop or multi-distribution compatibility test.
+
 ## Known limitations
 
 - Flat shading only; no texture sampling, normal maps, PBR, skeletal animation,
