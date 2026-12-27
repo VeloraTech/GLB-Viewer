@@ -3,11 +3,16 @@
 A small native Rust GLB/glTF viewer — the lightweight-runtime spike tracked in
 [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
 
-- No browser, WebView, Electron, or GPU stack: X11 window and CPU z-buffer renderer.
-- Loads GLB/glTF triangles, strips and fans, node transforms, and base-color
-  factor shading. Textures, PBR and animation are not rendered yet.
-- Orbit, pan, zoom, reset, wireframe, and quit controls.
-- Headless modes for automation: --info and --screenshot.
+- No browser, WebView, Electron, or GPU stack: one ~2 MB binary, X11 window,
+  CPU z-buffer rasterizer.
+- Loads `.glb`/`.gltf` (triangles, strips, fans; node hierarchy and transforms;
+  base-color factor + Lambert shading). Textures/PBR/animation are not rendered
+  yet (viewer spike only).
+- Interactive orbit (left drag), pan (right/middle drag), wheel zoom, `R` reset,
+  `W` wireframe, `+/-` zoom, `Esc`/`Q` quit.
+- Headless modes for CI and automation: `--info` and `--screenshot out.ppm`.
+- When started without a model path, opens a native file chooser for `.glb` and `.gltf` files (using `zenity`).
+
 
 This is an experimental Linux runtime, not a replacement for the established
 browser/Windows viewer. The current window backend is X11. Wayland-native
