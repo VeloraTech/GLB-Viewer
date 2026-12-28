@@ -24,9 +24,11 @@ GLB Viewer is a focused, open-source 3D model viewer for quick inspection and li
 - **Make quick adjustments.** Select, transform, duplicate, delete, and drag objects to reorganize the scene hierarchy; edit supported material appearance and inspect mesh statistics. Changes are undoable.
 - **Export a copy.** Export edited models as GLB with optional lossless Meshopt compression for eligible geometry and animation streams, or export geometry-only OBJ and binary STL copies. OBJ/STL exports do not carry GLB-only data such as animation or packaged materials.
 - **Keep your files local.** The desktop workflow reads the file on your computer; it does not upload the model to a GLB Viewer server.
-- **Connect an AI agent.** The local MCP server exposes 20 tools for scene inspection, animation playback, PBR material edits, hierarchy operations, undo/redo, and compressed GLB export. An optional authenticated Streamable HTTP transport is available for compatible clients. Model edits and exports require confirmation in the viewer.
+- **Connect an AI agent.** The local MCP server exposes 27 tools for opening files, scene inspection, camera, lighting and animation control, PBR material edits, hierarchy operations, undo/redo, and compressed GLB export. An optional authenticated Streamable HTTP transport is available for compatible clients. Model edits and exports require confirmation in the viewer.
 - **A focused experience.** No account, no project setup, and no Blender workflow required for basic viewing.
-- **A cleaner viewport.** Collapse the vertical toolbar when you need more room; action-specific icons keep controls recognizable, and the preference is remembered locally.
+- **Animation timeline.** Play, scrub and loop clips over the viewport, or drag an animated part (a lid, a door) to pose it.
+- **Settings that stick.** Lighting, theme and viewport options are saved in `%LOCALAPPDATA%\GLBViewer\settings` and survive restarts; you can save your own lighting default.
+- **Quick access.** Drag and drop, recent files, reload-on-change, a command palette (Ctrl+K), keyboard shortcuts and light or dark themes.
 - **Open source.** Inspect the code, report problems, and help shape the next release.
 
 ## Getting started on Windows
@@ -87,11 +89,11 @@ The browser viewer is the quickest way to preview a model on supported browsers 
 
 ## Roadmap
 
-V1.1.5 is the current stable browser-based viewer and Windows launcher release. **V2 starts with a standalone native desktop application**, targeting Windows, Linux and macOS from the beginning. The native runtime and performance benchmark programme come first; the core workspace, animation timelines, modeling, physics/simulation, plugin architecture and ecosystem follow on that foundation. Android APK and iOS IPA are future possibilities, not initial V2 commitments.
+V1.2.0 is the current stable browser-based viewer and Windows launcher release. **V2 starts with a standalone native desktop application**, targeting Windows, Linux and macOS from the beginning. The native runtime and performance benchmark programme come first; the core workspace, animation timelines, modeling, physics/simulation, plugin architecture and ecosystem follow on that foundation. Android APK and iOS IPA are future possibilities, not initial V2 commitments.
 
 We will benchmark the existing V1 workflow against the native app throughout development, including startup, process count, total RAM, CPU/GPU use, model loading, frame times and cleanup on modest hardware. The experimental Linux Rust prototype is a starting point, not a completed cross-platform application.
 
-See [ROADMAP.md](ROADMAP.md), [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md) and [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
+See [ROADMAP.md](ROADMAP.md), [P1_BENCHMARKS.md](docs/P1_BENCHMARKS.md) and [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
 
 ## Privacy
 
@@ -99,16 +101,33 @@ The desktop viewer is designed to read the file you explicitly open on your comp
 
 Read the [Privacy Notice](docs/privacy.html) and [Analytics setup](docs/ANALYTICS_SETUP.md) for exactly what the website collects. See [MCP integration](docs/mcp-setup.md) to connect an AI client to the Windows desktop viewer.
 
-See [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md) for local diagnostics, repeatable testing and the V1-versus-V2 benchmark plan.
+See [Performance measurement and large-model validation](docs/performance-benchmarks.md) for local diagnostics and a repeatable large-GLB test protocol.
+
+## Build from source
+
+Requires Node.js 22+ and, for the Windows launcher, Rust.
+
+```powershell
+npm ci
+npm run build            # UI (ui/) -> app/
+npm run build:launcher   # launcher.exe
+.\launcher.exe sample\ring.glb
+```
+
+The built `app/` folder is committed because the installer and the auto-updater ship it as-is, so rebuild and commit it after changing `ui/` or `src/`. Without a `build-info.txt` next to `launcher.exe` (a local build) the launcher never applies downloaded updates.
+
+Tests: `scripts/install-validator.ps1` once, then `npm test` and `npm run test:launcher`.
+
+The launcher runs without a console window and logs to `%LOCALAPPDATA%\GLBViewer\launcher.log`. It stops a few seconds after its last viewer tab closes (after three idle minutes if the browser could not say goodbye). Run `launcher.exe --console`, or set `GLB_VIEWER_CONSOLE=1`, to watch it in a console.
 
 ## Project details
 
 - **Rendering:** Three.js
-- **Application:** HTML, CSS, and JavaScript
+- **Application:** JavaScript viewer core with a React, Tailwind CSS and [shadcn/ui](https://ui.shadcn.com) interface
 - **Windows launcher:** Rust launcher and Windows file association
 - **License:** MIT
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
-- **Performance and runtime plan:** [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md)
+- **Performance research:** [Lightweight runtime exploration](docs/LIGHTWEIGHT_RUNTIME_RESEARCH.md)
 - **Current research issue:** [Native runtime and resource-efficiency discussion #42](https://github.com/VeloraTech/GLB-Viewer/issues/42)
 - **Repository:** [VeloraTech/GLB-Viewer](https://github.com/VeloraTech/GLB-Viewer)
 

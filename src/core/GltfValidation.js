@@ -7,6 +7,12 @@ const COMPRESSION_FEATURES = Object.freeze([
 ]);
 
 let validatorPromise;
+let browserValidatorUrl = null;
+
+/** The browser build passes the URL of its bundled validator script. */
+export function configureValidator(url) {
+  browserValidatorUrl = url;
+}
 
 function loadBrowserValidator() {
   return new Promise((resolve, reject) => {
@@ -29,7 +35,7 @@ function loadBrowserValidator() {
       return;
     }
     script.async = true;
-    script.src = new URL('../../gltf-validator/gltf_validator.dart.js', import.meta.url).href;
+    script.src = browserValidatorUrl;
     script.onload = () => {
       restoreExports();
       script.remove();
@@ -58,7 +64,7 @@ export function loadKhronosValidator() {
       return validator;
     }).catch((error) => {
       validatorPromise = null;
-      throw new Error('The local Khronos glTF Validator runtime is missing or could not be loaded. In a source checkout, run scripts/install-validator.ps1 on Windows or scripts/install-validator.sh on Linux/macOS. In the installed desktop app, relaunch after the updater finishes. ' + (error?.message || ''));
+      throw new Error('The local Khronos glTF Validator runtime is missing or could not be loaded. For tests in a source checkout, run scripts/install-validator.ps1 (Windows) or scripts/install-validator.sh. ' + (error?.message || ''));
     });
   }
   return validatorPromise;
