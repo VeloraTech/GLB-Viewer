@@ -45,3 +45,7 @@ test('finished once clip transitions to paused state and dispose releases mixer 
   const mixer=makeMixer(),playback=new AnimationPlayback({mixer,clips});playback.setLoop('once');playback.play();
   mixer.finish(playback.action);assert.equal(playback.isPlaying,false);playback.dispose();assert.equal(playback.action,null);
 });
+test('seeking to the exact end of a repeating clip reports the end, so an opened lid stays open',()=>{
+  const playback=new AnimationPlayback({mixer:makeMixer(),clips});playback.seek(4);
+  assert.equal(playback.time,4);
+});

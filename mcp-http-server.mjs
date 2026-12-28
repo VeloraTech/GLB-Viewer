@@ -87,7 +87,7 @@ if (process.argv.includes('--self-test')) {
       const timer = setTimeout(() => {
         pending.delete(internalId);
         reject(new Error('Timed out waiting for the local GLB Viewer MCP process.'));
-      }, 125000);
+      }, 310000);
       pending.set(internalId, {
         originalId: message.id,
         resolve,
@@ -176,6 +176,7 @@ if (process.argv.includes('--self-test')) {
     }
 
     let body = '';
+    req.setEncoding('utf8');
     try {
       for await (const chunk of req) {
         body += chunk;

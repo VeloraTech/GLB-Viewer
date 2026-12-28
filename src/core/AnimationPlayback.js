@@ -17,7 +17,8 @@ export class AnimationPlayback {
   get time() {
     if (!this.action || !this.duration) return 0;
     const time = Math.max(0, Number(this.action.time) || 0);
-    return this.loop === 'repeat' ? time % this.duration : Math.min(time, this.duration);
+    // Seeking to exactly the end must report the end, not wrap to the start.
+    return this.loop === 'repeat' && time > this.duration ? time % this.duration : Math.min(time, this.duration);
   }
   select(index) {
     if (!Number.isInteger(index) || index < 0 || index >= this.clips.length) throw new RangeError('The selected animation clip does not exist.');

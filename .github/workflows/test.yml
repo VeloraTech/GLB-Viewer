@@ -24,7 +24,19 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
+          cache: npm
+
+      - name: Install UI dependencies
+        run: npm ci
+
+      - name: Type check and build the UI
+        run: |
+          npx tsc -p tsconfig.json
+          npm run build
+
+      - name: Check the committed build matches the sources
+        run: git diff --exit-code --ignore-space-at-eol --stat -- app
 
       - name: Generate test build metadata
         shell: pwsh
@@ -81,7 +93,7 @@ jobs:
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) 'gltf-validator/package.json'), '{"type":"commonjs"}')
 
       - name: Run core foundation tests
-        run: node --experimental-default-type=module --test tests/*.test.js
+        run: node --test "tests/*.test.js"
 
       - name: Test local MCP server protocol and tool manifest
         run: node tests/test-mcp-server.js

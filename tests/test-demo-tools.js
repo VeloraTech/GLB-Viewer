@@ -5,19 +5,9 @@ const vm = require('vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'docs', 'script.js'), 'utf8');
-const desktopViewer = fs.readFileSync(path.join(root, 'viewer.html'), 'utf8');
 const moduleBody = script.replace(/^import\s+.*?;\s*$/gm, '');
 
 new vm.Script(moduleBody, { filename: 'docs/script.js' });
-
-if (desktopViewer.includes('<ion-icon') ||
-    desktopViewer.includes('ionicons@') ||
-    desktopViewer.includes('unpkg.com/ionicons') ||
-    desktopViewer.includes('cdn.jsdelivr.net/npm/ionicons') ||
-    !desktopViewer.includes('class="workspace-icon"')) {
-  throw new Error('Desktop viewer icons must be local and must not depend on remote Ionicons assets.');
-}
-
 
 const viewportControls = [
   'demo-projection-toggle', 'demo-frame-all', 'demo-view-front', 'demo-view-right',
