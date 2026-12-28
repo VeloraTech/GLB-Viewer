@@ -352,44 +352,6 @@
         <a href="https://github.com/VeloraTech/GLB-Viewer/blob/main/ROADMAP.md" class="roadmap-link" target="_blank" rel="noopener">Explore the detailed roadmap &rarr;</a>
         <p class="roadmap-research-note">Want to help shape the native runtime? <a href="https://github.com/VeloraTech/GLB-Viewer/issues/42" target="_blank" rel="noopener">Join the architecture and collaboration discussion &rarr;</a></p>
 
-        <div class="roadmap-preservation">
-          <span class="kicker">V1 / LEGACY CONTINUITY</span>
-          <h3>Preserve the browser viewer. Move the product forward.</h3>
-          <p>The standalone native application is the primary product direction. The browser viewer will remain available for existing users, but it will be treated as a legacy experience: no new browser-only feature development, with maintenance focused on keeping the existing workflow usable and dependable.</p>
-          <div class="roadmap-phases">
-            <div class="phase" data-reveal>
-              <span class="kicker">WEBSITE / PRODUCT HOME</span>
-              <h4>Separate the product site from the viewer</h4>
-              <p>Redesign the repository's GitHub Pages root as the official GLB Viewer product homepage. Remove the embedded live-demo section. Move the existing browser viewer implementation into a dedicated legacy-web directory while preserving <a href="https://veloratech.github.io/GLB-Viewer/viewer.html">/viewer.html</a> as its permanent, backwards-compatible entry URL. Existing bookmarks and direct links must continue to work.</p>
-            </div>
-            <div class="phase" data-reveal>
-              <span class="kicker">FIRST VISIT / OPT-IN</span>
-              <h4>Ask before preparing offline access</h4>
-              <p>On the first browser-viewer visit, explain that its required files can be cached on the device for offline use. Offer “Cache for offline use” and “Not now”. Do not begin the download before consent. Declining must not block normal online use.</p>
-            </div>
-            <div class="phase" data-reveal>
-              <span class="kicker">CACHING / VISIBLE PROGRESS</span>
-              <h4>Show real download and verification progress</h4>
-              <p>After consent, show a loader with actual progress: completed/total files, percentage where meaningful, and the current asset when practical. Build the required-asset manifest from the production build rather than maintaining a fragile manual list. Cache the application shell, scripts, styles, modules, fonts and other runtime dependencies required by the viewer; do not cache user-imported models or exported files as part of this setup.</p>
-            </div>
-            <div class="phase" data-reveal>
-              <span class="kicker">RECOVERY / RETRY</span>
-              <h4>Detect missing files and recover safely</h4>
-              <p>Verify required cache entries before reporting success and recheck them on later visits. Retry failed or missing assets with bounded backoff when connectivity returns, and provide a manual “Retry caching” action. Never treat an incomplete download as complete or replace a valid cached response with a failed or partial response. If the network is unstable or disconnected, pause and show: “Caching paused. Your internet connection is unstable or disconnected. We’ll retry the remaining files when a connection becomes available.”</p>
-            </div>
-            <div class="phase" data-reveal>
-              <span class="kicker">OFFLINE / VERSIONING</span>
-              <h4>Keep the last working viewer available</h4>
-              <p>Use a service worker, Cache Storage and persistent setup metadata (for example, IndexedDB) with versioned caches. Stage and verify an update before marking it active; preserve the last known-good cache if an update fails. Once the initial cache is complete, the viewer must reload and support its existing local import, inspection and export workflow without a network connection. Check for browser storage eviction or missing entries on subsequent visits; do not promise permanent storage because browsers may clear cached data.</p>
-            </div>
-            <div class="phase" data-reveal>
-              <span class="kicker">NATIVE / PRIMARY</span>
-              <h4>Make desktop installation the supported path</h4>
-              <p>Continue the native Windows, Linux and macOS application as the primary supported product. Its platform installers/packages should register .glb and .gltf file associations so users can choose “Open with GLB Viewer” and, where the OS permits, open files directly in the installed application. Validate the actual association and launch behaviour on each target OS.</p>
-            </div>
-          </div>
-          <p class="roadmap-research-note"><strong>Legacy viewer acceptance checks:</strong> first-visit consent and decline; accurate progress; successful complete cache; interrupted and unstable-network recovery; missing-file detection and retry; offline reload; offline import/export; safe cache version updates; preservation of the previous working cache; and validation of the permanent /viewer.html URL. The browser viewer remains available for continuity, not as the active feature-development target.</p>
-        </div>
       </div>
     </section>
 
