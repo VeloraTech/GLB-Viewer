@@ -100,7 +100,34 @@ try {
     await page.waitForFunction(() => {
       const input = document.getElementById('material-metalness');
       return input && !input.disabled;
-    }, null, { timeout: 5000 });
+    }, null, { timeout: 5000 }).catch(async error => {
+      const diagnostics = await page.evaluate(() => {
+        const test = window.__GLB_VIEWER_TEST__;
+        const meshes = [];
+        test?.currentModel?.traverse?.(object => {
+          if (object.isMesh) meshes.push({
+            name: object.name || object.type,
+            uuid: object.uuid,
+            hasMaterial: Boolean(object.material),
+            registered: test.sceneStore.getObject(object.uuid) === object,
+            materialSlots: Array.isArray(object.material) ? object.material.length : object.material ? 1 : 0
+          });
+        });
+        const selected = test?.sceneStore?.getSelection();
+        return {
+          booted: window.__GLB_VIEWER_BOOTED__ === true,
+          currentModel: Boolean(test?.currentModel),
+          meshCount: meshes.length,
+          meshes: meshes.slice(0, 8),
+          selected: selected ? { name: selected.name || selected.type, uuid: selected.uuid, isMesh: selected.isMesh } : null,
+          workspaceVisible: !document.getElementById('workspace-panel-materials')?.hidden,
+          materialTarget: document.getElementById('material-target')?.textContent,
+          metalnessDisabled: document.getElementById('material-metalness')?.disabled,
+          errors: window.__GLB_VIEWER_LAST_ERROR__ || null
+        };
+      });
+      throw new Error('Materials controls did not enable. Browser state: ' + JSON.stringify(diagnostics) + '. Original wait: ' + error.message);
+    });
     if (await page.locator('#material-roughness').isDisabled()) throw new Error('Roughness control stayed disabled after opening Materials.');
     console.log('PASS: Materials workspace selects an editable mesh and enables PBR controls.');
 
