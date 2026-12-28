@@ -11,6 +11,8 @@ const sample = process.env.GLB_VIEWER_SAMPLE || path.join(__dirname, '..', 'samp
 const results = [];
 const pass = name => { results.push(true); console.log('PASS:', name); };
 const fail = (name, error) => { results.push(false); console.error('FAIL:', name, error); };
+const sameWindowsPath = (left, right) => typeof left === 'string' && typeof right === 'string'
+  && path.win32.normalize(left).toLowerCase() === path.win32.normalize(right).toLowerCase();
 
 async function waitForPort(child, outputRef, timeoutMs = 8000) {
   const started = Date.now();
@@ -319,7 +321,8 @@ async function testSettingsAndFiles() {
     const relative = await request(first.port, 'POST', '/__open', first.headers, 'sample/ring.glb');
     const opened = await request(first.port, 'POST', '/__open', first.headers, model);
     const session = JSON.parse(opened.body.toString() || '{}');
-    if (rejected.status === 400 && relative.status === 400 && session.model?.name === 'ring copy.glb' && session.recent[0]?.path === model) {
+    if (rejected.status === 400 && relative.status === 400 && session.model?.name === 'ring copy.glb'
+      && sameWindowsPath(session.model?.path, model) && sameWindowsPath(session.recent[0]?.path, model)) {
       pass('only absolute model files can be opened, and opening one records it as recent');
     } else fail('opening files', `${rejected.status}/${relative.status}/${opened.status} ${opened.body}`);
     const sibling = await get(first.port, '/__model/tex%20ture.png');

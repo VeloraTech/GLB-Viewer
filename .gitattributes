@@ -1,2 +1,3 @@
 # Committed Vite output: the launcher, installer and updater serve it as-is.
-app/** linguist-generated=true -diff
+ui/** text eol=lf
+app/** text eol=lf linguist-generated=true -diff
