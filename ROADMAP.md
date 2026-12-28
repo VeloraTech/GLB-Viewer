@@ -82,7 +82,7 @@ The existing Linux Rust/X11 renderer is an experimental starting point only. It 
 5. Test identical models, machines, display settings and comparable visual quality, including modest hardware.
 6. Use evidence to decide whether to continue with native Rust, a hybrid architecture or a lighter alternative runtime.
 
-Do not claim native is faster or lighter based on language choice or a single prototype measurement. Publish repeatable results with environment, model fixtures, medians, ranges and limitations. See [P1 benchmark specification](docs/P1_BENCHMARKS.md) and [performance measurement guide](docs/performance-benchmarks.md).
+Do not claim native is faster or lighter based on language choice or a single prototype measurement. Publish repeatable results with environment, model fixtures, medians, ranges and limitations. See [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md) for the complete test protocol and comparison plan.
 
 **V2.0 acceptance direction:** standalone application shell and native rendering path on Windows/Linux/macOS; local model opening and essential viewport interaction; predictable resource cleanup; shared architecture with isolated platform integrations; automated build/test coverage for all three desktop targets plus real-platform smoke tests; repeatable V1-versus-native benchmark reports on constrained and recommended hardware; documented support and installation/file-opening experience per OS.
 
@@ -120,7 +120,7 @@ Android APK and iOS IPA are longer-term possibilities, not part of the initial V
 
 The Rust prototype in [native/glb-viewer-rs](native/glb-viewer-rs/README.md) currently demonstrates a minimal Linux/X11 CPU-rendered viewer. It lacks important rendering features and broad platform support. Treat it as a technical spike and benchmark subject, not a production V2 implementation.
 
-See the [native runtime research brief](docs/LIGHTWEIGHT_RUNTIME_RESEARCH.md) and [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
+See [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md) and [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
 
 ## V1 capabilities to reuse or deliberately reimplement
 

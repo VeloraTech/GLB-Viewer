@@ -91,7 +91,7 @@ V1.1.5 is the current stable browser-based viewer and Windows launcher release. 
 
 We will benchmark the existing V1 workflow against the native app throughout development, including startup, process count, total RAM, CPU/GPU use, model loading, frame times and cleanup on modest hardware. The experimental Linux Rust prototype is a starting point, not a completed cross-platform application.
 
-See [ROADMAP.md](ROADMAP.md), [P1_BENCHMARKS.md](docs/P1_BENCHMARKS.md) and [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
+See [ROADMAP.md](ROADMAP.md), [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md) and [issue #42](https://github.com/VeloraTech/GLB-Viewer/issues/42).
 
 ## Privacy
 
@@ -99,7 +99,7 @@ The desktop viewer is designed to read the file you explicitly open on your comp
 
 Read the [Privacy Notice](docs/privacy.html) and [Analytics setup](docs/ANALYTICS_SETUP.md) for exactly what the website collects. See [MCP integration](docs/mcp-setup.md) to connect an AI client to the Windows desktop viewer.
 
-See [Performance measurement and large-model validation](docs/performance-benchmarks.md) for local diagnostics and a repeatable large-GLB test protocol.
+See [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md) for local diagnostics, repeatable testing and the V1-versus-V2 benchmark plan.
 
 ## Project details
 
@@ -108,7 +108,7 @@ See [Performance measurement and large-model validation](docs/performance-benchm
 - **Windows launcher:** Rust launcher and Windows file association
 - **License:** MIT
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
-- **Performance research:** [Lightweight runtime exploration](docs/LIGHTWEIGHT_RUNTIME_RESEARCH.md)
+- **Performance and runtime plan:** [Performance, Benchmarks and V2 Runtime](docs/PERFORMANCE_AND_BENCHMARKS.md)
 - **Current research issue:** [Native runtime and resource-efficiency discussion #42](https://github.com/VeloraTech/GLB-Viewer/issues/42)
 - **Repository:** [VeloraTech/GLB-Viewer](https://github.com/VeloraTech/GLB-Viewer)
 
