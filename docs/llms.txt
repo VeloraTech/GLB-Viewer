@@ -46,7 +46,7 @@
 - Product facts: https://veloratech.github.io/GLB-Viewer/product.json
 - Full agent/product documentation: https://veloratech.github.io/GLB-Viewer/llms-full.txt
 - MCP setup guide: https://veloratech.github.io/GLB-Viewer/mcp-setup.md
-- Performance diagnostics and large-model validation: https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md
+- Performance, benchmarks and V2 runtime: https://github.com/VeloraTech/GLB-Viewer/blob/main/docs/PERFORMANCE_AND_BENCHMARKS.md
 - MCP tool and security reference: https://veloratech.github.io/GLB-Viewer/agent-api.md
 
 ## MCP agent integration

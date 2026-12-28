@@ -39,7 +39,7 @@ The Windows desktop viewer includes a local stdio MCP server and an optional Str
 
 MCP setup: https://veloratech.github.io/GLB-Viewer/mcp-setup.md
 MCP tools and security: https://veloratech.github.io/GLB-Viewer/agent-api.md
-Performance diagnostics and large-model validation: https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md
+Performance diagnostics and large-model validation: https://github.com/VeloraTech/GLB-Viewer/blob/main/docs/PERFORMANCE_AND_BENCHMARKS.md
 Machine-readable capabilities: https://veloratech.github.io/GLB-Viewer/agent-capabilities.json
 
 ## Official links

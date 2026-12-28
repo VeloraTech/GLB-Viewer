@@ -104,7 +104,7 @@ test('NativeRelay readiness stays separate from adaptive renderer updates', () =
   assert.match(integration, /v0\.4\.0/);
   assert.match(integration, /source build/);
   assert.match(integration, /drawing-buffer resolution/);
-  assert.match(read('docs/performance-benchmarks.md'), /actual renderer pixel ratio/);
+  assert.match(read('docs/PERFORMANCE_AND_BENCHMARKS.md'), /renderer pixel ratio/);
   assert.match(read('docs/llms-full.txt'), /NativeRelay's optional static/);
 });
 
@@ -125,7 +125,7 @@ test('search landing pages and machine-readable product references are published
   assert.equal(product.agentIntegration.optionalHttpTransport.publicHostedEndpoint, false);
   assert.equal(product.agentIntegration.networkListener, false);
   assert.equal(product.agentIntegration.tools.length, 20);
-  assert.equal(product.documentation.performanceBenchmarks, 'https://veloratech.github.io/GLB-Viewer/performance-benchmarks.md');
+  assert.equal(product.documentation.performanceBenchmarks, 'https://veloratech.github.io/GLB-Viewer/PERFORMANCE_AND_BENCHMARKS.md');
   assert.match(read('docs/llms-full.txt'), /20 tools/);
   assert.doesNotMatch(read('docs/llms-full.txt'), /12 tools/);
   assert.match(read('docs/llms-full.txt'), /Performance diagnostics and large-model validation/);
