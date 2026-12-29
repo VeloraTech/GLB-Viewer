@@ -320,11 +320,33 @@ async function testSettingsAndFiles() {
     const rejected = await request(first.port, 'POST', '/__open', first.headers, path.join(modelDirectory, 'secret.txt'));
     const relative = await request(first.port, 'POST', '/__open', first.headers, 'sample/ring.glb');
     const opened = await request(first.port, 'POST', '/__open', first.headers, model);
-    const session = JSON.parse(opened.body.toString() || '{}');
-    if (rejected.status === 400 && relative.status === 400 && session.model?.name === 'ring copy.glb'
-      && sameWindowsPath(session.model?.path, model) && sameWindowsPath(session.recent[0]?.path, model)) {
+    let session = {};
+    try { session = JSON.parse(opened.body.toString() || '{}'); } catch (error) {
+      fail('opening files response is valid JSON', error.message);
+    }
+    const actualModelName = session.model?.name;
+    const actualModelPath = session.model?.path;
+    const actualRecentPath = session.recent?.[0]?.path;
+    const nameMatches = actualModelName === 'ring copy.glb';
+    const modelPathMatches = sameWindowsPath(actualModelPath, model);
+    const recentPathMatches = sameWindowsPath(actualRecentPath, model);
+    const statusesMatch = rejected.status === 400 && relative.status === 400 && opened.status === 200;
+    if (statusesMatch && nameMatches && modelPathMatches && recentPathMatches) {
       pass('only absolute model files can be opened, and opening one records it as recent');
-    } else fail('opening files', `${rejected.status}/${relative.status}/${opened.status} ${opened.body}`);
+    } else {
+      fail('opening files', JSON.stringify({
+        statuses: { rejected: rejected.status, relative: relative.status, opened: opened.status, expected: '400/400/200' },
+        checks: { nameMatches, modelPathMatches, recentPathMatches },
+        expected: { name: 'ring copy.glb', path: model },
+        actual: { modelName: actualModelName, modelPath: actualModelPath, recentPath: actualRecentPath },
+        normalizedPaths: {
+          expected: path.win32.normalize(model).toLowerCase(),
+          model: typeof actualModelPath === 'string' ? path.win32.normalize(actualModelPath).toLowerCase() : null,
+          recent: typeof actualRecentPath === 'string' ? path.win32.normalize(actualRecentPath).toLowerCase() : null
+        },
+        responseBody: opened.body.toString()
+      }, null, 2));
+    }
     const sibling = await get(first.port, '/__model/tex%20ture.png');
     const outside = await rawGet(first.port, '/__model/%2e%2e/%2e%2e/GLBViewer/recent.txt');
     const unrelated = await get(first.port, '/__model/secret.txt');
