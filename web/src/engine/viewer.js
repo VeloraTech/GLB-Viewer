@@ -857,10 +857,13 @@ export class Viewer {
     const size = box.getSize(new THREE.Vector3());
     const span = Math.max(size.x, size.y, size.z) || 1;
     const center = box.getCenter(new THREE.Vector3());
+    // Keep the world origin fixed; scale only the grid density to the asset.
+    // This makes the X/Z ground plane and XYZ axes a stable reference even when
+    // the imported model is offset or has a very different physical size.
     this.workspace.grid.scale.setScalar(10 ** Math.round(Math.log10(span / 4)));
-    this.workspace.grid.position.y = box.min.y - span * 0.002;
+    this.workspace.grid.position.set(0, 0, 0);
     this.workspace.axes.scale.setScalar(span * 0.4);
-    this.workspace.axes.position.set(0, Math.min(0, center.y), 0);
+    this.workspace.axes.position.set(0, 0, 0);
   }
 
   #updateStats() {
