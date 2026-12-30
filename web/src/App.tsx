@@ -10,7 +10,9 @@ import { InspectPanel } from "@/components/panels/InspectPanel";
 import { LightingPanel } from "@/components/panels/LightingPanel";
 import { MaterialSection, TransformSection } from "@/components/panels/ObjectPanel";
 import { ScenePanel } from "@/components/panels/ScenePanel";
-import { OrbitBar, Timeline, ToolRail, ZoomAndStats } from "@/components/ViewportOverlays";
+import { OrbitBar, ToolRail, ZoomAndStats } from "@/components/ViewportOverlays";
+import { NodeEditor } from "@/components/NodeEditor";
+import { TimelineEditor } from "@/components/TimelineEditor";
 import { useViewer, useViewerState } from "@/lib/viewer-context";
 import { getSetting, saveSetting } from "@/engine/settings.js";
 
@@ -55,7 +57,6 @@ export function App() {
   const panMode = useViewerState(state => state.panMode);
   const model = useViewerState(state => state.model);
   const dirty = useViewerState(state => state.dirty);
-  const animation = useViewerState(state => state.animation);
   const host = useRef<HTMLDivElement>(null);
   const browse = useRef<(() => void) | null>(null);
   const [sidebar, setSidebar] = useState(true);
@@ -66,6 +67,7 @@ export function App() {
   const [dragging, setDragging] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [workspaceHeight, setWorkspaceHeight] = useState(40);
+  const [workspaceTab, setWorkspaceTab] = useState<"timeline" | "nodes">("timeline");
 
   useEffect(() => { viewer.attach(host.current!); }, [viewer]);
   // Panel layout comes from the saved settings once they have been read.
@@ -197,11 +199,14 @@ export function App() {
               </div>
               <div className="flex min-h-0 flex-1 flex-col">
                 <header className="flex h-9 shrink-0 items-center justify-between border-b px-3">
-                  <div className="flex items-center gap-2 text-xs font-medium"><PanelBottom className="size-3.5" />Workspace <span className="font-normal text-muted-foreground">/ Timeline</span></div>
+                  <div className="flex items-center gap-2 text-xs font-medium"><PanelBottom className="size-3.5" />Workspace <div role="tablist" aria-label="Workspace editor" className="ml-2 flex items-center gap-1">
+                    <button type="button" role="tab" aria-selected={workspaceTab === "timeline"} onClick={() => setWorkspaceTab("timeline")} className={`rounded px-2 py-1 ${workspaceTab === "timeline" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60"}`}>Timeline</button>
+                    <button type="button" role="tab" aria-selected={workspaceTab === "nodes"} onClick={() => setWorkspaceTab("nodes")} className={`rounded px-2 py-1 ${workspaceTab === "nodes" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60"}`}>Nodes</button>
+                  </div></div>
                   <Button size="icon-xs" variant="ghost" aria-label="Close workspace" onClick={() => setWorkspaceOpen(false)}><X /></Button>
                 </header>
-                <div className="min-h-0 flex-1 overflow-auto px-3 py-2">
-                  {animation.clips.length ? <Timeline /> : <p className="text-xs text-muted-foreground">Open a model with animation clips to use the timeline.</p>}
+                <div className="min-h-0 flex-1 overflow-hidden px-3 py-2">
+                  {workspaceTab === "timeline" ? <TimelineEditor /> : <NodeEditor />}
                 </div>
               </div>
             </section>
