@@ -254,7 +254,7 @@ export function App() {
       <ValidationDialog open={validating} onClose={() => setValidating(false)} />
       <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
       <CommandMenu open={commands} onOpenChange={setCommands} onOpenFile={openFile} onPanel={showPanel}
-        onValidate={() => setValidating(true)} onShortcuts={() => setShortcuts(true)} />
+        onWorkspace={editor => { setWorkspaceTab(editor); setWorkspaceOpen(true); }} onValidate={() => setValidating(true)} onShortcuts={() => setShortcuts(true)} />
     </div>
   );
 }

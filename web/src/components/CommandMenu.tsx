@@ -5,8 +5,8 @@ import { useViewer, useViewerState } from "@/lib/viewer-context";
 
 type Command = { label: string; run: () => unknown; keys?: string; words?: string; disabled?: boolean };
 
-export function CommandMenu({ open, onOpenChange, onOpenFile, onPanel, onValidate, onShortcuts }:
-  { open: boolean; onOpenChange: (open: boolean) => void; onOpenFile: () => void; onPanel: (name: string) => void; onValidate: () => void; onShortcuts: () => void }) {
+export function CommandMenu({ open, onOpenChange, onOpenFile, onPanel, onWorkspace, onValidate, onShortcuts }:
+  { open: boolean; onOpenChange: (open: boolean) => void; onOpenFile: () => void; onPanel: (name: string) => void; onWorkspace: (tab: "timeline" | "nodes") => void; onValidate: () => void; onShortcuts: () => void }) {
   const viewer = useViewer();
   const state = useViewerState(snapshot => snapshot);
   const none = !state.model;
@@ -44,6 +44,10 @@ export function CommandMenu({ open, onOpenChange, onOpenFile, onPanel, onValidat
       { label: state.animation.playing ? "Pause animation" : "Play animation", run: () => viewer.togglePlay(), keys: "Space", disabled: !state.animation.clips.length },
       ...(state.animation.clips.length ? [{ label: state.timeline ? "Hide animation bar" : "Show animation bar", run: () => viewer.setViewOption("timeline", !state.timeline), keys: "T", words: "timeline" }] : []),
       ...state.animation.clips.map((clip, index) => ({ label: `Play clip ${clip.name}`, run: () => { viewer.selectClip(index); viewer.play(); } })),
+    ]],
+    ["Workspace", [
+      { label: "Open node editor", run: () => onWorkspace("nodes"), words: "graph procedural geometry" },
+      { label: "Open timeline editor", run: () => onWorkspace("timeline"), words: "animation keyframes" },
     ]],
     ["Panels", [
       ...[["scene", "Scene and objects"], ["object", "Transform and material"], ["lighting", "Lighting"], ["inspect", "Inspect model"]]
