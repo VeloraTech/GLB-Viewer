@@ -206,7 +206,8 @@ export function App() {
                   <Button size="icon-xs" variant="ghost" aria-label="Close workspace" onClick={() => setWorkspaceOpen(false)}><X /></Button>
                 </header>
                 <div className="min-h-0 flex-1 overflow-hidden px-3 py-2">
-                  {workspaceTab === "timeline" ? <TimelineEditor /> : <NodeEditor />}
+                  <div className={workspaceTab === "timeline" ? "h-full min-h-0" : "hidden"}><TimelineEditor /></div>
+                  <div className={workspaceTab === "nodes" ? "h-full min-h-0" : "hidden"}><NodeEditor /></div>
                 </div>
               </div>
             </section>
