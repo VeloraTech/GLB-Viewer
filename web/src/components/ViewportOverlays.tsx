@@ -111,7 +111,7 @@ export function Timeline() {
   // Only hidden, never stopped: playback belongs to the engine.
   if (!animation.clips.length || !shown) return null;
   return (
-    <div role="group" aria-label="Animation timeline" className="glass absolute right-3 bottom-8 left-3 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl p-2">
+    <div role="group" aria-label="Animation timeline" className="flex w-full flex-wrap items-center gap-2">
       <IconButton side="top" label={animation.playing ? "Pause" : "Play"} shortcut="Space" className="bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground"
         onClick={() => viewer.togglePlay()}>{animation.playing ? <Pause /> : <Play />}</IconButton>
       <IconButton side="top" label="Stop and rewind" onClick={() => viewer.stop()}><Square /></IconButton>

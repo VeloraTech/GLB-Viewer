@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileUp, Layers, Lightbulb, Loader2, ScanSearch, SlidersHorizontal } from "lucide-react";
+import { FileUp, GripHorizontal, Layers, Lightbulb, Loader2, PanelBottom, ScanSearch, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,6 +55,7 @@ export function App() {
   const panMode = useViewerState(state => state.panMode);
   const model = useViewerState(state => state.model);
   const dirty = useViewerState(state => state.dirty);
+  const animation = useViewerState(state => state.animation);
   const host = useRef<HTMLDivElement>(null);
   const browse = useRef<(() => void) | null>(null);
   const [sidebar, setSidebar] = useState(true);
@@ -63,6 +64,8 @@ export function App() {
   const [shortcuts, setShortcuts] = useState(false);
   const [validating, setValidating] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [workspaceHeight, setWorkspaceHeight] = useState(40);
 
   useEffect(() => { viewer.attach(host.current!); }, [viewer]);
   // Panel layout comes from the saved settings once they have been read.
@@ -170,7 +173,28 @@ export function App() {
           <ToolRail />
           <ZoomAndStats />
           <OrbitBar />
-          <Timeline />
+          {workspaceOpen ? (
+            <section aria-label="Bottom workspace" className="absolute inset-x-0 bottom-0 z-20 flex flex-col border-t bg-card/95 shadow-2xl backdrop-blur-sm" style={{ height: `${workspaceHeight}vh` }}>
+              <div role="separator" aria-label="Resize bottom workspace" aria-orientation="horizontal" aria-valuemin={24} aria-valuemax={70} aria-valuenow={Math.round(workspaceHeight)} tabIndex={0}
+                className="flex h-2 shrink-0 touch-none cursor-row-resize items-center justify-center border-b bg-muted/60 text-muted-foreground hover:bg-accent"
+                onPointerDown={event => event.currentTarget.setPointerCapture(event.pointerId)}
+                onPointerMove={event => { if (event.buttons === 1) setWorkspaceHeight(Math.min(70, Math.max(24, ((window.innerHeight - event.clientY) / window.innerHeight) * 100))); }}
+                onKeyDown={event => { if (event.key === "ArrowUp") setWorkspaceHeight(value => Math.min(70, value + 3)); if (event.key === "ArrowDown") setWorkspaceHeight(value => Math.max(24, value - 3)); }}>
+                <GripHorizontal className="size-3" aria-hidden />
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col">
+                <header className="flex h-9 shrink-0 items-center justify-between border-b px-3">
+                  <div className="flex items-center gap-2 text-xs font-medium"><PanelBottom className="size-3.5" />Workspace <span className="font-normal text-muted-foreground">/ Timeline</span></div>
+                  <Button size="icon-xs" variant="ghost" aria-label="Close workspace" onClick={() => setWorkspaceOpen(false)}><X /></Button>
+                </header>
+                <div className="flex min-h-0 flex-1 items-center px-3 py-2">
+                  {animation.clips.length ? <Timeline /> : <p className="text-xs text-muted-foreground">Open a model with animation clips to use the timeline.</p>}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <Button size="sm" variant="outline" className="absolute bottom-3 left-1/2 z-10 -translate-x-1/2 shadow-lg" onClick={() => setWorkspaceOpen(true)}><PanelBottom />Workspace</Button>
+          )}
           <StatusOverlays onOpenFile={openFile} />
           {dragging && (
             <div className="pointer-events-none absolute inset-3 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary bg-background/80">
