@@ -8,31 +8,31 @@ import { attempt } from "@/components/Rail";
 
 const SPEEDS = [0.1, 0.25, 0.5, 1, 1.5, 2];
 const FPS = 30;
-type TimelineSnapshot = { clip: number; time: number };
+type TimelineSnapshot = { clip: number; time: number; speed: number; loop: "repeat" | "once" };
 export function TimelineEditor() {
   const viewer = useViewer();
   const animation = useViewerState(state => state.animation);
   const { time, duration } = useSyncExternalStore(viewer.time.subscribe, viewer.time.get);
   const [undoCount,setUndoCount]=useState(0),[redoCount,setRedoCount]=useState(0);
   const history=useRef<TimelineSnapshot[]>([]),future=useRef<TimelineSnapshot[]>([]);
-  const snapshot=():TimelineSnapshot=>({clip:animation.index,time});
+  const snapshot=():TimelineSnapshot=>({clip:animation.index,time,speed:animation.speed,loop:animation.loop});
   const push=()=>{history.current.push(snapshot());if(history.current.length>100)history.current.shift();future.current=[];setUndoCount(history.current.length);setRedoCount(0);};
-  const restore=(entry:TimelineSnapshot)=>{if(entry.clip>=0&&entry.clip<animation.clips.length)attempt(()=>viewer.selectClip(entry.clip));if(animation.clips.length)attempt(()=>viewer.seek(entry.time));};
+  const restore=(entry:TimelineSnapshot)=>{if(entry.clip>=0&&entry.clip<animation.clips.length)attempt(()=>viewer.selectClip(entry.clip));if(animation.clips.length)attempt(()=>viewer.seek(entry.time));attempt(()=>viewer.setSpeed(entry.speed));attempt(()=>viewer.setLoop(entry.loop));};
   const undo=()=>{const entry=history.current.pop();if(!entry)return;future.current.push(snapshot());restore(entry);setUndoCount(history.current.length);setRedoCount(future.current.length);};
   const redo=()=>{const entry=future.current.pop();if(!entry)return;history.current.push(snapshot());restore(entry);setUndoCount(history.current.length);setRedoCount(future.current.length);};
   const frameCount=Math.max(1,Math.ceil((duration||animation.clips[animation.index]?.duration||0)*FPS));
   const currentFrame=Math.min(frameCount,Math.round(time*FPS));
   const seekFrame=(frame:number)=>{push();viewer.pause();viewer.seek(Math.min(duration,Math.max(0,frame/FPS)));};
   if(!animation.clips.length)return <p className="p-3 text-xs text-muted-foreground">Open an animated glTF/GLB model to use the timeline.</p>;
-  return <section className="flex min-h-0 flex-col gap-3" aria-label="Animation timeline editor" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"){event.preventDefault();event.stopPropagation();event.shiftKey?redo():undo();}}}>
+  return <section className="flex min-h-0 flex-col gap-3" aria-label="Animation timeline editor" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&(event.key.toLowerCase()==="z"||event.key.toLowerCase()==="y")){event.preventDefault();event.stopPropagation();event.key.toLowerCase()==="y"||event.shiftKey?redo():undo();}}}>
     <header className="flex flex-wrap items-center gap-2">
       <IconButton side="top" label={animation.playing?"Pause":"Play"} className="bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" onClick={()=>viewer.togglePlay()}>{animation.playing?<Pause/>:<Play/>}</IconButton>
       <IconButton side="top" label="Stop and rewind" onClick={()=>{push();viewer.stop();}}><Square/></IconButton>
       <IconButton side="top" label="Previous frame" onClick={()=>seekFrame(currentFrame-1)}><ChevronLeft/></IconButton>
       <IconButton side="top" label="Next frame" onClick={()=>seekFrame(currentFrame+1)}><ChevronRight/></IconButton>
       <Select value={String(animation.index)} onValueChange={value=>{push();attempt(()=>viewer.selectClip(Number(value)));}}><SelectTrigger size="sm" className="min-w-40 max-w-56" aria-label="Animation clip"><SelectValue/></SelectTrigger><SelectContent>{animation.clips.map((item,index)=><SelectItem key={index} value={String(index)}>{item.name}</SelectItem>)}</SelectContent></Select>
-      <Select value={String(animation.speed)} onValueChange={value=>viewer.setSpeed(Number(value))}><SelectTrigger size="sm" className="w-20" aria-label="Playback speed"><SelectValue>{animation.speed}×</SelectValue></SelectTrigger><SelectContent>{SPEEDS.map(speed=><SelectItem key={speed} value={String(speed)}>{speed}×</SelectItem>)}</SelectContent></Select>
-      <IconButton side="top" label={animation.loop==="repeat"?"Looping; click to play once":"Play once; click to loop"} onClick={()=>viewer.setLoop(animation.loop==="repeat"?"once":"repeat")}>{animation.loop==="repeat"?<Repeat/>:<Repeat1/>}</IconButton>
+      <Select value={String(animation.speed)} onValueChange={value=>{push();viewer.setSpeed(Number(value));}}><SelectTrigger size="sm" className="w-20" aria-label="Playback speed"><SelectValue>{animation.speed}×</SelectValue></SelectTrigger><SelectContent>{SPEEDS.map(speed=><SelectItem key={speed} value={String(speed)}>{speed}×</SelectItem>)}</SelectContent></Select>
+      <IconButton side="top" label={animation.loop==="repeat"?"Looping; click to play once":"Play once; click to loop"} onClick={()=>{push();viewer.setLoop(animation.loop==="repeat"?"once":"repeat");}}>{animation.loop==="repeat"?<Repeat/>:<Repeat1/>}</IconButton>
       <IconButton side="top" label="Undo timeline edit" disabled={!undoCount} onClick={undo}><Undo2/></IconButton>
       <IconButton side="top" label="Redo timeline edit" disabled={!redoCount} onClick={redo}><Redo2/></IconButton>
       <output className="ml-auto text-xs tabular-nums text-muted-foreground">{time.toFixed(2)}s · frame {currentFrame}/{frameCount}</output>
