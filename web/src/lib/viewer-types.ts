@@ -108,6 +108,7 @@ export type Viewer = {
   setVisibility(id: string, visible: boolean): unknown;
   rename(id: string, name: string): unknown;
   duplicate(id: string): unknown;
+  createPrimitive(type?: "box" | "sphere" | "cylinder" | "plane" | "torus"): { objectId: string; name: string; type: string };
   deleteWithConfirm(id: string): Promise<void>;
   reparent(id: string, parentId: string | null): boolean;
   applyTransform(values: TransformValues): void;

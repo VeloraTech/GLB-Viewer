@@ -21,6 +21,13 @@ export function CommandMenu({ open, onOpenChange, onOpenFile, onPanel, onValidat
       { label: "Save screenshot", run: () => viewer.screenshot("file"), disabled: none, words: "png capture" },
       { label: "Validate model", run: onValidate, disabled: !state.model?.canValidate, words: "khronos" },
     ]],
+    ["Create", [
+      { label: "Add box", run: () => viewer.createPrimitive("box"), words: "cube mesh geometry" },
+      { label: "Add sphere", run: () => viewer.createPrimitive("sphere"), words: "mesh geometry" },
+      { label: "Add cylinder", run: () => viewer.createPrimitive("cylinder"), words: "mesh geometry" },
+      { label: "Add plane", run: () => viewer.createPrimitive("plane"), words: "mesh geometry" },
+      { label: "Add torus", run: () => viewer.createPrimitive("torus"), words: "donut mesh geometry" },
+    ]],
     ["View", [
       { label: "Frame selection or all", run: () => viewer.frame(), keys: "F", disabled: none },
       { label: "Reset view", run: () => viewer.resetView(), keys: "Home", disabled: none },

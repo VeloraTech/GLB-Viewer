@@ -1013,6 +1013,49 @@ export class Viewer {
     return { objectId: object.uuid, name: object.name };
   }
 
+  createPrimitive(type = 'box') {
+    const geometries = {
+      box: () => new THREE.BoxGeometry(1, 1, 1),
+      sphere: () => new THREE.SphereGeometry(0.5, 32, 20),
+      cylinder: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 32),
+      plane: () => new THREE.PlaneGeometry(1, 1),
+      torus: () => new THREE.TorusGeometry(0.5, 0.16, 16, 48),
+    };
+    if (!Object.hasOwn(geometries, type)) throw new TypeError('Unsupported primitive geometry: ' + type);
+    if (!this.model) {
+      const root = new THREE.Group();
+      root.name = 'Untitled Scene';
+      this.runtime.replaceModel(root);
+      this.model = root;
+      this.source = null;
+      this.validation = null;
+      this.validationDocument = null;
+      this.animations = [];
+      this.mixer = new THREE.AnimationMixer(root);
+      this.playback = null;
+      this.animatedNodes = new Set();
+      this.posable = [];
+      this.home = root.position.clone();
+      this.#set({
+        model: { name: root.name, size: 0, format: 'scene', path: null, canValidate: false },
+        dirty: false, tree: this.#buildTree(), history: { undo: false, redo: false },
+      });
+      this.#syncAnimation();
+    }
+    const geometry = geometries[type]();
+    const material = new THREE.MeshStandardMaterial({ color: 0xb8c7d8, roughness: 0.72, metalness: 0.04 });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = type[0].toUpperCase() + type.slice(1);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.history.execute(new AddObjectCommand(this.sceneStore, mesh, this.model.uuid));
+    this.#afterEdit({ tree: true, stats: true });
+    this.#select(mesh);
+    this.#fitHelpers();
+    this.frame(mesh);
+    return { objectId: mesh.uuid, name: mesh.name, type };
+  }
+
   duplicate(id) {
     const source = this.#editable(id, { allowRoot: false });
     const parent = source.parent;
