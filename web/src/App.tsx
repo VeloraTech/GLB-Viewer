@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FileUp, GripHorizontal, Layers, Lightbulb, Loader2, PanelBottom, ScanSearch, SlidersHorizontal, X } from "lucide-react";
+import { FileUp, GripHorizontal, Layers, Lightbulb, Loader2, PanelBottom, Redo2, ScanSearch, SlidersHorizontal, Undo2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -57,6 +57,7 @@ export function App() {
   const panMode = useViewerState(state => state.panMode);
   const model = useViewerState(state => state.model);
   const dirty = useViewerState(state => state.dirty);
+  const modelHistory = useViewerState(state => state.history);
   const host = useRef<HTMLDivElement>(null);
   const browse = useRef<(() => void) | null>(null);
   const [sidebar, setSidebar] = useState(true);
@@ -203,7 +204,11 @@ export function App() {
                     <button type="button" role="tab" aria-selected={workspaceTab === "timeline"} onClick={() => setWorkspaceTab("timeline")} className={`rounded px-2 py-1 ${workspaceTab === "timeline" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60"}`}>Timeline</button>
                     <button type="button" role="tab" aria-selected={workspaceTab === "nodes"} onClick={() => setWorkspaceTab("nodes")} className={`rounded px-2 py-1 ${workspaceTab === "nodes" ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/60"}`}>Nodes</button>
                   </div></div>
-                  <Button size="icon-xs" variant="ghost" aria-label="Close workspace" onClick={() => setWorkspaceOpen(false)}><X /></Button>
+                  <div className="flex items-center gap-1">
+                    <Button size="xs" variant="outline" disabled={!modelHistory.undo} onClick={() => viewer.undo()}><Undo2 />Model undo</Button>
+                    <Button size="xs" variant="outline" disabled={!modelHistory.redo} onClick={() => viewer.redo()}><Redo2 />Redo</Button>
+                    <Button size="icon-xs" variant="ghost" aria-label="Close workspace" onClick={() => setWorkspaceOpen(false)}><X /></Button>
+                  </div>
                 </header>
                 <div className="min-h-0 flex-1 overflow-hidden px-3 py-2">
                   <div className={workspaceTab === "timeline" ? "h-full min-h-0" : "hidden"}><TimelineEditor /></div>

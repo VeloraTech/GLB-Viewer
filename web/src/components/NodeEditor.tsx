@@ -81,6 +81,7 @@ export function NodeEditor() {
   const startNodeDrag = (event: ReactPointerEvent<HTMLElement>, node: GraphNode) => {
     if (event.button !== 0) return;
     event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId);
+    history.current.push(clone(graph)); if(history.current.length>100)history.current.shift(); future.current=[]; setUndoCount(history.current.length); setRedoCount(0);
     const rect = event.currentTarget.getBoundingClientRect();
     drag.current = { id: node.id, pointer: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
     setSelected(node.id);
@@ -111,7 +112,12 @@ export function NodeEditor() {
     try {
       if (source.kind === "primitive") viewer.createPrimitive(source.primitive);
       else if (!selection.activeId) throw new Error("Select an object in the Scene panel first.");
-      viewer.applyTransform(graph.values);
+      const computed = { ...graph.values };
+      const transform = graph.nodes.find(node => node.kind === "transform")!;
+      const math = graph.nodes.find(node => node.kind === "math" && graph.edges.some(edge => edge.from === node.id && edge.to === transform.id));
+      const vector = math ? graph.nodes.find(node => node.kind === "vector" && graph.edges.some(edge => edge.from === node.id && edge.to === math.id)) : graph.nodes.find(node => node.kind === "vector" && graph.edges.some(edge => edge.from === node.id && edge.to === transform.id));
+      if (vector) computed.position = math ? vector.vector.map(value => math.operation === "add" ? value + math.amount : value * math.amount) as [number,number,number] : vector.vector;
+      viewer.applyTransform(computed);
       setMessage("Graph executed. Model changes are in Model Undo, separate from graph Undo.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "The graph could not run."); }
   };
@@ -119,7 +125,7 @@ export function NodeEditor() {
   const editVector = (key: keyof TransformValues, axis: number, value: number) => update(state => ({ ...state, values: { ...state.values, [key]: state.values[key].map((v, i) => i === axis ? value : v) as [number, number, number] } }));
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-2" aria-label="Node editor">
+    <section className="flex h-full min-h-0 flex-col gap-2" aria-label="Node editor" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"){event.preventDefault();event.stopPropagation();event.shiftKey?redo():undo();}}}>
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground"><GitBranch className="size-4" /> Geometry & transform graph <span className="rounded bg-muted px-1.5 py-0.5">{graph.nodes.length} nodes · {graph.edges.length} links</span></div>
         <div className="flex flex-wrap items-center gap-1">

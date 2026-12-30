@@ -24,7 +24,7 @@ export function TimelineEditor() {
   const currentFrame=Math.min(frameCount,Math.round(time*FPS));
   const seekFrame=(frame:number)=>{push();viewer.pause();viewer.seek(Math.min(duration,Math.max(0,frame/FPS)));};
   if(!animation.clips.length)return <p className="p-3 text-xs text-muted-foreground">Open an animated glTF/GLB model to use the timeline.</p>;
-  return <section className="flex min-h-0 flex-col gap-3" aria-label="Animation timeline editor">
+  return <section className="flex min-h-0 flex-col gap-3" aria-label="Animation timeline editor" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="z"){event.preventDefault();event.stopPropagation();event.shiftKey?redo():undo();}}}>
     <header className="flex flex-wrap items-center gap-2">
       <IconButton side="top" label={animation.playing?"Pause":"Play"} className="bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground" onClick={()=>viewer.togglePlay()}>{animation.playing?<Pause/>:<Play/>}</IconButton>
       <IconButton side="top" label="Stop and rewind" onClick={()=>{push();viewer.stop();}}><Square/></IconButton>
