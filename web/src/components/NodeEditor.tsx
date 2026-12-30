@@ -32,7 +32,8 @@ export function NodeEditor() {
   }, [selection.activeId]);
 
   const hasPath = useMemo(() => {
-    const next = new Map(edges.map(edge => [edge.from, edge.to]));
+    const next = new Map<string, string>();
+    edges.forEach(edge => next.set(edge.from, edge.to));
     const object = nodes.find(node => node.kind === "object");
     const transform = nodes.find(node => node.kind === "transform");
     const output = nodes.find(node => node.kind === "output");
