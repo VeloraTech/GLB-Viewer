@@ -123,7 +123,7 @@ export function NodeEditor() {
   const editVector = (key: keyof TransformValues, axis: number, value: number) => update(state => ({ ...state, values: { ...state.values, [key]: state.values[key].map((v, i) => i === axis ? value : v) as [number, number, number] } }));
 
   return (
-    <section className="flex h-full min-h-0 flex-col gap-2" aria-label="Node editor" onKeyDown={event=>{if((event.ctrlKey||event.metaKey)&&(event.key.toLowerCase()==="z"||event.key.toLowerCase()==="y")){event.preventDefault();event.stopPropagation();event.key.toLowerCase()==="y"||event.shiftKey?redo():undo();}}}>
+    <section className="flex h-full min-h-0 flex-col gap-2" aria-label="Node editor" onKeyDown={event=>{if((event.target as HTMLElement).closest("input, textarea, select, [contenteditable]"))return;if((event.ctrlKey||event.metaKey)&&(event.key.toLowerCase()==="z"||event.key.toLowerCase()==="y")){event.preventDefault();event.stopPropagation();event.key.toLowerCase()==="y"||event.shiftKey?redo():undo();}}}>
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground"><GitBranch className="size-4" /> Geometry & transform graph <span className="rounded bg-muted px-1.5 py-0.5">{graph.nodes.length} nodes · {graph.edges.length} links</span></div>
         <div className="flex flex-wrap items-center gap-1">
