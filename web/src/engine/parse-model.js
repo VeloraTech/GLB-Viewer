@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { detectModelFormat } from '../../../src/core/ModelFormatSupport.js';
+import { detectModelFormat } from '../core/ModelFormatSupport.js';
 
 const BASE = new URL('./', document.baseURI).href;
 const DECODERS = [

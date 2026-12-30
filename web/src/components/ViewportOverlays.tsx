@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator";
 import { Slider } from "@/components/ui/slider";
 import { IconButton } from "@/components/controls";
-import { formatZoom } from "../../../src/editor/ZoomLevel.js";
+import { formatZoom } from "../editor/ZoomLevel.js";
 import { attempt } from "@/components/Rail";
 import { formatBytes, useViewer, useViewerState } from "@/lib/viewer-context";
 

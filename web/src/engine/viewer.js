@@ -9,29 +9,29 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import validatorUrl from 'gltf-validator/gltf_validator.dart.js?url';
 import { toast } from 'sonner';
 
-import { AdaptiveRendererController } from '../../../src/core/AdaptiveRendererController.js';
-import { evaluateAdaptiveQuality } from '../../../src/core/AdaptiveQualityPolicy.js';
-import { AnimationPlayback } from '../../../src/core/AnimationPlayback.js';
-import { CommandHistory } from '../../../src/core/CommandHistory.js';
-import { EnvironmentManager } from '../../../src/core/EnvironmentManager.js';
-import { BrowserCapabilityProvider, NativeRelayHardwareProvider } from '../../../src/core/HardwareProviders.js';
-import { inspectModel } from '../../../src/core/ModelInspector.js';
-import { PerformanceMonitor } from '../../../src/core/PerformanceMonitor.js';
-import { RenderLoopLifecycle } from '../../../src/core/RenderLoopLifecycle.js';
-import { disposeObjectResources } from '../../../src/core/ResourceDisposer.js';
+import { AdaptiveRendererController } from '../core/AdaptiveRendererController.js';
+import { evaluateAdaptiveQuality } from '../core/AdaptiveQualityPolicy.js';
+import { AnimationPlayback } from '../core/AnimationPlayback.js';
+import { CommandHistory } from '../core/CommandHistory.js';
+import { EnvironmentManager } from '../core/EnvironmentManager.js';
+import { BrowserCapabilityProvider, NativeRelayHardwareProvider } from '../core/HardwareProviders.js';
+import { inspectModel } from '../core/ModelInspector.js';
+import { PerformanceMonitor } from '../core/PerformanceMonitor.js';
+import { RenderLoopLifecycle } from '../core/RenderLoopLifecycle.js';
+import { disposeObjectResources } from '../core/ResourceDisposer.js';
 import {
   AddObjectCommand, RemoveObjectCommand, RenameObjectCommand, ReparentObjectCommand,
   SetMaterialPropertiesCommand, SetTransformCommand, SetVisibilityCommand,
-} from '../../../src/core/SceneCommands.js';
-import { SceneStore } from '../../../src/core/SceneStore.js';
-import { WebGLContextLifecycle } from '../../../src/core/WebGLContextLifecycle.js';
-import { getEditableMaterialSlots } from '../../../src/editor/MaterialSlots.js';
-import { MultiObjectTransform } from '../../../src/editor/MultiObjectTransform.js';
-import { OrbitPreview } from '../../../src/editor/OrbitPreview.js';
-import { SceneRuntime } from '../../../src/editor/SceneRuntime.js';
-import { ViewportInteraction } from '../../../src/editor/ViewportInteraction.js';
-import { ViewportWorkspace } from '../../../src/editor/ViewportWorkspace.js';
-import { MIN_ORBIT_DISTANCE, nextZoomPercent, zoomAbout } from '../../../src/editor/ZoomLevel.js';
+} from '../core/SceneCommands.js';
+import { SceneStore } from '../core/SceneStore.js';
+import { WebGLContextLifecycle } from '../core/WebGLContextLifecycle.js';
+import { getEditableMaterialSlots } from '../editor/MaterialSlots.js';
+import { MultiObjectTransform } from '../editor/MultiObjectTransform.js';
+import { OrbitPreview } from '../editor/OrbitPreview.js';
+import { SceneRuntime } from '../editor/SceneRuntime.js';
+import { ViewportInteraction } from '../editor/ViewportInteraction.js';
+import { ViewportWorkspace } from '../editor/ViewportWorkspace.js';
+import { MIN_ORBIT_DISTANCE, nextZoomPercent, zoomAbout } from '../editor/ZoomLevel.js';
 
 import {
   FACTORY_LIGHTING, mergeSavedLighting, presetNameFor, sanitizeLighting,
@@ -1772,7 +1772,7 @@ export class Viewer {
   async validate() {
     const source = this.validation;
     if (!source) throw new Error('Validation is available for GLB and glTF models.');
-    const { validateGltfAsset, inspectCompressionCompatibility, configureValidator } = await import('../../../src/core/GltfValidation.js');
+    const { validateGltfAsset, inspectCompressionCompatibility, configureValidator } = await import('../core/GltfValidation.js');
     configureValidator(validatorUrl);
     const compatibility = inspectCompressionCompatibility(this.validationDocument).summary;
     const bytes = new Uint8Array(await source.getBytes());
@@ -1805,7 +1805,7 @@ export class Viewer {
         let result = await new GLTFExporter().parseAsync(this.model, { binary: true, onlyVisible: false, animations: this.animations });
         if (compression === 'meshopt') {
           // Compress after parseAsync: r170 does not await async afterParse hooks.
-          const { compressMeshoptGlb } = await import('../../../src/core/MeshoptCompression.js');
+          const { compressMeshoptGlb } = await import('../core/MeshoptCompression.js');
           const compressed = await compressMeshoptGlb(result);
           result = compressed.buffer;
           compressionStats = compressed.stats;
