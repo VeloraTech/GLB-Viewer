@@ -42,13 +42,11 @@ export function NodeEditor() {
   }, [selection.activeId]);
 
   const update = (mutate: (state: GraphState) => GraphState) => {
-    setGraph(current => {
-      history.current.push(clone(current));
-      if (history.current.length > 100) history.current.shift();
-      future.current = [];
-      setUndoCount(history.current.length); setRedoCount(0);
-      return mutate(clone(current));
-    });
+    history.current.push(clone(graph));
+    if (history.current.length > 100) history.current.shift();
+    future.current = [];
+    setUndoCount(history.current.length); setRedoCount(0);
+    setGraph(mutate(clone(graph)));
   };
   const undo = () => {
     const previous = history.current.pop(); if (!previous) return;
@@ -131,7 +129,7 @@ export function NodeEditor() {
         <div className="flex flex-wrap items-center gap-1">
           <Button size="sm" variant="outline" onClick={undo} disabled={!undoCount}><Undo2 />Undo graph</Button>
           <Button size="sm" variant="outline" onClick={redo} disabled={!redoCount}><Redo2 />Redo</Button>
-          <Select value="add" onValueChange={value => addNode(value as NodeKind)}>
+          <Select value="" onValueChange={value => addNode(value as NodeKind)}>
             <SelectTrigger size="sm" className="w-32" aria-label="Add node"><Plus className="size-3" /><SelectValue placeholder="Add node" /></SelectTrigger>
             <SelectContent>{(["object", "primitive", "vector", "math", "transform", "output"] as NodeKind[]).map(kind => <SelectItem key={kind} value={kind}>{kind[0].toUpperCase()+kind.slice(1)} node</SelectItem>)}</SelectContent>
           </Select>
