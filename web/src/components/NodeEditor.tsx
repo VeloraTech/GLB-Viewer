@@ -28,7 +28,7 @@ export function NodeEditor() {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
 
   useEffect(() => {
-    if (selection.transform) setValues({ position: [...selection.transform.position], rotation: [...selection.transform.rotation], scale: [...selection.transform.scale] });
+    if (selection.transform) setValues({ position: selection.transform.position, rotation: selection.transform.rotation, scale: selection.transform.scale });
   }, [selection.activeId]);
 
   const hasPath = useMemo(() => {
