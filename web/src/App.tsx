@@ -176,10 +176,23 @@ export function App() {
           {workspaceOpen ? (
             <section aria-label="Bottom workspace" className="absolute inset-x-0 bottom-0 z-20 flex flex-col border-t bg-card/95 shadow-2xl backdrop-blur-sm" style={{ height: `${workspaceHeight}vh` }}>
               <div role="separator" aria-label="Resize bottom workspace" aria-orientation="horizontal" aria-valuemin={24} aria-valuemax={70} aria-valuenow={Math.round(workspaceHeight)} tabIndex={0}
-                className="flex h-2 shrink-0 touch-none cursor-row-resize items-center justify-center border-b bg-muted/60 text-muted-foreground hover:bg-accent"
-                onPointerDown={event => event.currentTarget.setPointerCapture(event.pointerId)}
-                onPointerMove={event => { if (event.buttons === 1) setWorkspaceHeight(Math.min(70, Math.max(24, ((window.innerHeight - event.clientY) / window.innerHeight) * 100))); }}
-                onKeyDown={event => { if (event.key === "ArrowUp") setWorkspaceHeight(value => Math.min(70, value + 3)); if (event.key === "ArrowDown") setWorkspaceHeight(value => Math.max(24, value - 3)); }}>
+                className="relative z-10 flex h-2 shrink-0 touch-none cursor-ns-resize select-none items-center justify-center border-b bg-muted/60 text-muted-foreground hover:bg-accent hover:text-foreground"
+                onPointerDown={event => {
+                  event.preventDefault();
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerMove={event => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                  const bounds = event.currentTarget.closest("main")?.getBoundingClientRect();
+                  if (!bounds || bounds.height <= 0) return;
+                  const nextHeight = ((bounds.bottom - event.clientY) / bounds.height) * 100;
+                  setWorkspaceHeight(Math.min(70, Math.max(24, nextHeight)));
+                }}
+                onKeyDown={event => {
+                  if (event.key === "ArrowUp") { event.preventDefault(); setWorkspaceHeight(value => Math.min(70, value + 3)); }
+                  if (event.key === "ArrowDown") { event.preventDefault(); setWorkspaceHeight(value => Math.max(24, value - 3)); }
+                  if (event.key === "Home") { event.preventDefault(); setWorkspaceHeight(40); }
+                }}>
                 <GripHorizontal className="size-3" aria-hidden />
               </div>
               <div className="flex min-h-0 flex-1 flex-col">
@@ -187,7 +200,7 @@ export function App() {
                   <div className="flex items-center gap-2 text-xs font-medium"><PanelBottom className="size-3.5" />Workspace <span className="font-normal text-muted-foreground">/ Timeline</span></div>
                   <Button size="icon-xs" variant="ghost" aria-label="Close workspace" onClick={() => setWorkspaceOpen(false)}><X /></Button>
                 </header>
-                <div className="flex min-h-0 flex-1 items-center px-3 py-2">
+                <div className="min-h-0 flex-1 overflow-auto px-3 py-2">
                   {animation.clips.length ? <Timeline /> : <p className="text-xs text-muted-foreground">Open a model with animation clips to use the timeline.</p>}
                 </div>
               </div>
