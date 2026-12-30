@@ -6,7 +6,7 @@
  * Uncompressed buffer views are retained in the GLB BIN chunk; compressed views
  * reference a required fallback buffer placeholder as specified by Khronos.
  */
-import { MeshoptEncoder } from '../../three/examples/jsm/libs/meshopt_encoder.module.js';
+import { MeshoptEncoder } from '../../../three/examples/jsm/libs/meshopt_encoder.module.js';
 
 const EXTENSION = 'EXT_meshopt_compression';
 const ARRAY_BUFFER = 34962;
