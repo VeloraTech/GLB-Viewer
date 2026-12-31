@@ -112,7 +112,7 @@ export class Viewer {
       dragPose: true,
       timeline: true,
       watch: false,
-      animation: { clips: [], index: -1, playing: false, loop: 'repeat', speed: 1, posable: false },
+      animation: { clips: [], index: -1, playing: false, loop: 'repeat', speed: 1, posable: false, keyframeUndo: false, keyframeRedo: false },
       tree: [],
       selection: { ids: [], activeId: null, name: null, transform: null },
       history: { undo: false, redo: false },
