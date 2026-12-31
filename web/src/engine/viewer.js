@@ -1514,9 +1514,11 @@ export class Viewer {
     if (this.playback) this.playback.dispose();
     this.playback = this.animations.length ? new AnimationPlayback({ mixer: this.mixer, clips: this.animations }) : null;
     if (this.playback && previous) {
-      const index = oldIndex != null && previous.index === oldIndex && this.authoredClipIndex == null
-        ? Math.max(0, oldIndex - 1)
-        : Math.min(previous.index, this.animations.length - 1);
+      const index = oldIndex == null
+        ? this.authoredClipIndex
+        : oldIndex != null && previous.index === oldIndex && this.authoredClipIndex == null
+          ? Math.max(0, oldIndex - 1)
+          : Math.min(previous.index, this.animations.length - 1);
       this.playback.select(index);
       this.playback.setSpeed(previous.speed);
       this.playback.setLoop(previous.loop);
