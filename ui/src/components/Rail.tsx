@@ -44,8 +44,8 @@ function RailMenu({ label, icon, disabled, onOpen, className, children }:
   );
 }
 
-export function Rail({ sidebarOpen, onToggleSidebar, onCommands, onShortcuts, onExtensions, browseRef }:
-  { sidebarOpen: boolean; onToggleSidebar: () => void; onCommands: () => void; onShortcuts: () => void; onExtensions: () => void; browseRef: React.RefObject<(() => void) | null> }) {
+export function Rail({ sidebarOpen, onToggleSidebar, onCommands, onShortcuts, onExtensions, showExtensions, browseRef }:
+  { sidebarOpen: boolean; onToggleSidebar: () => void; onCommands: () => void; onShortcuts: () => void; onExtensions: () => void; showExtensions: boolean; browseRef: React.RefObject<(() => void) | null> }) {
   const viewer = useViewer();
   const model = useViewerState(state => state.model);
   const hasClips = useViewerState(state => state.animation.clips.length > 0);
@@ -125,7 +125,7 @@ export function Rail({ sidebarOpen, onToggleSidebar, onCommands, onShortcuts, on
             <Clipboard />Copy to clipboard
           </DropdownMenuItem>
       </RailMenu>
-      <IconButton side="left" className="shrink-0" label="Extensions" onClick={onExtensions}><Puzzle /></IconButton>
+      {showExtensions && <IconButton side="left" className="shrink-0" label="Extensions" onClick={onExtensions}><Puzzle /></IconButton>}
       <IconButton side="left" className="shrink-0" label="Command search" shortcut="Ctrl K" onClick={onCommands}><Command /></IconButton>
       <RailMenu label="Appearance and help" icon={theme === "light" ? <Sun /> : theme === "system" ? <Monitor /> : <Moon />} className="w-48">
           <DropdownMenuSub>

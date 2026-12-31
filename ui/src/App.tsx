@@ -168,7 +168,7 @@ export function App() {
     <div className="flex h-full">
       {/* First in the DOM so keyboard order matches the old top bar; drawn on the far right. */}
       <Rail sidebarOpen={sidebar} onToggleSidebar={() => showSidebar(!sidebar)} onCommands={() => setCommands(true)}
-        onShortcuts={() => setShortcuts(true)} onExtensions={() => setExtensionsOpen(true)} browseRef={browse} />
+        onShortcuts={() => setShortcuts(true)} onExtensions={() => setExtensionsOpen(true)} showExtensions={webRuntime} browseRef={browse} />
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <main className="relative min-w-0 flex-1">
           <div ref={host} className={`absolute inset-0 overflow-hidden [&>canvas]:block [&>canvas]:touch-none ${panMode ? "[&>canvas]:cursor-grab [&>canvas]:active:cursor-grabbing" : ""}`} />

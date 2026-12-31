@@ -94,7 +94,10 @@ export class ViewportWorkspace {
   update(camera = this.camera) {
     if (!camera) return;
     const distance = Math.max(camera.position.distanceTo(this.controls.target), 0.01);
-    const spacing = THREE_SAFE_POWER_OF_TEN(distance / 12);
+    const visibleHeight = camera.isOrthographicCamera
+      ? Math.max((camera.top - camera.bottom) / Math.max(camera.zoom, 0.0001), 0.001)
+      : Math.max(2 * distance * Math.tan(this.THREE.MathUtils.degToRad(camera.fov || 45) / 2), 0.001);
+    const spacing = THREE_SAFE_POWER_OF_TEN(visibleHeight / 12);
     if (spacing !== this.lastSpacing) {
       this.lastSpacing = spacing;
       this.grid.material.uniforms.uMinorSpacing.value = spacing;
@@ -104,7 +107,7 @@ export class ViewportWorkspace {
     // Shader coordinates use world position, keeping every grid line anchored to the origin.
     this.grid.position.set(camera.position.x, 0, camera.position.z);
     this.axes.position.set(0, 0, 0);
-    this.axes.scale.setScalar(Math.max(1, distance * 0.2));
+    this.axes.scale.setScalar(Math.max(1, visibleHeight * 0.25));
   }
 
   setGrid(visible) { this.grid.visible = Boolean(visible); }
