@@ -52,7 +52,7 @@ export function OfflineSavePrompt() {
       const cacheName = CACHE_PREFIX + manifest.version;
       const cache = await caches.open(cacheName);
       const cacheNames = (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX) && name !== cacheName);
-      const previousCaches = [];
+      const previousCaches: Cache[] = [];
       for (const name of cacheNames) {
         const previous = await caches.open(name);
         const complete = await previous.match(new URL("__glb_viewer_offline_complete__", baseUrl).href);
@@ -64,7 +64,7 @@ export function OfflineSavePrompt() {
         baseUrl,
         cache,
         previousCaches,
-        onProgress: next => setProgress({ completed: next.completed, total: next.total, current: next.asset || "" }),
+        onProgress: ((next: { completed: number; total: number; asset?: string }) => setProgress({ completed: next.completed, total: next.total, current: next.asset || "" })) as unknown as () => void,
       });
 
       await cache.put(manifestUrl.href, manifestCopy);
