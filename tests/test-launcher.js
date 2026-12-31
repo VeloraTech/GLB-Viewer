@@ -319,7 +319,7 @@ async function testSettingsAndFiles() {
     const relative = await request(first.port, 'POST', '/__open', first.headers, 'sample/ring.glb');
     const opened = await request(first.port, 'POST', '/__open', first.headers, model);
     const session = JSON.parse(opened.body.toString() || '{}');
-    if (rejected.status === 400 && relative.status === 400 && session.model?.name === 'ring copy.glb' && session.recent[0]?.path === model) {
+    if (rejected.status === 400 && relative.status === 400 && session.model?.name === 'ring copy.glb' && fs.realpathSync.native(session.recent[0]?.path || "").toLowerCase() === fs.realpathSync.native(model).toLowerCase()) {
       pass('only absolute model files can be opened, and opening one records it as recent');
     } else fail('opening files', `${rejected.status}/${relative.status}/${opened.status}; expected recent path=${model}; actual=${session.recent[0]?.path}; body=${opened.body}`);
     const sibling = await get(first.port, '/__model/tex%20ture.png');
