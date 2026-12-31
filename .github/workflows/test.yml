@@ -26,6 +26,21 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install browser runtime dependencies
+        run: npm ci
+
+      - name: Type check and build the standalone browser runtime
+        run: |
+          npm run typecheck:web
+          npm run build:web
+
+      - name: Verify standalone browser output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path 'web/dist/index.html')) { throw 'Browser build did not emit index.html.' }
+          if (-not (Test-Path 'web/dist/sample/ring.glb')) { throw 'Browser build did not copy the sample model.' }
+          if (-not (Test-Path 'web/dist/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm')) { throw 'Browser build did not copy the Draco decoder.' }
+
       - name: Generate test build metadata
         shell: pwsh
         env:
