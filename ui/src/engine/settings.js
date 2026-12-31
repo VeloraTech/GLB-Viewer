@@ -55,7 +55,8 @@ export function getSetting(key, fallback) {
 
 /** Remember one key. `null` clears it. Writes start at once and coalesce while one is in flight. */
 export function saveSetting(key, value) {
-  values[key] = value;
+  if (value === null) delete values[key];
+  else values[key] = value;
   if (!writable) return;
   pending.set(key, value);
   void flushSettings();
@@ -65,7 +66,10 @@ async function send(batch) {
   if (!LAUNCHED) {
     try {
       const stored = JSON.parse(localStorage.getItem(LOCAL_KEY) || '{}');
-      for (const [key, value] of batch) stored[key] = value;
+      for (const [key, value] of batch) {
+        if (value === null) delete stored[key];
+        else stored[key] = value;
+      }
       localStorage.setItem(LOCAL_KEY, JSON.stringify(stored));
     } catch (error) {
       console.warn('[GLB Viewer] Could not save settings:', error);
@@ -75,7 +79,7 @@ async function send(batch) {
   await Promise.all(batch.map(async ([key, value]) => {
     try {
       const response = await launcherFetch('/__settings/' + encodeURIComponent(key), {
-        method: 'PUT',
+        method: value === null ? 'DELETE' : 'PUT',
         keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(value),
