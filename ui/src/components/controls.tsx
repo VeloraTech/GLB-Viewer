@@ -16,7 +16,7 @@ export function IconButton({ label, shortcut, side = "bottom", active, className
           size="icon-sm"
           aria-label={label}
           aria-pressed={active}
-          className={cn(active && "bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary", className)}
+          className={cn("text-foreground", active && "bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary", className)}
           {...props}
         />
       </TooltipTrigger>
