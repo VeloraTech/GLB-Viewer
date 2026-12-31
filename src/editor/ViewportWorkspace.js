@@ -104,16 +104,9 @@ export class ViewportWorkspace {
       this.grid.material.uniforms.uMinorSpacing.value = spacing;
       this.grid.material.uniforms.uMajorSpacing.value = spacing * 10;
     }
-    // Move the large plane with the camera so its edges never enter the view.
-    // Shader coordinates use world position, keeping every grid line anchored to the origin.
-    // Snap the camera-following plane to grid cells instead of moving it by
-    // sub-pixel amounts every frame. World-space shader coordinates keep the
-    // lines anchored while the smaller geometry avoids large-coordinate precision loss.
-    this.grid.position.set(
-      Math.round(camera.position.x / spacing) * spacing,
-      0,
-      Math.round(camera.position.z / spacing) * spacing,
-    );
+    // Keep the grid plane fixed at the world origin. Moving it with the camera
+    // is unnecessary for the current viewport range and can introduce visible
+    // snapping in the long colored axis lines during orbit movement.
     // Keep axes above the grid plane; update() runs every frame.
     this.axes.position.set(0, 0.002, 0);
     this.axes.scale.setScalar(Math.max(1, visibleHeight * 0.25));
