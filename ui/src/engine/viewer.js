@@ -49,7 +49,6 @@ const TEXTURE_CHANNELS = [
   ['map', 'Base color', true], ['metalnessMap', 'Metalness', false], ['roughnessMap', 'Roughness', false],
   ['normalMap', 'Normal', false], ['aoMap', 'Ambient occlusion', false], ['emissiveMap', 'Emissive', true],
 ];
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
 
 export const formatName = object => object.name || object.type || 'Object';
@@ -178,10 +177,11 @@ export class Viewer {
     this.clipLimits = { near: this.perspective.near, far: this.perspective.far };
 
     const controls = this.controls = new OrbitControls(this.camera, renderer.domElement);
-    controls.enableDamping = !reducedMotion.matches;
-    controls.dampingFactor = 0.08;
+    // Stop orbit motion exactly when the pointer is released. Damping leaves
+    // the camera drifting for several frames, which makes the origin grid axes
+    // appear to vibrate while the camera settles.
+    controls.enableDamping = false;
     controls.rotateSpeed = 0.8;
-    reducedMotion.addEventListener('change', event => { controls.enableDamping = !event.matches; });
     controls.addEventListener('change', () => this.#syncZoom());
     controls.minDistance = MIN_ORBIT_DISTANCE;
     controls.addEventListener('start', () => queueMicrotask(() => this.#syncOrbit()));
