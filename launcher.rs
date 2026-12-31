@@ -759,6 +759,15 @@ fn handle_app_request(stream: &mut TcpStream, method: &str, path: &str, request:
             write_response(stream, "204 No Content", "application/json", b"", false)
         }
         ("GET", "/__settings") => respond_json(stream, &read_settings(&settings_dir)),
+        ("DELETE", _) => {
+            let key = path.strip_prefix("/__settings/").map(percent_decode).unwrap_or_default();
+            if !is_setting_key(&key) { return respond_error(stream, "400 Bad Request", "invalid_setting"); }
+            match fs::remove_file(settings_dir.join(format!("{key}.json"))) {
+                Ok(()) => write_response(stream, "204 No Content", "application/json", b"", false),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => write_response(stream, "204 No Content", "application/json", b"", false),
+                Err(error) => respond_error(stream, "500 Internal Server Error", &error.to_string()),
+            }
+        }
         ("PUT", _) => {
             let key = path.strip_prefix("/__settings/").map(percent_decode).unwrap_or_default();
             if !is_setting_key(&key) || body.is_empty() || body.len() > MAX_SETTING_BODY {
