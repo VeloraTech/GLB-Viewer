@@ -94,11 +94,12 @@ export function sessionSource(session) {
 
 function createManager(source) {
   const manager = new THREE.LoadingManager();
+  const decoderPaths = DECODERS.map(prefix => new URL(prefix, document.baseURI).pathname);
   manager.setURLModifier(resourceUrl => {
     if (/^(data:|blob:)/i.test(resourceUrl)) return resourceUrl;
     // Decoder and transcoder files belong to the application, not the model.
     const local = new URL(resourceUrl, window.location.href);
-    if (local.origin === window.location.origin && DECODERS.some(prefix => local.pathname.startsWith(prefix))) {
+    if (local.origin === window.location.origin && decoderPaths.some(prefix => local.pathname.startsWith(prefix))) {
       return local.href;
     }
     const resolved = new URL(resourceUrl, BASE + source.directory);
