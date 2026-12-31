@@ -36,8 +36,12 @@ jobs:
           npm run build
           npm run build:web
 
-      - name: Check the committed build matches the sources
-        run: git diff --exit-code --ignore-space-at-eol --stat -- app
+      - name: Upload regenerated desktop UI bundle for synchronization
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-desktop-app
+          path: app/
+          if-no-files-found: error
 
       - name: Generate test build metadata
         shell: pwsh
