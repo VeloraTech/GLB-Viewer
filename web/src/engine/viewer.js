@@ -25,6 +25,7 @@ import {
 } from '../core/SceneCommands.js';
 import { SceneStore } from '../core/SceneStore.js';
 import { WebGLContextLifecycle } from '../core/WebGLContextLifecycle.js';
+import { createAuthoredAnimationClip } from '../editor/AuthoredAnimation.js';
 import { getEditableMaterialSlots } from '../editor/MaterialSlots.js';
 import { MultiObjectTransform } from '../editor/MultiObjectTransform.js';
 import { OrbitPreview } from '../editor/OrbitPreview.js';
@@ -210,6 +211,14 @@ export class Viewer {
     }
 
     this.sceneStore = new SceneStore(scene);
+    this.sceneStore.on('scene:changed', event => {
+      if (!['add', 'remove'].includes(event.action) || !this.authoredKeyframes.size) return;
+      let containsAuthoredObject = false;
+      event.object?.traverse?.(node => {
+        if (this.authoredKeyframes.has(node.uuid)) containsAuthoredObject = true;
+      });
+      if (containsAuthoredObject) this.#rebuildAuthoredClip();
+    });
     this.runtime = new SceneRuntime({
       scene,
       sceneStore: this.sceneStore,
@@ -1448,8 +1457,10 @@ export class Viewer {
   recordKeyframe(seconds = this.playback?.time ?? 0) {
     const object = this.sceneStore.getSelection();
     if (!object) throw new Error('Select a scene object before recording a keyframe.');
-    const time = Math.max(0, Number(seconds) || 0);
+    const time = Number(seconds);
+    if (!Number.isFinite(time) || time < 0) throw new RangeError('Keyframe time must be a finite, non-negative number.');
     const frameTime = Math.round(time * 30) / 30;
+    if (!Number.isFinite(frameTime)) throw new RangeError('Keyframe time is outside the supported range.');
     const before = (this.authoredKeyframes.get(object.uuid) || []).map(key => structuredClone(key));
     const after = before.slice();
     const key = {
@@ -1472,7 +1483,10 @@ export class Viewer {
     const object = this.sceneStore.getSelection();
     if (!object) return false;
     const before = (this.authoredKeyframes.get(object.uuid) || []).map(key => structuredClone(key));
-    const frameTime = Math.round(Math.max(0, Number(seconds) || 0) * 30) / 30;
+    const time = Number(seconds);
+    if (!Number.isFinite(time) || time < 0) throw new RangeError('Keyframe time must be a finite, non-negative number.');
+    const frameTime = Math.round(time * 30) / 30;
+    if (!Number.isFinite(frameTime)) throw new RangeError('Keyframe time is outside the supported range.');
     const after = before.filter(item => Math.abs(item.time - frameTime) >= 1 / 60);
     if (after.length === before.length) return false;
     this.#pushAuthoredHistory({ uuid: object.uuid, before, after });
@@ -1510,18 +1524,10 @@ export class Viewer {
   }
 
   #rebuildAuthoredClip() {
-    const tracks = [];
-    let duration = 0;
-    for (const [uuid, keys] of this.authoredKeyframes) {
-      if (!keys.length) continue;
-      const times = keys.map(key => key.time);
-      duration = Math.max(duration, times[times.length - 1]);
-      tracks.push(
-        new THREE.VectorKeyframeTrack(uuid + '.position', times, keys.flatMap(key => key.position)),
-        new THREE.QuaternionKeyframeTrack(uuid + '.quaternion', times, keys.flatMap(key => key.quaternion)),
-        new THREE.VectorKeyframeTrack(uuid + '.scale', times, keys.flatMap(key => key.scale)),
-      );
-    }
+    // Keep keyframe data while an object is temporarily removed so scene undo can
+    // restore its authored tracks. Only live scene objects belong in the clip.
+    const liveEntries = [...this.authoredKeyframes].filter(([uuid]) => this.sceneStore.getObject(uuid));
+    const clip = createAuthoredAnimationClip(THREE, liveEntries);
     const oldIndex = this.authoredClipIndex;
     const oldClip = oldIndex == null ? null : this.animations[oldIndex];
     const previous = this.playback && {
@@ -1530,18 +1536,14 @@ export class Viewer {
     };
     this.mixer?.stopAllAction();
     if (oldClip) this.mixer?.uncacheClip(oldClip);
-    if (!tracks.length) {
+    if (!clip) {
       if (oldIndex != null) this.animations.splice(oldIndex, 1);
       this.authoredClipIndex = null;
+    } else if (oldIndex == null) {
+      this.authoredClipIndex = this.animations.length;
+      this.animations.push(clip);
     } else {
-      const clip = new THREE.AnimationClip('User Animation', Math.max(duration, 1 / 30), tracks);
-      clip.userData = { glbViewerAuthored: true };
-      if (oldIndex == null) {
-        this.authoredClipIndex = this.animations.length;
-        this.animations.push(clip);
-      } else {
-        this.animations[oldIndex] = clip;
-      }
+      this.animations[oldIndex] = clip;
     }
     if (this.playback) this.playback.dispose();
     this.playback = this.animations.length ? new AnimationPlayback({ mixer: this.mixer, clips: this.animations }) : null;
@@ -1555,6 +1557,11 @@ export class Viewer {
       this.playback.setSpeed(previous.speed);
       this.playback.setLoop(previous.loop);
       this.playback.seek(Math.min(previous.time, this.playback.duration));
+    }
+    if (this.model) {
+      this.animatedNodes = indexAnimatedNodes(this.model, this.animations);
+      this.posable = posableMeshes(this.model, this.animatedNodes);
+      this.#set({ tree: this.#buildTree() });
     }
     this.#syncAnimation();
   }
