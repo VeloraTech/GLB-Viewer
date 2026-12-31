@@ -132,6 +132,8 @@ export class Viewer {
     this.validationDocument = null;
     this.animations = [];
     this.authoredKeyframes = new Map();
+    this.authoredHistory = [];
+    this.authoredFuture = [];
     this.authoredClipIndex = null;
     this.mixer = null;
     this.playback = null;
@@ -817,6 +819,8 @@ export class Viewer {
     this.validationDocument = result.document || null;
     this.animations = result.animations;
     this.authoredKeyframes = new Map();
+    this.authoredHistory = [];
+    this.authoredFuture = [];
     this.authoredClipIndex = null;
     this.mixer = mixer;
     this.playback = this.animations.length ? new AnimationPlayback({ mixer, clips: this.animations }) : null;
@@ -1394,6 +1398,8 @@ export class Viewer {
         loop: playback?.loop ?? 'repeat',
         speed: playback?.speed ?? 1,
         posable: this.posable.length > 0,
+        keyframeUndo: this.authoredHistory.length > 0,
+        keyframeRedo: this.authoredFuture.length > 0,
       },
     });
     this.#syncTime();
@@ -1444,20 +1450,20 @@ export class Viewer {
     if (!object) throw new Error('Select a scene object before recording a keyframe.');
     const time = Math.max(0, Number(seconds) || 0);
     const frameTime = Math.round(time * 30) / 30;
-    const keys = this.authoredKeyframes.get(object.uuid) || [];
+    const before = (this.authoredKeyframes.get(object.uuid) || []).map(key => structuredClone(key));
+    const after = before.slice();
     const key = {
       time: frameTime,
       position: object.position.toArray(),
       quaternion: object.quaternion.toArray(),
       scale: object.scale.toArray(),
     };
-    const existing = keys.findIndex(item => Math.abs(item.time - frameTime) < 1 / 60);
-    if (existing >= 0) keys[existing] = key;
-    else keys.push(key);
-    keys.sort((a, b) => a.time - b.time);
-    this.authoredKeyframes.set(object.uuid, keys);
-    this.#rebuildAuthoredClip();
-    this.markDirty();
+    const existing = after.findIndex(item => Math.abs(item.time - frameTime) < 1 / 60);
+    if (existing >= 0) after[existing] = key;
+    else after.push(key);
+    after.sort((a, b) => a.time - b.time);
+    this.#pushAuthoredHistory({ uuid: object.uuid, before, after: structuredClone(after) });
+    this.#setAuthoredKeyframes(object.uuid, after);
     return this.getKeyframes();
   }
 
@@ -1465,15 +1471,41 @@ export class Viewer {
   deleteKeyframe(seconds = this.playback?.time ?? 0) {
     const object = this.sceneStore.getSelection();
     if (!object) return false;
-    const keys = this.authoredKeyframes.get(object.uuid) || [];
+    const before = (this.authoredKeyframes.get(object.uuid) || []).map(key => structuredClone(key));
     const frameTime = Math.round(Math.max(0, Number(seconds) || 0) * 30) / 30;
-    const index = keys.findIndex(item => Math.abs(item.time - frameTime) < 1 / 60);
-    if (index < 0) return false;
-    keys.splice(index, 1);
-    if (keys.length) this.authoredKeyframes.set(object.uuid, keys);
-    else this.authoredKeyframes.delete(object.uuid);
+    const after = before.filter(item => Math.abs(item.time - frameTime) >= 1 / 60);
+    if (after.length === before.length) return false;
+    this.#pushAuthoredHistory({ uuid: object.uuid, before, after });
+    this.#setAuthoredKeyframes(object.uuid, after);
+    return true;
+  }
+
+  #pushAuthoredHistory(entry) {
+    this.authoredHistory.push(entry);
+    if (this.authoredHistory.length > 100) this.authoredHistory.shift();
+    this.authoredFuture = [];
+  }
+
+  #setAuthoredKeyframes(uuid, keys) {
+    if (keys.length) this.authoredKeyframes.set(uuid, keys);
+    else this.authoredKeyframes.delete(uuid);
     this.#rebuildAuthoredClip();
     this.markDirty();
+  }
+
+  undoKeyframe() {
+    const entry = this.authoredHistory.pop();
+    if (!entry) return false;
+    this.authoredFuture.push(entry);
+    this.#setAuthoredKeyframes(entry.uuid, structuredClone(entry.before));
+    return true;
+  }
+
+  redoKeyframe() {
+    const entry = this.authoredFuture.pop();
+    if (!entry) return false;
+    this.authoredHistory.push(entry);
+    this.#setAuthoredKeyframes(entry.uuid, structuredClone(entry.after));
     return true;
   }
 
