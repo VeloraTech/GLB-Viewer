@@ -58,7 +58,7 @@ export class ViewportWorkspace {
     `;
 
     this.grid = new THREE.Mesh(
-      new THREE.PlaneGeometry(100000, 100000),
+      new THREE.PlaneGeometry(20000, 20000),
       new THREE.ShaderMaterial({
         uniforms,
         vertexShader,
@@ -80,7 +80,8 @@ export class ViewportWorkspace {
     this.axes = new THREE.AxesHelper(1);
     this.axes.name = "__editor_axes";
     this.axes.userData.editorHelper = true;
-    this.axes.position.set(0, 0, 0);
+    // Keep the axis lines just above the grid plane to avoid depth-buffer fighting.
+    this.axes.position.set(0, 0.002, 0);
     scene.add(this.grid, this.axes);
 
     this.originalMaterials = new Map();
@@ -105,7 +106,14 @@ export class ViewportWorkspace {
     }
     // Move the large plane with the camera so its edges never enter the view.
     // Shader coordinates use world position, keeping every grid line anchored to the origin.
-    this.grid.position.set(camera.position.x, 0, camera.position.z);
+    // Snap the camera-following plane to grid cells instead of moving it by
+    // sub-pixel amounts every frame. World-space shader coordinates keep the
+    // lines anchored while the smaller geometry avoids large-coordinate precision loss.
+    this.grid.position.set(
+      Math.round(camera.position.x / spacing) * spacing,
+      0,
+      Math.round(camera.position.z / spacing) * spacing,
+    );
     this.axes.position.set(0, 0, 0);
     this.axes.scale.setScalar(Math.max(1, visibleHeight * 0.25));
   }
