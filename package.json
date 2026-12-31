@@ -8,7 +8,10 @@
     "build": "vite build",
     "build:launcher": "rustc launcher.rs -O -o launcher.exe",
     "test": "node --test \"tests/*.test.js\" && node tests/test-mcp-server.js",
-    "test:launcher": "node tests/test-launcher.js"
+    "test:launcher": "node tests/test-launcher.js",
+    "dev:web": "vite --config vite.web.config.mjs",
+    "build:web": "vite build --config vite.web.config.mjs",
+    "preview:web": "vite preview --config vite.web.config.mjs"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

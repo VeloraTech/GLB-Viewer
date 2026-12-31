@@ -251,6 +251,7 @@ export class Viewer {
         this.skeletonHelper?.update?.();
         this.boundsHelper?.update();
         this.controls.update();
+        this.workspace.update(this.camera);
         // OrbitControls skips 'change' for sub-millimetre moves, so deep zooms are synced every frame
         this.#syncZoom();
         this.#syncClip();
@@ -329,7 +330,7 @@ export class Viewer {
     else {
       const record = !LAUNCHED && await loadLastModel();
       if (record?.blob) void this.#load(fileSource([new File([record.blob], record.name || 'model.glb')]));
-      else void this.loadSample();
+      else if (!window.__GLB_VIEWER_WEB_RUNTIME__) void this.loadSample();
     }
     if (!LAUNCHED) this.#set({ savedModelBytes: await savedModelSize() });
     this.#startWatching();
@@ -338,7 +339,8 @@ export class Viewer {
 
   loadSample() {
     const promise = (async () => {
-      const response = await fetch('/sample/ring.glb', { cache: 'no-store' });
+      const sampleUrl = window.__GLB_VIEWER_WEB_RUNTIME__ ? new URL('./sample/ring.glb', document.baseURI) : '/sample/ring.glb';
+      const response = await fetch(sampleUrl, { cache: 'no-store' });
       if (!response.ok) throw new Error('The bundled sample model is unavailable.');
       return this.#load(fileSource([new File([await response.blob()], 'ring.glb')]), { remember: false });
     })().catch(error => this.#set({ loading: null, error: error.message }));
@@ -839,18 +841,8 @@ export class Viewer {
     this.#syncAnimation();
   }
 
-  /** Scale the grid and axes to the model so tiny and huge assets both read well. */
-  #fitHelpers() {
-    const box = this.#modelBox();
-    if (!box) return;
-    const size = box.getSize(new THREE.Vector3());
-    const span = Math.max(size.x, size.y, size.z) || 1;
-    const center = box.getCenter(new THREE.Vector3());
-    this.workspace.grid.scale.setScalar(10 ** Math.round(Math.log10(span / 4)));
-    this.workspace.grid.position.y = box.min.y - span * 0.002;
-    this.workspace.axes.scale.setScalar(span * 0.4);
-    this.workspace.axes.position.set(0, Math.min(0, center.y), 0);
-  }
+  /** Keep the adaptive world grid anchored at the origin rather than at model bounds. */
+  #fitHelpers() { this.workspace.update(this.camera); }
 
   #updateStats() {
     if (!this.model) return this.#set({ stats: null, inspection: null });

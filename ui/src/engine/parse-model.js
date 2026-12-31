@@ -9,7 +9,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { detectModelFormat } from '../../../src/core/ModelFormatSupport.js';
 
 const BASE = 'https://glb-viewer.local/';
-const DECODERS = ['/three/examples/jsm/libs/draco/gltf/', '/three/examples/jsm/libs/basis/'];
+const DECODERS = typeof window !== 'undefined' && window.__GLB_VIEWER_WEB_RUNTIME__
+  ? [new URL('./three/examples/jsm/libs/draco/gltf/', document.baseURI).href, new URL('./three/examples/jsm/libs/basis/', document.baseURI).href]
+  : ['/three/examples/jsm/libs/draco/gltf/', '/three/examples/jsm/libs/basis/'];
 
 export function normalizeResourcePath(value) {
   let decoded = value;

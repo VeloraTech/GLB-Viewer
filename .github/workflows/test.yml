@@ -34,6 +34,7 @@ jobs:
         run: |
           npx tsc -p tsconfig.json
           npm run build
+          npm run build:web
 
       - name: Check the committed build matches the sources
         run: git diff --exit-code --ignore-space-at-eol --stat -- app

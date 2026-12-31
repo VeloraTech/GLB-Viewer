@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { FileUp, Layers, Lightbulb, Loader2, ScanSearch, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -13,6 +13,9 @@ import { ScenePanel } from "@/components/panels/ScenePanel";
 import { OrbitBar, Timeline, ToolRail, ZoomAndStats } from "@/components/ViewportOverlays";
 import { useViewer, useViewerState } from "@/lib/viewer-context";
 import { getSetting, saveSetting } from "@/engine/settings.js";
+
+const ExtensionsDialog = lazy(() => import("@/components/ExtensionsDialog").then(module => ({ default: module.ExtensionsDialog })));
+const OfflineSavePrompt = lazy(() => import("@/components/OfflineSavePrompt").then(module => ({ default: module.OfflineSavePrompt })));
 
 const TABS = [["scene", "Scene", Layers], ["object", "Object", SlidersHorizontal], ["lighting", "Light", Lightbulb], ["inspect", "Inspect", ScanSearch]] as const;
 
@@ -62,6 +65,8 @@ export function App() {
   const [commands, setCommands] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [validating, setValidating] = useState(false);
+  const [extensionsOpen, setExtensionsOpen] = useState(false);
+  const webRuntime = typeof window !== "undefined" && (window as any).__GLB_VIEWER_WEB_RUNTIME__ === true;
   const [dragging, setDragging] = useState(false);
 
   useEffect(() => { viewer.attach(host.current!); }, [viewer]);
@@ -163,7 +168,7 @@ export function App() {
     <div className="flex h-full">
       {/* First in the DOM so keyboard order matches the old top bar; drawn on the far right. */}
       <Rail sidebarOpen={sidebar} onToggleSidebar={() => showSidebar(!sidebar)} onCommands={() => setCommands(true)}
-        onShortcuts={() => setShortcuts(true)} browseRef={browse} />
+        onShortcuts={() => setShortcuts(true)} onExtensions={() => setExtensionsOpen(true)} browseRef={browse} />
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <main className="relative min-w-0 flex-1">
           <div ref={host} className={`absolute inset-0 overflow-hidden [&>canvas]:block [&>canvas]:touch-none ${panMode ? "[&>canvas]:cursor-grab [&>canvas]:active:cursor-grabbing" : ""}`} />
@@ -205,6 +210,12 @@ export function App() {
       <ConfirmDialog />
       <ValidationDialog open={validating} onClose={() => setValidating(false)} />
       <ShortcutsDialog open={shortcuts} onClose={() => setShortcuts(false)} />
+      {extensionsOpen && (
+        <Suspense fallback={<div role="status" className="fixed bottom-4 right-16 z-50 rounded-lg border bg-card px-3 py-2 text-xs shadow-lg">Loading extensions panel…</div>}>
+          <ExtensionsDialog open={extensionsOpen} onClose={() => setExtensionsOpen(false)} />
+        </Suspense>
+      )}
+      {webRuntime && <Suspense fallback={null}><OfflineSavePrompt /></Suspense>}
       <CommandMenu open={commands} onOpenChange={setCommands} onOpenFile={openFile} onPanel={showPanel}
         onValidate={() => setValidating(true)} onShortcuts={() => setShortcuts(true)} />
     </div>
