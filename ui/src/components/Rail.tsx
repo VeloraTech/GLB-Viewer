@@ -62,7 +62,7 @@ export function Rail({ sidebarOpen, onToggleSidebar, onCommands, onShortcuts, on
   browseRef.current = open;
 
   return (
-    <nav aria-label="Application" className="order-last flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-l bg-card py-2 [@media(max-height:520px)]:gap-0 [@media(max-height:520px)]:py-1">
+    <nav aria-label="Application" className="order-last flex w-12 shrink-0 flex-col items-center gap-1 overflow-y-auto border-l bg-card py-2 text-foreground [@media(max-height:520px)]:gap-0 [@media(max-height:520px)]:py-1">
       <div className="mb-1 flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
         <Box className="size-4" aria-hidden />
         <span className="sr-only">GLB Viewer</span>
