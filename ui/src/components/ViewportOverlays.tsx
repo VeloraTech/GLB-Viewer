@@ -26,7 +26,7 @@ export function ToolRail() {
   const orbiting = useViewerState(state => state.orbit.active);
   const tools = [["translate", "Move gizmo", "W", Move], ["rotate", "Rotate gizmo", "E", Rotate3d], ["scale", "Scale gizmo", "R", Scaling]] as const;
   return (
-    <div role="toolbar" aria-label="Viewport tools" aria-orientation="vertical" className="glass absolute top-3 left-3 flex max-h-[calc(100%-6rem)] flex-col gap-0.5 overflow-y-auto rounded-lg p-1">
+    <div role="toolbar" aria-label="Viewport tools" aria-orientation="vertical" className="glass absolute top-3 left-3 flex max-h-[calc(100%-6rem)] flex-col gap-0.5 overflow-y-auto rounded-lg p-1 text-foreground">
       {tools.map(([mode, label, key, Icon]) => (
         <IconButton key={mode} side="right" label={label} shortcut={key} active={gizmo.mode === mode} onClick={() => viewer.setGizmo({ mode })}><Icon /></IconButton>
       ))}
@@ -61,7 +61,7 @@ export function ZoomAndStats() {
   const model = useViewerState(state => state.model);
   return (
     <>
-      <div role="group" aria-label="Viewport zoom" className="glass absolute top-3 right-3 flex items-center gap-0.5 rounded-lg p-0.5">
+      <div role="group" aria-label="Viewport zoom" className="glass absolute top-3 right-3 flex items-center gap-0.5 rounded-lg p-0.5 text-foreground">
         <IconButton label="Zoom out" disabled={!model} onClick={() => viewer.stepZoom(-1)}><Minus /></IconButton>
         <output aria-live="polite" className="min-w-11 px-1 text-center text-xs tabular-nums">{formatZoom(zoom)}</output>
         <IconButton label="Zoom in" disabled={!model} onClick={() => viewer.stepZoom(1)}><Plus /></IconButton>
@@ -111,7 +111,7 @@ export function Timeline() {
   // Only hidden, never stopped: playback belongs to the engine.
   if (!animation.clips.length || !shown) return null;
   return (
-    <div role="group" aria-label="Animation timeline" className="glass absolute right-3 bottom-8 left-3 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl p-2">
+    <div role="group" aria-label="Animation timeline" className="glass absolute right-3 bottom-8 left-3 mx-auto flex max-w-3xl flex-wrap items-center gap-2 rounded-xl p-2 text-foreground">
       <IconButton side="top" label={animation.playing ? "Pause" : "Play"} shortcut="Space" className="bg-primary text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground"
         onClick={() => viewer.togglePlay()}>{animation.playing ? <Pause /> : <Play />}</IconButton>
       <IconButton side="top" label="Stop and rewind" onClick={() => viewer.stop()}><Square /></IconButton>
