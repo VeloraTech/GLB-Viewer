@@ -355,7 +355,7 @@ export class Viewer {
 
   // ───────────────────────── settings ─────────────────────────
   #restoreSettings() {
-    const theme = getSetting('view.theme', 'dark');
+    const theme = getSetting('view.theme', 'system');
     const lightingDefault = getSetting('lightingDefault', null);
     const base = mergeSavedLighting(FACTORY_LIGHTING, lightingDefault);
     const saved = {};
@@ -393,7 +393,7 @@ export class Viewer {
   setTheme(theme) {
     if (!['system', 'dark', 'light'].includes(theme)) return;
     this.#set({ theme });
-    saveSetting('view.theme', theme);
+    saveSetting('view.theme', theme === 'system' ? null : theme);
     this.#applyTheme();
   }
 
