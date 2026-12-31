@@ -114,7 +114,8 @@ export class ViewportWorkspace {
       0,
       Math.round(camera.position.z / spacing) * spacing,
     );
-    this.axes.position.set(0, 0, 0);
+    // Keep axes above the grid plane; update() runs every frame.
+    this.axes.position.set(0, 0.002, 0);
     this.axes.scale.setScalar(Math.max(1, visibleHeight * 0.25));
   }
 
