@@ -54,7 +54,7 @@ export type ViewerState = {
   dragPose: boolean;
   timeline: boolean;
   watch: boolean;
-  animation: { clips: { name: string; duration: number; authored?: boolean }[]; index: number; playing: boolean; loop: "repeat" | "once"; speed: number; posable: boolean };
+  animation: { clips: { name: string; duration: number; authored?: boolean }[]; index: number; playing: boolean; loop: "repeat" | "once"; speed: number; posable: boolean; keyframeUndo: boolean; keyframeRedo: boolean };
   tree: TreeRow[];
   selection: { ids: string[]; activeId: string | null; name: string | null; transform: TransformValues | null };
   history: { undo: boolean; redo: boolean };
@@ -133,6 +133,8 @@ export type Viewer = {
   getKeyframes(): number[];
   recordKeyframe(seconds?: number): number[];
   deleteKeyframe(seconds?: number): boolean;
+  undoKeyframe(): boolean;
+  redoKeyframe(): boolean;
   frame(): boolean;
   setView(name: string): boolean;
   resetView(): boolean;
