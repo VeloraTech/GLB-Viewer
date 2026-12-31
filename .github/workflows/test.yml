@@ -43,6 +43,9 @@ jobs:
           path: app/
           if-no-files-found: error
 
+      - name: Check the committed build matches the sources
+        run: git diff --exit-code --ignore-space-at-eol --stat -- app
+
       - name: Generate test build metadata
         shell: pwsh
         env:
