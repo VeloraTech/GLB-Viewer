@@ -330,7 +330,7 @@ export class Viewer {
     else {
       const record = !LAUNCHED && await loadLastModel();
       if (record?.blob) void this.#load(fileSource([new File([record.blob], record.name || 'model.glb')]));
-      else if (!window.__GLB_VIEWER_WEB_RUNTIME__) void this.loadSample();
+      else void this.loadSample();
     }
     if (!LAUNCHED) this.#set({ savedModelBytes: await savedModelSize() });
     this.#startWatching();
