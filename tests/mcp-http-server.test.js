@@ -1,3 +1,4 @@
+import os from 'node:os';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -66,7 +67,7 @@ test('Streamable HTTP MCP requires a token and serves MCP initialize/tools/list'
     assert.equal(listed.status, 200);
     const tools = (await listed.json()).result.tools;
     assert.ok(tools.some(tool => tool.name === 'capture_screenshot'));
-    assert.equal(tools.length, 20);
+    assert.equal(tools.length, 27);
 
     const wrongOrigin = await fetch(endpoint, {
       method: 'POST',
@@ -100,7 +101,8 @@ test('concurrent HTTP clients may reuse JSON-RPC IDs without response collisions
   const port = await freePort();
   const token = randomBytes(32).toString('hex');
   const child = spawn(process.execPath, [script], {
-    env: { ...process.env, GLB_VIEWER_MCP_HOST: '127.0.0.1', GLB_VIEWER_MCP_PORT: String(port), GLB_VIEWER_MCP_TOKEN: token },
+    // An empty session directory keeps the test away from a viewer the developer has open.
+    env: { ...process.env, GLB_VIEWER_SESSION_DIR: path.join(os.tmpdir(), 'glb-viewer-no-sessions'), GLB_VIEWER_MCP_HOST: '127.0.0.1', GLB_VIEWER_MCP_PORT: String(port), GLB_VIEWER_MCP_TOKEN: token },
     stdio: ['ignore', 'pipe', 'pipe']
   });
   let output = '';

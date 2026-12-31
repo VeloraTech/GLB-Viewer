@@ -29,25 +29,14 @@ function assertModuleSyntax(filename, source) {
   );
 }
 
-test('desktop viewer inline module and every bundled local module parse before browser startup', async () => {
-  const viewerPath = path.join(root, 'viewer.html');
-  const viewer = await readFile(viewerPath, 'utf8');
-  const inlineModules = [...viewer.matchAll(/<script\s+type=["']module["']\s*>([\s\S]*?)<\/script>/gi)];
-  assert.ok(inlineModules.length, 'viewer.html must contain its application module');
-
-  for (const [index, match] of inlineModules.entries()) {
-    assertModuleSyntax(`${viewerPath}#inline-module-${index + 1}`, match[1]);
-  }
-
-  const shellPath = path.join(root, 'src/editor/ViewerShell.js');
-  assertModuleSyntax(shellPath, await readFile(shellPath, 'utf8'));
-
-  const bundledModules = [
+test('every engine and bundled local module parses', async () => {
+  const modules = [
     path.join(root, 'three/build/three.module.js'),
     ...await collectJavaScript(path.join(root, 'src')),
+    ...await collectJavaScript(path.join(root, 'ui/src/engine')),
     ...await collectJavaScript(path.join(root, 'three/examples/jsm'))
   ];
-  for (const filename of bundledModules) {
+  for (const filename of modules) {
     assertModuleSyntax(filename, await readFile(filename, 'utf8'));
   }
 });
