@@ -131,6 +131,8 @@ export class Viewer {
     this.validation = null;
     this.validationDocument = null;
     this.animations = [];
+    this.authoredKeyframes = new Map();
+    this.authoredClipIndex = null;
     this.mixer = null;
     this.playback = null;
     this.animatedNodes = new Map();
@@ -814,6 +816,8 @@ export class Viewer {
     this.validation = result.validation;
     this.validationDocument = result.document || null;
     this.animations = result.animations;
+    this.authoredKeyframes = new Map();
+    this.authoredClipIndex = null;
     this.mixer = mixer;
     this.playback = this.animations.length ? new AnimationPlayback({ mixer, clips: this.animations }) : null;
     mixer.addEventListener('finished', () => queueMicrotask(() => this.#syncAnimation()));
@@ -1384,7 +1388,7 @@ export class Viewer {
     const playback = this.playback;
     this.#set({
       animation: {
-        clips: this.animations.map((clip, i) => ({ name: clip.name || 'Animation ' + (i + 1), duration: clip.duration })),
+        clips: this.animations.map((clip, i) => ({ name: clip.name || 'Animation ' + (i + 1), duration: clip.duration, authored: Boolean(clip.userData?.glbViewerAuthored) })),
         index: playback?.selectedIndex ?? -1,
         playing: Boolean(playback?.isPlaying),
         loop: playback?.loop ?? 'repeat',
@@ -1426,6 +1430,100 @@ export class Viewer {
   }
   setLoop(mode) { this.#requirePlayback().setLoop(mode); this.#syncAnimation(); }
   setSpeed(speed) { this.#requirePlayback().setSpeed(speed); this.#syncAnimation(); }
+
+  /** Return authored keyframe times for the currently selected scene object. */
+  getKeyframes() {
+    const object = this.sceneStore.getSelection();
+    if (!object) return [];
+    return (this.authoredKeyframes.get(object.uuid) || []).map(key => key.time).sort((a, b) => a - b);
+  }
+
+  /** Record or replace a transform keyframe for the selected scene object. */
+  recordKeyframe(seconds = this.playback?.time ?? 0) {
+    const object = this.sceneStore.getSelection();
+    if (!object) throw new Error('Select a scene object before recording a keyframe.');
+    const time = Math.max(0, Number(seconds) || 0);
+    const frameTime = Math.round(time * 30) / 30;
+    const keys = this.authoredKeyframes.get(object.uuid) || [];
+    const key = {
+      time: frameTime,
+      position: object.position.toArray(),
+      quaternion: object.quaternion.toArray(),
+      scale: object.scale.toArray(),
+    };
+    const existing = keys.findIndex(item => Math.abs(item.time - frameTime) < 1 / 60);
+    if (existing >= 0) keys[existing] = key;
+    else keys.push(key);
+    keys.sort((a, b) => a.time - b.time);
+    this.authoredKeyframes.set(object.uuid, keys);
+    this.#rebuildAuthoredClip();
+    this.markDirty();
+    return this.getKeyframes();
+  }
+
+  /** Remove the selected object's keyframe at the current playhead. */
+  deleteKeyframe(seconds = this.playback?.time ?? 0) {
+    const object = this.sceneStore.getSelection();
+    if (!object) return false;
+    const keys = this.authoredKeyframes.get(object.uuid) || [];
+    const frameTime = Math.round(Math.max(0, Number(seconds) || 0) * 30) / 30;
+    const index = keys.findIndex(item => Math.abs(item.time - frameTime) < 1 / 60);
+    if (index < 0) return false;
+    keys.splice(index, 1);
+    if (keys.length) this.authoredKeyframes.set(object.uuid, keys);
+    else this.authoredKeyframes.delete(object.uuid);
+    this.#rebuildAuthoredClip();
+    this.markDirty();
+    return true;
+  }
+
+  #rebuildAuthoredClip() {
+    const tracks = [];
+    let duration = 0;
+    for (const [uuid, keys] of this.authoredKeyframes) {
+      if (!keys.length) continue;
+      const times = keys.map(key => key.time);
+      duration = Math.max(duration, times[times.length - 1]);
+      tracks.push(
+        new THREE.VectorKeyframeTrack(uuid + '.position', times, keys.flatMap(key => key.position)),
+        new THREE.QuaternionKeyframeTrack(uuid + '.quaternion', times, keys.flatMap(key => key.quaternion)),
+        new THREE.VectorKeyframeTrack(uuid + '.scale', times, keys.flatMap(key => key.scale)),
+      );
+    }
+    const oldIndex = this.authoredClipIndex;
+    const oldClip = oldIndex == null ? null : this.animations[oldIndex];
+    const previous = this.playback && {
+      index: this.playback.selectedIndex, time: this.playback.time,
+      speed: this.playback.speed, loop: this.playback.loop,
+    };
+    this.mixer?.stopAllAction();
+    if (oldClip) this.mixer?.uncacheClip(oldClip);
+    if (!tracks.length) {
+      if (oldIndex != null) this.animations.splice(oldIndex, 1);
+      this.authoredClipIndex = null;
+    } else {
+      const clip = new THREE.AnimationClip('User Animation', Math.max(duration, 1 / 30), tracks);
+      clip.userData = { glbViewerAuthored: true };
+      if (oldIndex == null) {
+        this.authoredClipIndex = this.animations.length;
+        this.animations.push(clip);
+      } else {
+        this.animations[oldIndex] = clip;
+      }
+    }
+    if (this.playback) this.playback.dispose();
+    this.playback = this.animations.length ? new AnimationPlayback({ mixer: this.mixer, clips: this.animations }) : null;
+    if (this.playback && previous) {
+      const index = oldIndex != null && previous.index === oldIndex && this.authoredClipIndex == null
+        ? Math.max(0, oldIndex - 1)
+        : Math.min(previous.index, this.animations.length - 1);
+      this.playback.select(index);
+      this.playback.setSpeed(previous.speed);
+      this.playback.setLoop(previous.loop);
+      this.playback.seek(Math.min(previous.time, this.playback.duration));
+    }
+    this.#syncAnimation();
+  }
 
   animationStatus() {
     const playback = this.#requirePlayback();
