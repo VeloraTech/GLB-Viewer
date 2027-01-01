@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const html = read('docs/index.html');
 const heroModule = read('docs/hero.js');
-const styles = read('docs/style.css');
+const styles = read('docs/marketing.css');
 const script = read('docs/script.js');
 const faq = JSON.parse(read('docs/faq.json'));
 const product = JSON.parse(read('docs/product.json'));
