@@ -5,45 +5,38 @@ const vm = require('vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'docs', 'script.js'), 'utf8');
-const moduleBody = script.replace(/^import\s+.*?;\s*$/gm, '');
+const webConfig = fs.readFileSync(path.join(root, 'vite.web.config.mjs'), 'utf8');
+const uiHtml = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
+const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 
-new vm.Script(moduleBody, { filename: 'docs/script.js' });
+new vm.Script(script, { filename: 'docs/script.js' });
 
-const viewportControls = [
-  'demo-projection-toggle', 'demo-frame-all', 'demo-view-front', 'demo-view-right',
-  'demo-view-top', 'demo-shading-mode', 'demo-zoom-in', 'demo-zoom-out',
-  'demo-zoom-level', 'demo-export-glb'
-];
-for (const id of viewportControls) {
-  if (!html.includes('id="' + id + '"')) {
-    throw new Error('Demo viewport is missing its ' + id + ' control.');
-  }
+const viewerUrl = 'https://veloratech.github.io/GLB-Viewer/web/';
+if (html.includes('id="demo"') || html.includes('demo-section') || html.includes('demo-viewport')) {
+  throw new Error('The marketing homepage still contains the retired embedded demo viewer.');
 }
-for (const feature of [
-  'setDemoProjection', 'setDemoShading', 'demoCameraPreset', 'stepDemoZoom',
-  'demoZoomPercent + direction * 15', 'demoZoomPercent <= 25',
-  'demoZoomPercent >= 300', 'Opacity', "demoRange(demoToolPanelContent,'Move '+axis.toUpperCase()", 'GLTFExporter'
-]) {
-  if (!script.includes(feature)) {
-    throw new Error('Demo viewer is missing ' + feature + '.');
-  }
+if (html.includes('glb-viewer-web.vercel.app')) {
+  throw new Error('The marketing homepage still points to the temporary Vercel viewer URL.');
 }
-const tools = ['scene', 'objects', 'transform', 'lighting', 'materials', 'inspect', 'plugins'];
-for (const tool of tools) {
-  if (!html.includes('data-demo-tool="' + tool + '"')) {
-    throw new Error('Demo sidebar is missing its ' + tool + ' control.');
-  }
+const viewerLinks = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)]
+  .map(match => match[1])
+  .filter(href => href === viewerUrl);
+if (viewerLinks.length < 2) {
+  throw new Error('The marketing navigation and hero must both link to the GitHub Pages /web/ viewer.');
 }
-for (const feature of ['renderDemoTool', 'demoStats', 'demoMaterials', 'demoRange']) {
-  if (!script.includes('function ' + feature + '(')) {
-    throw new Error('Demo sidebar is missing ' + feature + '().');
-  }
+if (script.includes('demoViewport') || script.includes('renderDemoTool')) {
+  throw new Error('The retired embedded-demo runtime is still present in the marketing JavaScript.');
 }
-const sourceLoader = script.slice(script.indexOf('function loadDemoSource'), script.indexOf('function loadDemoModel'));
-if (sourceLoader.includes('file.name')) {
-  throw new Error('Sample loader references a file variable that does not exist.');
+if (!webConfig.includes('at("./docs/web")') || !webConfig.includes('base: "./"')) {
+  throw new Error('The browser viewer must build to docs/web with portable relative asset paths.');
 }
-if (!script.includes('demoModelName = file.name;')) {
-  throw new Error('User-selected model names are not reflected in the demo tools.');
+if (!webConfig.includes('offline-asset-manifest') || !webConfig.includes('service-worker.js')) {
+  throw new Error('The browser build must retain its offline manifest and service worker assets.');
 }
-console.log('PASS: demo sidebar controls, tool handlers, and model loaders');
+if (vercel.outputDirectory !== 'docs/web') {
+  throw new Error('The retained Vercel deployment must use the same docs/web build output.');
+}
+if (!uiHtml.includes('Free Online GLB Viewer') || !uiHtml.includes('description')) {
+  throw new Error('The standalone browser viewer is missing its search description metadata.');
+}
+console.log('PASS: marketing viewer routing, retired demo removal, GitHub Pages build path, and retained Vercel output');

@@ -89,7 +89,7 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=v$version" >> $env:GITHUB_OUTPUT
-      - name: Validate browser demo tools
+      - name: Validate marketing viewer routing
         run: node tests/test-demo-tools.js
       - name: Validate updater PowerShell syntax
         shell: pwsh
