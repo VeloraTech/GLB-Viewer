@@ -7,7 +7,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 const at = path => fileURLToPath(new URL(path, import.meta.url));
-const outputDirectory = at("./web");
+const outputDirectory = at("./docs/web");
 const packageInfo = JSON.parse(readFileSync(at("./package.json"), "utf8"));
 
 const validatorNotices = {

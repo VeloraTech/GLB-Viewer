@@ -3,5 +3,5 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "npm run build:web",
-  "outputDirectory": "web"
+  "outputDirectory": "docs/web"
 }

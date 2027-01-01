@@ -5,6 +5,8 @@ on:
     branches: [main]
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/web/**'
   workflow_dispatch:
 
 concurrency:
@@ -127,3 +129,17 @@ jobs:
       - name: Check website JavaScript syntax
         shell: bash
         run: node --input-type=module --check < docs/script.js
+
+      - name: Publish browser viewer into the GitHub Pages docs directory
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/web/
+          if git diff --cached --quiet -- docs/web/; then
+            echo "GitHub Pages browser viewer is already up to date."
+          else
+            git commit -m "build: publish browser viewer to GitHub Pages"
+            git push origin HEAD:main
+          fi
