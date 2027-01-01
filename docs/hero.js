@@ -12,7 +12,6 @@ const modelUrl = 'https://screenrove.com/assets/files/quaternius-animated-mechs/
 let renderer, scene, camera, modelRoot, mixer, activeAction, actions = [];
 let frame = 0, lastTime = 0, visible = true, initialized = false;
 let scrollRotation = 0, pointerX = 0, pointerY = 0;
-const clock = new THREE.Clock();
 const animationLabels = ['Idle', 'Walk', 'Dance', 'Hello', 'Jump', 'SwordSlash'];
 let animationIndex = 0;
 
