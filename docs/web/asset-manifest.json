@@ -1,0 +1,28 @@
+{
+  "version": "1.2.1-41a0846d8726",
+  "assets": [
+    "assets/ExtensionsDialog-BTjTxfUS.js",
+    "assets/GLTFExporter-BssP9pVp.js",
+    "assets/GltfValidation-BUGQLGyy.js",
+    "assets/MTLLoader-ClobeZCf.js",
+    "assets/MeshoptCompression-jGLdE0vR.js",
+    "assets/MeshoptCompressionWorker-CI_kJQrZ.js",
+    "assets/OBJExporter-CA2pAaj4.js",
+    "assets/OBJLoader-10aPjK9D.js",
+    "assets/OfflineSavePrompt-w_FVPgWB.js",
+    "assets/STLExporter-M_gsKUtz.js",
+    "assets/STLLoader-CEkCBAeC.js",
+    "assets/gltf_validator.dart-C9EuexS3.js",
+    "assets/index-C11AjZI-.js",
+    "assets/index-CWeEwpRC.css",
+    "gltf_validator.LICENSE.txt",
+    "gltf_validator.NOTICES.txt",
+    "index.html",
+    "sample/ring.glb",
+    "three/examples/jsm/libs/basis/basis_transcoder.js",
+    "three/examples/jsm/libs/basis/basis_transcoder.wasm",
+    "three/examples/jsm/libs/draco/gltf/draco_decoder.js",
+    "three/examples/jsm/libs/draco/gltf/draco_decoder.wasm",
+    "three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js"
+  ]
+}

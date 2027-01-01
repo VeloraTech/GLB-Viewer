@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#111113">
+  <meta name="color-scheme" content="dark light">
+  <title>Free Online GLB Viewer | Open GLB &amp; glTF Files</title>
+  <meta name="description" content="Open and inspect GLB and glTF 3D models directly in your browser. Explore scenes, meshes, materials and transforms locally without uploading your files." />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Free Online GLB Viewer" />
+  <meta property="og:description" content="Open and inspect GLB and glTF 3D models directly in your browser without uploading your files." />
+  <style>html,body,#root{color:#e4e4e7;background:#111113;width:100%;height:100%;margin:0}</style>
+  <script type="module" crossorigin src="./assets/index-C11AjZI-.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CWeEwpRC.css">
+</head>
+<body>
+  <div id="root"></div>
+  <div id="boot-error" role="alert" hidden style="position:fixed;left:16px;top:16px;max-width:560px;padding:12px 14px;border:1px solid #7f1d1d;border-radius:8px;background:#27181a;color:#fff;font:13px/1.5 system-ui,sans-serif;z-index:100"></div>
+  <script>
+    window.__GLB_VIEWER_WEB_RUNTIME__ = true;
+    window.__GLB_VIEWER_AGENT_TOKEN__ = "";
+    window.__GLB_VIEWER_TEST_AUTO_APPROVE__ = false;
+    addEventListener('error', function (event) {
+      if (window.__GLB_VIEWER_BOOTED__) return;
+      var asset = event.target && (event.target.src || event.target.href);
+      var box = document.getElementById('boot-error');
+      if (!box) return;
+      box.hidden = false;
+      box.textContent = 'GLB Viewer could not start. ' + (asset ? 'Failed to load ' + asset : event.message || 'Check your connection and reload.');
+    }, true);
+  </script>
+</body>
+</html>
