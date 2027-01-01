@@ -49,7 +49,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Windows, macOS, Linux (browser viewer); native Open With integration currently available on Windows",
       "browserRequirements": "A modern Chrome or Edge browser with WebGL support",
-      "softwareVersion": "1.1.5",
+      "softwareVersion": "1.2.1",
       "license": "https://github.com/VeloraTech/GLB-Viewer/blob/main/LICENSE",
       "codeRepository": "https://github.com/VeloraTech/GLB-Viewer",
       "url": "https://veloratech.github.io/GLB-Viewer/",
@@ -132,7 +132,7 @@
       </a>
       <div class="nav-links" id="primary-navigation">
         <a href="#features">The essentials</a>
-        <a href="https://glb-viewer-web.vercel.app/" target="_blank" rel="noopener">Live viewer <span aria-hidden="true">↗</span></a>
+        <a href="https://veloratech.github.io/GLB-Viewer/web/" target="_blank" rel="noopener">Live viewer <span aria-hidden="true">↗</span></a>
         <a href="#roadmap">Roadmap</a>
         <a href="#faq">FAQ</a>
         <a href="#guides">Guides</a>
@@ -162,7 +162,7 @@
         <p>Open GLB and glTF files in your browser for free. Rotate, inspect meshes, materials and scene details without uploading your model. Need a desktop workflow? The Windows version adds Open With integration and a fuller local editor.</p>
         <div class="hero-actions">
           <a href="#download" class="btn btn-primary">Get GLB Viewer <span aria-hidden="true">↗</span></a>
-          <a href="https://glb-viewer-web.vercel.app/" class="btn btn-text" target="_blank" rel="noopener">Open browser viewer <span aria-hidden="true">↗</span></a>
+          <a href="https://veloratech.github.io/GLB-Viewer/web/" class="btn btn-text" target="_blank" rel="noopener">Open browser viewer <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <div class="hero-footnote"><span>01 / VIEW WITHOUT THE WEIGHT</span><span>LOCAL FIRST / OPEN SOURCE</span></div>
@@ -187,41 +187,6 @@
           <button id="dl-custom" class="btn btn-secondary">Continue <span aria-hidden="true">↗</span></button>
         </div>
         <p class="download-note">Your models stay on your device.</p>
-      </div>
-    </section>
-
-    <section class="section demo-section" id="demo" data-reveal>
-      <div class="section-header">
-        <span class="kicker">02 / IN THE BROWSER</span>
-        <h2>Bring a model.<br><em>Find its detail.</em></h2>
-        <p>Use this browser-based GLB viewer to open .glb and .gltf files, rotate, pan and zoom, switch camera projection and shading, select objects, adjust transforms, lighting and material appearance, inspect mesh statistics, and export an edited GLB copy. This is a focused subset of the Windows desktop editor; advanced desktop workflows are not all available here. Selected models are parsed and rendered locally in your browser.</p>
-      </div>
-      <div class="demo-card" data-reveal>
-        <div class="demo-viewport" id="demo-viewport" role="application" aria-label="Interactive GLB and glTF editor preview. Rotate, pan, zoom, switch perspective and orthographic cameras, change shading, inspect objects, transforms, lighting and materials." aria-busy="true">
-          <div class="demo-poster" aria-hidden="true"><svg viewBox="0 0 420 260" focusable="false"><defs><linearGradient id="poster-face" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d7cbb2"/><stop offset="1" stop-color="#77857a"/></linearGradient></defs><ellipse cx="210" cy="218" rx="112" ry="16" fill="#77857a" opacity=".22"/><path d="M210 32 330 96 210 164 90 96Z" fill="#d4c6ab" stroke="#a8b3a8" stroke-width="2"/><path d="M90 96 210 164 210 226 90 158Z" fill="#88958a" stroke="#a8b3a8" stroke-width="2"/><path d="M330 96 210 164 210 226 330 158Z" fill="url(#poster-face)" stroke="#a8b3a8" stroke-width="2"/><path d="M210 32 244 50 244 182 210 164Z" fill="#efe4ce" opacity=".65"/><circle cx="210" cy="130" r="38" fill="#c8b797" stroke="#f1e8d7" stroke-width="3"/></svg><span>Interactive 3D preview</span><small>Loads when this section enters view</small></div>
-          <div class="demo-viewport-toolbar" role="group" aria-label="Viewport controls">
-            <button type="button" id="demo-projection-toggle" title="Switch between perspective and orthographic projection">Perspective</button>
-            <button type="button" id="demo-frame-all" title="Frame the complete model">Frame all</button>
-            <button type="button" id="demo-view-front" title="Front view">Front</button>
-            <button type="button" id="demo-view-right" title="Right view">Right</button>
-            <button type="button" id="demo-view-top" title="Top view">Top</button>
-            <button type="button" id="demo-export-glb" title="Export the edited preview as a new GLB file">Export GLB</button>
-            <label class="demo-shading-control">Shading
-              <select id="demo-shading-mode" aria-label="Viewport shading">
-                <option value="material">Material</option>
-                <option value="wireframe">Wireframe</option>
-                <option value="normal">Normals</option>
-              </select>
-            </label>
-          </div>
-          <div class="demo-zoom-controls" role="group" aria-label="Viewport zoom controls">
-            <span>Zoom</span><button type="button" id="demo-zoom-out" aria-label="Zoom out" title="Zoom out by 15%">−</button>
-            <output id="demo-zoom-level" aria-live="polite">100%</output><button type="button" id="demo-zoom-in" aria-label="Zoom in" title="Zoom in by 15%">+</button>
-          </div>
-          <div class="demo-preview-status" id="demo-preview-status"><span class="demo-preview-spinner" aria-hidden="true"></span><span>Preparing interactive 3D preview…</span></div><aside class="demo-scene-panel" aria-label="Viewer tools"><nav class="demo-workspace-rail" aria-label="Workspace tools"><span class="demo-rail-brand" aria-hidden="true">G</span><span class="demo-rail-divider" aria-hidden="true"></span><button class="active" type="button" data-demo-tool="scene" aria-label="Scene" aria-controls="demo-tool-panel" aria-expanded="false" title="Scene"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></button><button type="button" data-demo-tool="objects" aria-label="Objects / Outliner" aria-controls="demo-tool-panel" aria-expanded="false" title="Objects / Outliner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3.3 7.2 8.7 5 8.7-5M12 12.2V22"/></svg></button><button type="button" data-demo-tool="transform" aria-label="Transform" aria-controls="demo-tool-panel" aria-expanded="false" title="Transform"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3l-3 3m3-3 3 3M21 12l-3-3m3 3-3 3M12 21l-3-3m3 3 3-3M3 12l3-3m-3 3 3 3"/></svg></button><button type="button" data-demo-tool="lighting" aria-label="Lighting" aria-controls="demo-tool-panel" aria-expanded="false" title="Lighting"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button><button type="button" data-demo-tool="materials" aria-label="Materials" aria-controls="demo-tool-panel" aria-expanded="false" title="Materials"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.7-3.1 1.8 1.8 0 0 1 1.5-2.9H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><path d="M7.5 10h.01M10 6.5h.01M15 7h.01"/></svg></button><button type="button" data-demo-tool="inspect" aria-label="Inspect" aria-controls="demo-tool-panel" aria-expanded="false" title="Inspect"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 3 3 6-7"/><path d="M16 6h4v4"/></svg></button><span class="demo-rail-divider" aria-hidden="true"></span><button type="button" data-demo-tool="plugins" aria-label="Plugins" aria-controls="demo-tool-panel" aria-expanded="false" title="Plugins"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v3m6-3v3M8 6h8a2 2 0 0 1 2 2v3h2a2 2 0 0 1 0 4h-2v3a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-3H4a2 2 0 0 1 0-4h2V8a2 2 0 0 1 2-2Z"/></svg></button></nav></aside><section class="demo-tool-panel" id="demo-tool-panel" aria-label="Demo viewer tool panel" hidden><header class="demo-tool-panel-header"><strong id="demo-tool-panel-title">Scene</strong><button type="button" id="demo-tool-panel-close" aria-label="Close tool panel" title="Close">×</button></header><div class="demo-tool-panel-content" id="demo-tool-panel-content"></div></section></div>
-        <input type="file" id="demo-file-input" class="demo-file-input" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" />
-        <div class="demo-controls"><p class="demo-hint">Drag to rotate <span></span> Scroll or pinch to zoom <span></span> Right-drag to pan</p>
-          <label for="demo-file-input" class="btn btn-secondary demo-file-picker">Choose a 3D file <span aria-hidden="true">↗</span></label></div>
       </div>
     </section>
 

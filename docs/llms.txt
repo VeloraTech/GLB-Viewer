@@ -2,7 +2,7 @@
 
 > Free online GLB and glTF viewer for local browser-based inspection, with a fuller Windows desktop workflow. Open models without uploading them to GLB Viewer application servers.
 
-> Free, open-source, local-first GLB and glTF viewer with a Windows desktop workflow, by VeloraTech. Current stable release: v1.1.5 (19 December 2026).
+> Free, open-source, local-first GLB and glTF viewer with a Windows desktop workflow, by VeloraTech. Current stable release: v1.2.1 (1 January 2027).
 
 ## What it does
 - Open and inspect local .glb and .gltf 3D models in a modern browser.
@@ -38,6 +38,7 @@
 
 ## Official resources
 - Website: https://veloratech.github.io/GLB-Viewer/
+- Browser viewer: https://veloratech.github.io/GLB-Viewer/web/
 - Repository: https://github.com/VeloraTech/GLB-Viewer
 - Releases: https://github.com/VeloraTech/GLB-Viewer/releases
 - Platform support: https://github.com/VeloraTech/GLB-Viewer/blob/main/PLATFORM_SUPPORT.md
