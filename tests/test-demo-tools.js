@@ -30,8 +30,8 @@ if (script.includes('demoViewport') || script.includes('renderDemoTool')) {
 if (!webConfig.includes('at("./docs/web")') || !webConfig.includes('base: "./"')) {
   throw new Error('The browser viewer must build to docs/web with portable relative asset paths.');
 }
-if (!webConfig.includes('offline-asset-manifest') || !webConfig.includes('service-worker.js')) {
-  throw new Error('The browser build must retain its offline manifest and service worker assets.');
+if (!webConfig.includes('offline-asset-manifest') || !fs.existsSync(path.join(root, 'web-public', 'service-worker.js'))) {
+  throw new Error('The browser build must retain its offline manifest and service worker asset.');
 }
 if (vercel.outputDirectory !== 'docs/web') {
   throw new Error('The retained Vercel deployment must use the same docs/web build output.');
