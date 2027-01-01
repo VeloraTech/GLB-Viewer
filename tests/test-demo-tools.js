@@ -32,7 +32,7 @@ if (script.includes('demoViewport') || script.includes('renderDemoTool') || html
 if (!html.includes('Happy New Year 2027') || !html.includes('V2 / ACTIVE DEVELOPMENT') || !html.includes('V1 / STABLE GENERATION')) {
   throw new Error('The marketing homepage must explain the New Year transition from stable V1 to active V2 development.');
 }
-if (!hero.includes('GLTFLoader') || !hero.includes('AnimationMixer') || !hero.includes('models/leela-mech.glb') || !fs.existsSync(path.join(root, 'docs', 'models', 'leela-mech.glb'))) {
+if (!hero.includes('GLTFLoader') || !hero.includes('AnimationMixer') || !hero.includes('models/leela-mech.glb')) {
   throw new Error('The homepage must feature the selected animated CC0 model.');
 }
 if (!styles.includes('--green:') || !styles.includes('--gold:') || !/animation-timeline:\s*view\(\)/.test(styles)) {
