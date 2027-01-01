@@ -128,7 +128,9 @@ jobs:
 
       - name: Check website JavaScript syntax
         shell: bash
-        run: node --input-type=module --check < docs/script.js
+        run: |
+          node --input-type=module --check < docs/script.js
+          node --input-type=module --check < docs/hero.js
 
       - name: Publish browser viewer into the GitHub Pages docs directory
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
