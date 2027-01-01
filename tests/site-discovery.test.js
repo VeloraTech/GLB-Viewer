@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const html = read('docs/index.html');
+const heroModule = read('docs/hero.js');
+const styles = read('docs/marketing.css');
 const script = read('docs/script.js');
 const faq = JSON.parse(read('docs/faq.json'));
 const product = JSON.parse(read('docs/product.json'));
@@ -54,9 +56,14 @@ test('marketing homepage routes to the standalone browser viewer without embeddi
   assert.match(html, new RegExp(viewerUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.doesNotMatch(html, /demo-section|demo-viewport|id="demo"/);
   assert.doesNotMatch(script, /demoViewport|renderDemoTool|GLTFExporter/);
-  assert.match(html, /heroObserver\.observe\(container\)/);
-  assert.match(html, /prefers-reduced-motion: reduce/);
-  assert.match(html, /class="section features-section"/);
+  assert.match(heroModule, /observer\.observe\(container\)/);
+  assert.match(heroModule, /prefers-reduced-motion: reduce/);
+  assert.match(styles, /prefers-reduced-motion: reduce/);
+  assert.match(html, /class="section product-section"/);
+  assert.match(html, /Happy New Year 2027/);
+  assert.match(html, /V1 is the stable legacy generation|V1 \/ STABLE GENERATION/);
+  assert.match(html, /V2 \/ ACTIVE DEVELOPMENT/);
+  assert.match(html, /standalone native application/);
 });
 test('local agent interface is explicitly local and validates transform values', () => {
   assert.equal(agentCapabilities.status, 'private-local-mcp');

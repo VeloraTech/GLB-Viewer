@@ -3,33 +3,42 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const hero = fs.readFileSync(path.join(root, 'docs/hero.js'), 'utf8');
 const homepage = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
-const { spawnSync } = await import('node:child_process');
 
-test('hero animation cancels its pending frame when hidden or outside the viewport', () => {
-  assert.doesNotMatch(homepage, /import \* as THREE from ['\"]three['\"]/);
-  assert.match(homepage, /const threeModule = await import\(['\"]three['\"]\)/);
-  assert.match(homepage, /function stopHero\(\)[\s\S]*?cancelAnimationFrame\(heroFrame\)/);
-  assert.match(homepage, /if \(heroVisible\) startHero\(\);\s*else stopHero\(\)/);
-  assert.match(homepage, /if \(document\.hidden\)\s*\{\s*stopHero\(\)/);
-  assert.match(homepage, /else if \(heroVisible && !reducedMotion\)\s*\{\s*startHero\(\)/);
+test('hero loads a separate CC0 animated GLB model rather than the former procedural ring', () => {
+  assert.match(homepage, /src="hero\.js"/);
+  assert.match(hero, /GLTFLoader/);
+  assert.match(hero, /\.\/models\/leela-mech\.glb/);
+  assert.match(hero, /new THREE\.AnimationMixer/);
+  assert.match(hero, /animation\.name\.toLowerCase\(\)\.includes/);
+  assert.doesNotMatch(hero, /TorusGeometry\(0\.92, 0\.29/);
+  assert.match(homepage, /Leela Mech by Quaternius/);
+  assert.match(homepage, /creativecommons.org\/publicdomain\/zero\/1.0/);
 });
 
-test('hero animation does not schedule duplicate animation-frame loops', () => {
-  assert.match(homepage, /if \(!heroInitialized \|\| document\.hidden \|\| !heroVisible \|\| heroFrame\) return/);
-  assert.match(homepage, /heroFrame = requestAnimationFrame\(animate\)/);
+test('hero animation is lazy, pauses offscreen and avoids duplicate animation-frame loops', () => {
+  assert.match(hero, /observer\.observe\(container\)/);
+  assert.match(hero, /if \(visible\) \{ if \(!initialized\) void init\(\); else start\(\); \}/);
+  assert.match(hero, /function stop\(\)[\s\S]*?cancelAnimationFrame\(frame\)/);
+  assert.match(hero, /if \(!initialized \|\| !visible \|\| document\.hidden \|\| reducedMotion \|\| frame\) return/);
+  assert.match(hero, /frame = requestAnimationFrame\(tick\)/);
+  assert.match(hero, /if \(document\.hidden\) stop\(\)/);
 });
 
-test('homepage hero module is syntactically valid after lazy initialization changes', () => {
-  const modules = [...homepage.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)];
-  assert.ok(modules.length > 0);
-  for (const [index, match] of modules.entries()) {
-    const result = spawnSync(process.execPath, ['--input-type=module', '--check'], {
-      encoding: 'utf8',
-      input: match[1]
-    });
-    assert.equal(result.status, 0, 'homepage module ' + index + ': ' + result.stderr);
-  }
+test('hero and seasonal effects respect reduced-motion preferences', () => {
+  assert.match(hero, /matchMedia\('\(prefers-reduced-motion: reduce\)'\)/);
+  assert.match(hero, /if \(reducedMotion\) renderOnce\(\)/);
+  assert.match(hero, /if \(particleCanvas && !reducedMotion\)/);
+});
+
+test('homepage hero module is syntactically valid', () => {
+  const result = spawnSync(process.execPath, ['--input-type=module', '--check'], {
+    encoding: 'utf8',
+    input: hero
+  });
+  assert.equal(result.status, 0, result.stderr);
 });

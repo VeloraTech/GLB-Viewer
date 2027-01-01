@@ -5,6 +5,8 @@ const vm = require('vm');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'docs', 'index.html'), 'utf8');
 const script = fs.readFileSync(path.join(root, 'docs', 'script.js'), 'utf8');
+const hero = fs.readFileSync(path.join(root, 'docs', 'hero.js'), 'utf8');
+const styles = fs.readFileSync(path.join(root, 'docs', 'marketing.css'), 'utf8');
 const webConfig = fs.readFileSync(path.join(root, 'vite.web.config.mjs'), 'utf8');
 const uiHtml = fs.readFileSync(path.join(root, 'ui', 'index.html'), 'utf8');
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
@@ -24,8 +26,17 @@ const viewerLinks = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)]
 if (viewerLinks.length < 2) {
   throw new Error('The marketing navigation and hero must both link to the GitHub Pages /web/ viewer.');
 }
-if (script.includes('demoViewport') || script.includes('renderDemoTool')) {
+if (script.includes('demoViewport') || script.includes('renderDemoTool') || html.includes('id="demo"')) {
   throw new Error('The retired embedded-demo runtime is still present in the marketing JavaScript.');
+}
+if (!html.includes('Happy New Year 2027') || !html.includes('V2 / ACTIVE DEVELOPMENT') || !html.includes('V1 / STABLE GENERATION')) {
+  throw new Error('The marketing homepage must explain the New Year transition from stable V1 to active V2 development.');
+}
+if (!hero.includes('GLTFLoader') || !hero.includes('AnimationMixer') || !hero.includes('models/leela-mech.glb')) {
+  throw new Error('The homepage must feature the selected animated CC0 model.');
+}
+if (!styles.includes('--green:') || !styles.includes('--gold:') || !/animation-timeline:\s*view\(\)/.test(styles)) {
+  throw new Error('The redesign must preserve the green/gold visual system and scroll-driven motion.');
 }
 if (!webConfig.includes('at("./docs/web")') || !webConfig.includes('base: "./"')) {
   throw new Error('The browser viewer must build to docs/web with portable relative asset paths.');

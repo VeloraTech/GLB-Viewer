@@ -1,6 +1,6 @@
 # GLB Viewer
 
-> Free online GLB and glTF viewer for local browser-based inspection, with a fuller Windows desktop workflow. Open models without uploading them to GLB Viewer application servers.
+> A focused, local-first GLB and glTF viewer with browser access and a fuller Windows desktop editor. V1 is the stable legacy generation; active feature development is focused on a standalone native V2 workspace.
 
 > Free, open-source, local-first GLB and glTF viewer with a Windows desktop workflow, by VeloraTech. Current stable release: v1.2.1 (1 January 2027).
 
@@ -13,6 +13,12 @@
 - Connect MCP-compatible AI clients to the Windows desktop viewer through local stdio MCP or an optional authenticated Streamable HTTP adapter; the HTTP endpoint is off by default and remote use requires a private authenticated HTTPS tunnel.
 - Process selected models locally; GLB Viewer does not upload model files to its application servers.
 
+## Product direction
+- V1 is the stable legacy generation. It remains available and supported; no new major features are planned for V1.
+- Active feature development is focused on V2: a standalone native desktop application, starting with performance baselines and a core editing workspace.
+- Planned V2 phases include animation timeline authoring, practical modeling tools, lightweight physics and simulation, and a secure plugin ecosystem.
+- Android and iOS are longer-term research directions, not current native app commitments.
+
 ## NativeRelay installation
 - The Windows viewer can consume NativeRelay's `nativerelay hardware --json` static hardware profile when available. The hardware CLI is present on NativeRelay's current main branch; the published PyPI/GitHub v0.4.0 release does not include it yet, so this optional integration currently requires a NativeRelay main-branch source build. The viewer continues to work without NativeRelay.
 
@@ -22,7 +28,7 @@
 ## Browser vs desktop
 - Browser viewer: available through the project website on supported browsers. It is a quick preview and exposes a subset of the editor. It needs the site and rendering resources to load.
 - Windows desktop workflow: 64-bit Windows installer, Open With integration, local loopback file-serving launcher and fuller editor workflow. It bundles runtime assets for local/offline-oriented use after installation.
-- No native Android, iOS, macOS or Linux applications currently. Android, macOS and Linux use browser viewing; native Open With integration is Windows-only.
+- No native macOS or Linux application is currently released. Android, macOS and Linux use browser viewing; native Open With integration is Windows-only. Native desktop support for Windows, Linux and macOS is the V2 direction.
 
 ## Privacy and analytics
 - Selected models stay on the user's device and are not uploaded to GLB Viewer application servers.

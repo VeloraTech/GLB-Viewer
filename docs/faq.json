@@ -1,31 +1,38 @@
 {
   "name": "GLB Viewer FAQ",
-  "version": "1.1.5",
+  "version": "1.2.1",
   "questions": [
     {
       "category": "Getting started",
       "question": "How do I open a GLB file online?",
-      "answer": "Open the GLB Viewer website, go to the live viewer and choose a .glb or .gltf file, or drag it into the viewport. The browser reads and renders the selected file in the current tab; the model is not uploaded to GLB Viewer."
+      "answer": "Open the GLB Viewer website, choose the browser viewer and select a .glb or .gltf file, or drag it into the viewport. The browser reads and renders the selected file in the current tab; the model is not uploaded to GLB Viewer."
     },
     {
       "category": "Desktop vs browser",
       "question": "What is the difference between the browser viewer and Windows desktop viewer?",
-      "answer": "The website viewer is a quick browser-based preview with a focused set of scene tools. The 64-bit Windows installer adds a Start menu launcher and an Open With option for .glb files, then opens the fuller local editor in your default browser. The desktop toolbar can be collapsed to a compact strip and uses action-specific icons. The Windows viewer also imports OBJ and STL, supports undoable scene and hierarchy editing, animation playback, supported PBR material edits, diagnostics, command search and GLB/OBJ/STL export."
+      "answer": "The browser viewer is a quick preview with a focused set of scene tools. The 64-bit Windows installer adds a Start menu launcher and an Open With option for .glb files, then opens the fuller local editor in your default browser. The Windows viewer also imports OBJ and STL, supports undoable scene and hierarchy editing, animation playback, supported PBR material edits, diagnostics, command search and GLB/OBJ/STL export."
     },
     {
       "category": "Privacy & offline use",
       "question": "Does GLB Viewer upload my 3D files?",
-      "answer": "No. Selected models are read locally by your browser or the Windows desktop workflow and are not uploaded to GLB Viewer application servers. The website does make normal requests for page code and rendering resources, and it uses GoatCounter for aggregate page views and generic interaction counts. Analytics does not receive model contents, filenames, local paths, file sizes, thumbnails or FAQ search text. Read the Privacy Notice for the full details."
+      "answer": "No. Selected models are read locally by your browser or the Windows desktop workflow and are not uploaded to GLB Viewer application servers. The website uses GoatCounter for aggregate page views and generic interaction counts. Analytics does not receive model contents, filenames, local paths, file sizes, thumbnails or FAQ search text. Read the Privacy Notice for full details."
     },
     {
       "category": "Formats & compatibility",
       "question": "Which 3D file formats can I open and export?",
-      "answer": "The website viewer opens GLB and glTF. The full Windows viewer opens GLB, glTF, OBJ and STL; OBJ companion MTL files and selected local textures are supported. You can export an edited GLB copy with optional lossless Meshopt compression, or geometry-only OBJ and binary STL copies. Original files are not overwritten."
+      "answer": "The browser viewer opens GLB and glTF. The full Windows viewer opens GLB, glTF, OBJ and STL; OBJ companion MTL files and selected local textures are supported. You can export an edited GLB copy with optional lossless Meshopt compression, or geometry-only OBJ and binary STL copies. Original files are not overwritten."
     },
     {
       "category": "Editing & export",
-      "question": "Can I edit models, work with animations, or connect an AI agent?",
-      "answer": "The Windows editor supports undoable transforms, visibility, rename, duplicate/delete/reparent hierarchy operations, supported PBR material edits, animation playback, diagnostics and command search. Its local MCP integration exposes 27 tools to compatible AI clients. View-only actions are separate from model changes; edits, undo/redo and exports require confirmation in the viewer. GLB Viewer is a focused editor, not a replacement for Blender."
+      "question": "Is GLB Viewer a replacement for Blender?",
+      "answer": "No. GLB Viewer is a focused, lightweight tool for inspecting and making practical changes to 3D assets. The current V1 product is stable, while V2 is being developed as a standalone native workspace with a broader editing roadmap. It is not a full 3D production suite or a Blender replacement."
     }
+  ],
+  "categories": [
+    "Getting started",
+    "Desktop vs browser",
+    "Privacy & offline use",
+    "Formats & compatibility",
+    "Editing & export"
   ]
 }

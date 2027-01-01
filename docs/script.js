@@ -83,7 +83,7 @@
   // interaction events are sent only when GoatCounter has loaded. Never send
   // model metadata, filenames, paths, persistent IDs, precise location or fingerprints.
   function track(eventName, props = {}) {
-    const safeEvents = new Set(['download_clicked','platform_options_clicked','demo_opened','demo_file_selected','demo_export_clicked','faq_search','faq_filter','faq_opened','outbound_click']);
+    const safeEvents = new Set(['download_clicked','platform_options_clicked','browser_viewer_opened','animation_preview_changed','roadmap_opened','faq_search','faq_filter','faq_opened','outbound_click']);
     if (!safeEvents.has(eventName) || !window.goatcounter?.count) return;
     const category = props.category ? '/' + String(props.category).toLowerCase().replace(/[^a-z0-9-]/g,'-') : '';
     try { window.goatcounter.count({ path: 'event/' + eventName + category, title: eventName, event: true, no_session: true }); }
@@ -96,6 +96,9 @@
       track(isDirectDownload ? 'download_clicked' : 'platform_options_clicked', { os: detected });
     });
   });
+  document.querySelectorAll('a[href*="/web/"]').forEach(link => link.addEventListener('click', () => track('browser_viewer_opened')));
+  document.getElementById('animation-toggle')?.addEventListener('click', () => track('animation_preview_changed'));
+  document.querySelectorAll('a[href*="ROADMAP.md"]').forEach(link => link.addEventListener('click', () => track('roadmap_opened')));
   document.querySelectorAll('a[href*="github.com"]').forEach(link => link.addEventListener('click', () => track('outbound_click')));
 
   const faqSearch = document.getElementById('faq-search');
@@ -159,7 +162,7 @@
 
   // Reveal content as it enters the viewport. Keep all content visible when
   // IntersectionObserver is unavailable or reduced motion is requested.
-  const navWrap = document.querySelector('.nav-wrap');
+  const navWrap = document.querySelector('.site-header');
   const revealItems = document.querySelectorAll('[data-reveal]');
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

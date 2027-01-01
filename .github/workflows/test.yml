@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'docs/web/**'
+      - 'docs/models/**'
   workflow_dispatch:
 
 concurrency:
@@ -65,6 +66,45 @@ jobs:
 
       - name: Check the committed build matches the sources
         run: git diff --exit-code --ignore-space-at-eol --stat -- app
+
+      - name: Download the CC0 animated hero model
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path docs/models | Out-Null
+          $source = 'https://screenrove.com/assets/files/quaternius-animated-mechs/leela-mech-animated-mechs-quaternius.glb'
+          Invoke-WebRequest -Uri $source -Headers @{ 'User-Agent' = 'GLB-Viewer-CI/1.0' } -OutFile 'docs/models/leela-mech.glb'
+          $asset = Get-Item 'docs/models/leela-mech.glb'
+          if ($asset.Length -lt 1000000 -or $asset.Length -gt 5000000) {
+            throw "Unexpected Leela Mech GLB size: $($asset.Length) bytes"
+          }
+          Get-FileHash 'docs/models/leela-mech.glb' -Algorithm SHA256 | Format-List
+          @'
+          # Hero model attribution
+
+          - Model: Leela Mech, from the Animated Mechs collection
+          - Creator: Quaternius
+          - Format: glTF 2.0 binary (.glb)
+          - License: CC0 1.0 Universal — public domain dedication
+          - License: https://creativecommons.org/publicdomain/zero/1.0/
+          - Model information and download mirror: https://screenrove.com/assets/leela-mech-animated-mechs-quaternius
+          - Original creator: https://quaternius.com/
+
+          The model is bundled locally with the marketing site. No model request is made to the third-party host at page runtime.
+          '@ | Set-Content -Path 'docs/models/ATTRIBUTION.md' -Encoding utf8
+
+      - name: Commit the hero model asset
+        if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/models/
+          if (git diff --cached --quiet) {
+            Write-Host 'Hero model asset is already committed.'
+          } else {
+            git commit -m "assets: bundle the CC0 animated hero model"
+            git push origin "HEAD:refs/heads/${{ github.event.pull_request.head.ref || github.ref_name }}"
+          }
 
       - name: Generate test build metadata
         shell: pwsh
@@ -128,7 +168,9 @@ jobs:
 
       - name: Check website JavaScript syntax
         shell: bash
-        run: node --input-type=module --check < docs/script.js
+        run: |
+          node --input-type=module --check < docs/script.js
+          node --input-type=module --check < docs/hero.js
 
       - name: Publish browser viewer into the GitHub Pages docs directory
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

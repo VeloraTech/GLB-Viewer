@@ -1,1 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24" fill="none" stroke="#7e8c89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12c0 4.714-3.786 8.5-8.5 8.5S5 16.714 5 12 8.786 3.5 13.5 3.5 22 7.286 22 12Z"/><path d="M12 12L12 3"/><path d="M12 12L3 12"/><path d="M12 12L21 12"/><path d="M12 12L12 21"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24" fill="none">
+  <defs>
+    <linearGradient id="frame" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a7d68c"/>
+      <stop offset=".58" stop-color="#edc779"/>
+      <stop offset="1" stop-color="#e78a59"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation=".55" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="1" y="1" width="22" height="22" rx="6" fill="#0b130d" stroke="#29412c" stroke-width=".7"/>
+  <g filter="url(#glow)" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="12" cy="12" rx="7.1" ry="3.7" stroke="#a7d68c" stroke-width="1.15" transform="rotate(-34 12 12)"/>
+    <ellipse cx="12" cy="12" rx="3.7" ry="7.1" stroke="#edc779" stroke-width="1.05" transform="rotate(34 12 12)"/>
+    <path d="M6.4 16.1 17.7 7.9" stroke="url(#frame)" stroke-width="1.1"/>
+  </g>
+  <circle cx="12" cy="12" r="1.25" fill="#f0f4ee"/>
+</svg>
