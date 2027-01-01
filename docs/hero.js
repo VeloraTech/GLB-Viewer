@@ -7,7 +7,7 @@ const errorEl = document.getElementById('hero-error');
 const motionButton = document.getElementById('animation-toggle');
 const motionLabel = document.getElementById('animation-name');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const modelUrl = 'https://screenrove.com/assets/files/quaternius-animated-mechs/leela-mech-animated-mechs-quaternius.glb';
+const modelUrl = './models/leela-mech.glb';
 
 let renderer, scene, camera, modelRoot, mixer, activeAction, actions = [];
 let frame = 0, lastTime = 0, visible = true, initialized = false;

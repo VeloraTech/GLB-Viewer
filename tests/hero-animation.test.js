@@ -12,11 +12,12 @@ const homepage = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 test('hero loads a separate CC0 animated GLB model rather than the former procedural ring', () => {
   assert.match(homepage, /src="hero\.js"/);
   assert.match(hero, /GLTFLoader/);
-  assert.match(hero, /screenrove\.com\/assets\/files\/quaternius-animated-mechs\/leela-mech-animated-mechs-quaternius\.glb/);
+  assert.match(hero, /\.\/models\/leela-mech\.glb/);
   assert.match(hero, /new THREE\.AnimationMixer/);
   assert.match(hero, /animation\.name\.toLowerCase\(\)\.includes/);
   assert.doesNotMatch(hero, /TorusGeometry\(0\.92, 0\.29/);
-  assert.match(homepage, /Model by Quaternius · CC0/);
+  assert.match(homepage, /Leela Mech by Quaternius/);
+  assert.match(homepage, /creativecommons.org\/publicdomain\/zero\/1.0/);
 });
 
 test('hero animation is lazy, pauses offscreen and avoids duplicate animation-frame loops', () => {
