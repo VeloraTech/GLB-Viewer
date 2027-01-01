@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ValidationNotes } from "@/components/ValidationNotes";
 import { useViewer, useViewerState } from "@/lib/viewer-context";
 import type { ValidationResult } from "@/lib/viewer-types";
 
@@ -74,7 +75,9 @@ export function ValidationDialog({ open, onClose }: { open: boolean; onClose: ()
           <DialogTitle>glTF validation</DialogTitle>
           <DialogDescription aria-live="polite">{summary}</DialogDescription>
         </DialogHeader>
-        {result.status === "done" && <p className="text-muted-foreground">{result.compatibility}</p>}
+        {result.status === "done" && (
+          <ValidationNotes compatibility={result.compatibility} hintCount={issues.numHints ?? 0} />
+        )}
         {result.status === "failed" && <p className="text-destructive">{result.message}</p>}
         {result.status === "done" && (
           <ol className="max-h-[45vh] overflow-auto">

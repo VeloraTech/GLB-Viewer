@@ -1,7 +1,7 @@
 {
   "name": "glb-viewer",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Local 3D model viewer with an MCP bridge",
   "license": "MIT",
   "scripts": {
