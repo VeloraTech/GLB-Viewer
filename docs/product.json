@@ -1,6 +1,6 @@
 {
   "name": "GLB Viewer",
-  "version": "1.1.5",
+  "version": "1.2.1",
   "publisher": "VeloraTech",
   "website": "https://veloratech.github.io/GLB-Viewer/",
   "repository": "https://github.com/VeloraTech/GLB-Viewer",
@@ -176,7 +176,7 @@
     "nativeRelayBuildRequirement": "NativeRelay's current main branch includes the hardware CLI, but the published PyPI v0.4.0 does not include that command. This optional integration currently requires a NativeRelay main-branch source build. GLB Viewer falls back to browser capabilities and measured frame times if NativeRelay is unavailable."
   },
   "releaseDate": "2026-12-19",
-  "description": "Free, open-source GLB and glTF viewer. Open and inspect models online in a local browser session, or use the 64-bit Windows desktop workflow for Open With integration and a fuller local editor.",
+  "description": "Free, open-source, local-first GLB and glTF viewer with a focused Windows desktop editor. V1 is the stable legacy generation; active feature development is focused on a standalone native V2 workspace.",
   "positioning": {
     "primary": "Free online GLB and glTF viewer for local browser-based inspection",
     "secondary": "Windows desktop GLB viewer with Open With integration and a fuller local editor",
@@ -184,6 +184,21 @@
       "Selected model files are processed locally and are not uploaded to GLB Viewer application servers",
       "Open-source MIT project",
       "Focused inspection and light editing rather than a Blender replacement"
+    ]
+  },
+  "roadmap": {
+    "currentGeneration": "V1 stable legacy generation; remains available during V2 development.",
+    "activeDevelopment": "V2 standalone native desktop runtime, beginning with repeatable performance benchmarks and a core editing workspace.",
+    "plannedCapabilities": [
+      "native desktop runtime for Windows, Linux and macOS",
+      "core scene editing and diagnostics",
+      "animation timeline and keyframe authoring",
+      "practical modeling tools",
+      "lightweight physics and simulation",
+      "secure plugins and integrations"
+    ],
+    "longerTermResearch": [
+      "Android and iOS feasibility"
     ]
   }
 }
