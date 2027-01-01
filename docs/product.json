@@ -175,7 +175,7 @@
     "changesModelData": false,
     "nativeRelayBuildRequirement": "NativeRelay's current main branch includes the hardware CLI, but the published PyPI v0.4.0 does not include that command. This optional integration currently requires a NativeRelay main-branch source build. GLB Viewer falls back to browser capabilities and measured frame times if NativeRelay is unavailable."
   },
-  "releaseDate": "2026-12-19",
+  "releaseDate": "2027-01-01",
   "description": "Free, open-source, local-first GLB and glTF viewer with a focused Windows desktop editor. V1 is the stable legacy generation; active feature development is focused on a standalone native V2 workspace.",
   "positioning": {
     "primary": "Free online GLB and glTF viewer for local browser-based inspection",

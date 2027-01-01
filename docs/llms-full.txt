@@ -1,6 +1,6 @@
 # GLB Viewer — product and agent reference
 
-Version: 1.2.1 · Released: 19 December 2026 · Publisher: VeloraTech · License: MIT · Price: Free
+Version: 1.2.1 · Released: 1 January 2027 · Publisher: VeloraTech · License: MIT · Price: Free
 
 ## Summary
 GLB Viewer is a free, open-source GLB and glTF viewer. Its website provides local browser-based inspection, while the 64-bit Windows desktop workflow adds Open With integration and a fuller local editor. It targets the common task of checking a model without launching a full 3D production suite. It includes undoable scene hierarchy editing, animation and PBR material workflows, and GLB copy export with optional lossless Meshopt geometry/animation compression.
