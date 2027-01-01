@@ -14,6 +14,8 @@ const sitemap = read('docs/sitemap.xml');
 const agentApi = read('docs/agent-api.md');
 const agentCapabilities = JSON.parse(read('docs/agent-capabilities.json'));
 const analyticsConfig = read('docs/analytics.js');
+const agentBridge = read('ui/src/engine/agent.js');
+const viewerEngine = read('ui/src/engine/viewer.js');
 
 function faqSchema() {
   const match = html.match(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/);
@@ -47,26 +49,15 @@ test('GoatCounter is configured with privacy-limited generic events', () => {
   assert.doesNotMatch(script, /console\.log\('\[analytics\]/);
 });
 
-test('browser demo lazily imports 3D dependencies and decorative hero resumes safely', () => {
-  assert.doesNotMatch(script.split('\n').slice(0,8).join('\n'), /^import .*three/m, 'homepage must not eagerly import Three.js');
-  assert.match(script, /import\('three'\)/);
-  assert.match(script, /import\('three\/addons\/loaders\/GLTFLoader\.js'\)/);
-  assert.match(script, /import\('three\/addons\/controls\/OrbitControls\.js'\)/);
-  assert.match(script, /import\('three\/addons\/exporters\/GLTFExporter\.js'\)/);
-  assert.match(script, /observer\.observe\(demoViewport\)/);
-  assert.match(script, /!\s*demoIsVisible \|\| document\.hidden/);
-  assert.match(script, /demoVisibilityObserver\?\.disconnect\(\)/);
+test('marketing homepage routes to the standalone browser viewer without embedding a second viewer', () => {
+  const viewerUrl = 'https://veloratech.github.io/GLB-Viewer/web/';
+  assert.match(html, new RegExp(viewerUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.doesNotMatch(html, /demo-section|demo-viewport|id="demo"/);
+  assert.doesNotMatch(script, /demoViewport|renderDemoTool|GLTFExporter/);
   assert.match(html, /heroObserver\.observe\(container\)/);
-  assert.match(html, /heroFrame = requestAnimationFrame\(animate\)/);
-  assert.match(html, /!heroVisible \|\| heroFrame/);
   assert.match(html, /prefers-reduced-motion: reduce/);
-  const heroInit = html.match(/async function init\(\) \{([\s\S]*?)\n    function updateScrollTarget/);
-  assert.ok(heroInit);
-  assert.doesNotMatch(heroInit[1], /\banimate\(\)/, 'hero init must not start a duplicate animation loop');
-  assert.equal((html.match(/function animate\(/g) || []).length, 1);
-  assert.match(html, /class="demo-poster"/);
+  assert.match(html, /class="section features-section"/);
 });
-
 test('local agent interface is explicitly local and validates transform values', () => {
   assert.equal(agentCapabilities.status, 'private-local-mcp');
   assert.equal(agentCapabilities.transport.networkListener, false, 'no network listener is enabled by default');
@@ -78,13 +69,14 @@ test('local agent interface is explicitly local and validates transform values',
   assert.match(agentApi, /hard-bound to loopback/);
   assert.match(read('docs/mcp-setup.md'), /Claude Desktop/);
   assert.match(read('mcp-server.mjs'), /tools\/call/);
-  const api = script.match(/window\.glbViewerAgent = Object\.freeze\(\{([\s\S]*?)\n    \}\);/);
-  assert.ok(api, 'same-page agent interface exists');
-  for (const method of ['getStatus','getSceneSummary','listObjects','selectObject','setCameraPreset','setShading','setTransform','exportGlb']) {
-    assert.match(api[1], new RegExp(method + '\\('));
-  }
-  assert.match(api[1], /Number\.isFinite/);
-  assert.match(api[1], /demo-export-glb/);
+  assert.doesNotMatch(script, /window\.glbViewerAgent|demo-export-glb/);
+  assert.match(read('ui/src/main.tsx'), /startAgentBridge\(viewer\)/);
+  assert.match(agentBridge, /export function createAgentTools\(viewer\)/);
+  assert.match(agentBridge, /export function startAgentBridge\(viewer\)/);
+  assert.match(agentBridge, /set_object_transform/);
+  assert.match(agentBridge, /requireApproval/);
+  assert.match(viewerEngine, /Number\.isFinite\(n\)/);
+  assert.match(viewerEngine, /Transform vectors must be three finite numbers/);
 });
 
 test('NativeRelay readiness stays separate from adaptive renderer updates', () => {
